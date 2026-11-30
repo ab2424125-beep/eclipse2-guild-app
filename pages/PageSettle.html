@@ -211,19 +211,6 @@
     flex-shrink: 0;
   }
 
-  .badge-guild-settle {
-    background: rgba(16, 185, 129, 0.14);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #34d399;
-    font-size: 0.65rem;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 4px;
-    vertical-align: middle;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
   .payout-gold {
     font-size: 1.05rem;
     font-weight: 800;
@@ -785,7 +772,7 @@
         sessionStorage.setItem("guild_name", map["guild_name"]);
       }
 
-      window.settleUseAllianceMode = (map["use_alliance_mode"] === "true");
+      window.settleUseAllianceMode = (String(map["use_alliance_mode"] || "").trim().toLowerCase() === "true");
       const count = Math.min(10, Math.max(2, parseInt(map["alliance_guild_count"], 10) || 2));
       let parsed = [];
       try {
@@ -826,7 +813,6 @@
     box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
   };
 
-  // N+1 최적화: id=in.(...) 일괄 삭제 API 호출 1회로 처리
   window.deleteSettlementByPeriod = async function(rangeType) {
     const isSuper = (sessionStorage.getItem("admin_role") === "super");
     if (!isSuper) return window.showSettleToast("슈퍼관리자만 삭제할 수 있습니다.", "⚠️");
@@ -1320,7 +1306,6 @@
     document.getElementById('previewManagerPerShare').innerText = mgrCount > 0 ? `(1인당: ${perManager.toLocaleString()} D • 총 ${mgrCount}명)` : '(지정 없음)';
   };
 
-  // 길드원 소속 길드(guild_id)별 금고 자동 차감 분배 실행
   window.submitWeeklyDistribution = async function() {
     if (window.isDistributingNow) return;
 
@@ -1441,7 +1426,6 @@
       const nowKey = Date.now().toString();
       const distRecords = [];
 
-      // 길드별 금고 차감 합계 추적 맵 { "G1": { amount: 0, count: 0 }, ... }
       const guildDeductionMap = {};
       const addGuildDeduction = (memberName, amt) => {
         const gid = window.settleUseAllianceMode ? (window.memberGuildMap[memberName] || "G1") : "G1";
@@ -1508,7 +1492,6 @@
 
       await apiRequest("item_distributions", "POST", distRecords);
 
-      // 소속 길드별 금고 출금 내역 일괄 생성
       const financeWithdrawRows = [];
       const modeLabel = window.currentDistMode === 'score' ? '점수차등' : '균등';
 
@@ -1733,15 +1716,11 @@
       const isMgr = p.isManager || window.selectedManagers.has(name);
       const score = p.score || 0;
       const interCount = p.interCount || 0;
-      const guildTagHtml = window.settleUseAllianceMode
-        ? `<span class="badge-guild-settle">${escapeSettleHtml(window.getSettleGuildNameById(p.guildId))}</span>`
-        : '';
 
       return `
         <div class="payout-item-card" data-name="${escapeSettleHtml(name.toLowerCase())}" data-rawname="${escapeSettleHtml(name)}" data-rankpct="${rankPct}" data-ismgr="${isMgr ? '1' : '0'}" onclick="window.openMemberDetailModalFromEl(this)">
           <div style="min-width:0; flex:1; padding-right:6px;">
             <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
-              ${guildTagHtml}
               <span class="fw-bold text-white small text-truncate">${escapeSettleHtml(name)}</span>
               ${isMgr ? '<span class="badge-manager">관리자</span>' : ''}
               <span class="badge-rank-pct">점수 상위 ${rankPct}%</span>
@@ -1768,12 +1747,7 @@
     if (!p) return;
 
     document.getElementById('modalMemberName').innerText = memberName;
-    const guildBadge = window.settleUseAllianceMode
-      ? `<span class="badge-guild-settle me-1">${escapeSettleHtml(window.getSettleGuildNameById(p.guildId))}</span>`
-      : '';
-
     document.getElementById('modalMemberBadges').innerHTML = 
-      guildBadge +
       (isMgr ? '<span class="badge-manager me-1">관리자</span>' : '') +
       `<span class="badge-rank-pct">점수 상위 ${rankPct}%</span>` +
       `<span class="badge bg-secondary ms-1" style="font-size:0.68rem;">활동: ${p.score || 0}점 / 인터: ${p.interCount || 0}회</span>`;
