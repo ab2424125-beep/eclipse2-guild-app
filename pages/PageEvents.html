@@ -46,8 +46,8 @@
     transform: scale(0.98);
   }
   .event-grid-item.is-closed {
-    opacity: 0.6;
-    border-color: #172235;
+    opacity: 0.78;
+    border-color: #263552;
   }
 
   .event-status-pill {
@@ -71,9 +71,9 @@
     color: #fbbf24;
   }
   .status-closed {
-    background: rgba(148, 163, 184, 0.12);
-    border: 1px solid #475569;
-    color: #94a3b8;
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fda4af;
   }
 
   .event-icon-circle {
@@ -406,6 +406,17 @@
     white-space: nowrap;
   }
 
+  .goal-progress-pill {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
   /* 직관적 이벤트 설정 UI 전용 스타일 */
   .ev-cfg-tab-bar {
     display: grid;
@@ -498,14 +509,31 @@
     border: none;
     color: #ffffff;
     font-weight: 800;
-    font-size: 0.8rem;
-    padding: 9px 12px;
+    font-size: 0.78rem;
+    padding: 9px 10px;
     border-radius: 10px;
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
     cursor: pointer;
     transition: all 0.15s;
   }
   .btn-zero-instant-start:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+  }
+
+  .btn-end-event-finish {
+    background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
+    border: none;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 9px 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-end-event-finish:hover {
     opacity: 0.94;
     transform: translateY(-1px);
   }
@@ -720,7 +748,7 @@
     <div class="p-2 px-3 rounded mb-3 d-flex align-items-center justify-content-between gap-2" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
       <div class="small text-secondary" style="font-size: 0.75rem; word-break: keep-all;">
         <i class="fa-solid fa-bullhorn text-warning me-1"></i>
-        <span>진행 중인 길드 이벤트를 터치하여 참여하세요! (개인 비밀번호 PIN 인증)</span>
+        <span>이벤트 카드를 눌러 실시간 순위를 확인하고 개인 비밀번호(PIN)로 참여하세요!</span>
       </div>
     </div>
 
@@ -763,7 +791,7 @@
       </div>
 
       <div class="event-grid-item" id="gridCard_fcfs" onclick="window.openEventSubView('fcfs')">
-        <span class="event-status-pill status-closed" id="statusPill_fcfs">마감됨</span>
+        <span class="event-status-pill status-closed" id="statusPill_fcfs">종료됨</span>
         <div class="event-icon-circle" style="background: rgba(236, 72, 153, 0.15); color: #f472b6;">
           <i class="fa-solid fa-bolt"></i>
         </div>
@@ -785,7 +813,7 @@
     <div class="event-settings-bar" onclick="window.openEventSubView('settings')">
       <i class="fa-solid fa-sliders text-info" style="font-size: 1.05rem;"></i>
       <span class="fw-bold text-info" style="font-size: 0.9rem;">이벤트 설정</span>
-      <span class="text-secondary small" style="font-size: 0.73rem;">(관리자 전용 · 0/0/0 즉시시작 · 목표설정 · 초기화)</span>
+      <span class="text-secondary small" style="font-size: 0.73rem;">(관리자 전용 · 시작/종료 · 목표설정 · 초기화)</span>
     </div>
   </div>
 
@@ -800,9 +828,14 @@
         </button>
         <h6 class="fw-bold text-white m-0">⚔️ PVP 랭킹 이벤트</h6>
       </div>
-      <button type="button" class="btn-kakao-ev" onclick="window.copyPvpRankingToKakao()">
-        <i class="fa-solid fa-comment"></i> 랭킹 카톡 복사
-      </button>
+      <div class="d-flex align-items-center gap-1">
+        <button type="button" class="btn btn-outline-info btn-xs py-1 px-2" style="font-size: 0.74rem;" onclick="window.loadAllEventsFromDB()" title="실시간 순위 새로고침">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+        <button type="button" class="btn-kakao-ev" onclick="window.copyPvpRankingToKakao()">
+          <i class="fa-solid fa-comment"></i> 랭킹 카톡 복사
+        </button>
+      </div>
     </div>
 
     <!-- 배점 공식 / 목표 달성 레이스 안내 카드 -->
@@ -822,7 +855,7 @@
       </div>
       <div class="p-2 rounded d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.76rem;">
         <span class="text-secondary">🏆 포상: <strong class="text-warning" id="pvpPrizeSummaryText">-</strong></span>
-        <button type="button" class="btn btn-danger btn-sm fw-bold py-1 px-3" style="font-size: 0.78rem;" onclick="window.openPvpPinEntryModal()">
+        <button type="button" class="btn btn-danger btn-sm fw-bold py-1 px-3" id="btnOpenPvpPinModal" style="font-size: 0.78rem;" onclick="window.openPvpPinEntryModal()">
           <i class="fa-solid fa-key me-1"></i>개인 전적 등록/갱신 (PIN)
         </button>
       </div>
@@ -831,15 +864,20 @@
       </div>
     </div>
 
-    <!-- 관리자 전용: 접기/펼치기(토글)가 적용된 전체 길드원 전적 일괄 입력 시트 -->
+    <!-- 관리자 전용: 일괄 입력 시트 토글 바 + 이벤트 종료 버튼 -->
     <div id="pvpAdminControlWrapper" style="display: none;">
-      <div class="admin-sheet-toggle-bar" onclick="window.toggleAdminPvpSheet()">
-        <span class="small fw-bold text-info" style="font-size: 0.82rem;">
-          <i class="fa-solid fa-table-list me-1"></i> [관리자] 전체 길드원 전적 일괄 입력 시트
-        </span>
-        <span class="badge bg-info text-dark fw-bold" id="pvpAdminSheetToggleBadge" style="font-size: 0.72rem; white-space: nowrap;">
-          시트 열기 ▼
-        </span>
+      <div class="d-flex gap-2 mb-2">
+        <div class="admin-sheet-toggle-bar flex-fill mb-0" onclick="window.toggleAdminPvpSheet()">
+          <span class="small fw-bold text-info" style="font-size: 0.8rem;">
+            <i class="fa-solid fa-table-list me-1"></i> [관리자] 일괄 입력 시트
+          </span>
+          <span class="badge bg-info text-dark fw-bold" id="pvpAdminSheetToggleBadge" style="font-size: 0.7rem; white-space: nowrap;">
+            시트 열기 ▼
+          </span>
+        </div>
+        <button type="button" class="btn-end-event-finish flex-shrink-0 px-3" id="btnPvpQuickFinish" onclick="window.finishPvpEventImmediately()">
+          <i class="fa-solid fa-flag-checkered me-1"></i>이벤트 종료
+        </button>
       </div>
 
       <div class="event-sub-box border-info border-opacity-50" id="pvpAdminControlBox" style="display: none; background: #091224;">
@@ -880,10 +918,10 @@
       </div>
     </div>
 
-    <!-- TOP 5 명예의 전당 -->
+    <!-- TOP 5 명예의 전당 (실시간 1위~5위 항상 노출) -->
     <div class="pvp-top5-box">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="fw-bold text-warning" style="font-size: 0.86rem;" id="pvpTop5HeaderTitle">👑 길드 내 PVP 랭킹 TOP 5 (1위 ~ 5위)</span>
+        <span class="fw-bold text-warning" style="font-size: 0.86rem;" id="pvpTop5HeaderTitle">👑 실시간 PVP 랭킹 TOP 5 (1위 ~ 5위)</span>
         <span class="text-secondary" style="font-size: 0.72rem;" id="pvpParticipantCountText">참여 0명</span>
       </div>
       <div id="pvpTop5Container">
@@ -893,7 +931,7 @@
 
     <!-- 전체 순위 및 상세 전적 표 -->
     <div class="event-sub-box mb-0">
-      <div class="small fw-bold text-secondary mb-2">📊 전체 참여 길드원 상세 전적 (시작 ➔ 종료 증감 및 달성 현황)</div>
+      <div class="small fw-bold text-secondary mb-2" id="pvpAllListHeaderTitle">📊 전체 참여 길드원 실시간 순위 및 전적 현황</div>
       <div id="pvpAllRankingContainer" style="max-height: 320px; overflow-y: auto;"></div>
     </div>
   </div>
@@ -974,21 +1012,16 @@
       </button>
     </div>
 
-    <div class="event-sub-box">
+    <div class="event-sub-box" id="mvpVoteInputBox">
       <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
-        <span class="small fw-bold text-warning"><i class="fa-solid fa-check-to-slot me-1"></i> 본인 선택 + PIN 익명 투표 (1인 1표, 본인 투표 불가)</span>
+        <span class="small fw-bold text-warning"><i class="fa-solid fa-check-to-slot me-1"></i> 개인 PIN 익명 투표 (1인 1표, 본인 투표 불가)</span>
         <span class="text-info small" style="font-size:0.72rem;" id="mvpPrizeNoticeText"></span>
       </div>
       <div class="row g-2">
         <div class="col-6">
-          <select id="mvpVoterSelect" class="form-select input-custom-ev">
-            <option value="">투표자(본인) 선택...</option>
-          </select>
+          <input type="password" id="mvpVoterPin" class="form-control input-custom-ev" placeholder="내 개인 비밀번호(PIN)" maxlength="12" inputmode="numeric">
         </div>
         <div class="col-6">
-          <input type="password" id="mvpVoterPin" class="form-control input-custom-ev" placeholder="본인 비밀번호(PIN)" maxlength="12" inputmode="numeric">
-        </div>
-        <div class="col-12">
           <select id="mvpCandidateSelect" class="form-select input-custom-ev">
             <option value="">추천할 MVP 길드원 선택...</option>
           </select>
@@ -1031,23 +1064,14 @@
       </button>
     </div>
 
-    <div class="event-sub-box text-center">
+    <div class="event-sub-box text-center" id="diceRollInputBox">
       <div class="small text-warning fw-bold mb-1" id="dicePrizeNoticeText"></div>
-      <div class="small text-secondary mb-2">본인 닉네임을 선택하고 개인 비밀번호(PIN)를 입력 후 주사위(1~100)를 굴리세요!</div>
-      <div class="row g-2 mb-1">
-        <div class="col-5">
-          <select id="diceRollerMemberSelect" class="form-select input-custom-ev">
-            <option value="">본인 선택...</option>
-          </select>
-        </div>
-        <div class="col-4">
-          <input type="password" id="diceRollerPin" class="form-control input-custom-ev text-center" placeholder="개인 PIN" maxlength="12" inputmode="numeric" onkeypress="if(event.keyCode==13) window.rollEventDice()">
-        </div>
-        <div class="col-3">
-          <button type="button" class="btn btn-success fw-bold w-100 h-100" style="white-space: nowrap;" onclick="window.rollEventDice()">
-            <i class="fa-solid fa-dice me-1"></i>굴리기
-          </button>
-        </div>
+      <div class="small text-secondary mb-2">개인 비밀번호(PIN)를 입력하고 주사위(1~100)를 굴리세요! (회차당 1인 1회)</div>
+      <div class="d-flex justify-content-center gap-2 mb-1" style="max-width: 320px; margin: 0 auto;">
+        <input type="password" id="diceRollerPin" class="form-control input-custom-ev text-center" placeholder="개인 PIN 입력" maxlength="12" inputmode="numeric" onkeypress="if(event.keyCode==13) window.rollEventDice()">
+        <button type="button" class="btn btn-success fw-bold px-3" style="white-space: nowrap;" onclick="window.rollEventDice()">
+          <i class="fa-solid fa-dice me-1"></i>굴리기!
+        </button>
       </div>
     </div>
 
@@ -1073,7 +1097,7 @@
       </button>
     </div>
 
-    <div class="event-sub-box">
+    <div class="event-sub-box" id="fcfsEntryInputBox">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <span class="small fw-bold text-warning">⚡ 미션 안내</span>
         <span class="badge bg-danger" id="fcfsLimitBadge">선착순 5명</span>
@@ -1082,15 +1106,10 @@
         선착순 응모 버튼을 가장 먼저 누르세요!
       </div>
       <div class="row g-2">
-        <div class="col-6">
-          <select id="fcfsMemberSelect" class="form-select input-custom-ev">
-            <option value="">본인 닉네임 선택...</option>
-          </select>
-        </div>
-        <div class="col-6">
+        <div class="col-5">
           <input type="password" id="fcfsPinInput" class="form-control input-custom-ev" placeholder="개인 PIN 번호" maxlength="12" inputmode="numeric">
         </div>
-        <div class="col-12">
+        <div class="col-7">
           <input type="text" id="fcfsAnswerInput" class="form-control input-custom-ev" placeholder="정답 또는 한마디 입력" onkeypress="if(event.keyCode==13) window.submitFcfsEntry()">
         </div>
         <div class="col-12">
@@ -1181,7 +1200,7 @@
     <div class="event-sub-box">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <span class="fw-bold text-white small" id="cfgCurrentTitleText">⚔️ PVP 랭킹 이벤트 오픈 상태</span>
-        <span class="text-secondary" style="font-size: 0.7rem;">날짜 입력 없이 버튼 하나로 열고 닫으세요</span>
+        <span class="text-secondary" style="font-size: 0.7rem;">종료 시 순위는 계속 공개되며 입력만 마감됩니다</span>
       </div>
 
       <div class="state-selector-grid mb-2">
@@ -1189,7 +1208,7 @@
           🟢 지금 바로 오픈
         </div>
         <div class="btn-state-mode" id="btnStateMode_closed" onclick="window.setEventOpenMode('closed')">
-          🔴 이벤트 마감(닫기)
+          🔴 이벤트 종료(마감)
         </div>
         <div class="btn-state-mode" id="btnStateMode_schedule" onclick="window.setEventOpenMode('schedule')">
           🟡 시간 예약 오픈
@@ -1240,7 +1259,7 @@
           </div>
           <div class="btn-phase-mode" id="btnPvpRankingMode_goal_race" onclick="window.selectPvpRankingMode('goal_race')">
             <div class="fw-bold text-success" style="font-size: 0.78rem;">🎯 목표 달성 선착순 레이스</div>
-            <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.3;">목표 킬·어시 달성자에 한해, 가장 먼저 달성한 순서대로 1~5등 부여</div>
+            <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.3;">실시간 순위가 계속 공개되며, 목표 최초 달성순으로 1~5등 확정</div>
           </div>
         </div>
       </div>
@@ -1268,7 +1287,7 @@
           </div>
         </div>
         <div class="text-secondary" style="font-size: 0.67rem; line-height: 1.35;">
-          * <strong>[목표 달성 선착순 레이스]</strong> 선택 시 위 목표를 충족한 인원만 1~5등 순위권에 오르며, 최초 달성 등록 시각이 빠른 순으로 등수가 결정됩니다.
+          * 목표치를 설정해도 실시간 순위와 달성률(%)이 계속 표시되어 길드원 간 경쟁이 유지됩니다.
         </div>
       </div>
 
@@ -1281,10 +1300,15 @@
           </span>
         </div>
 
-        <!-- 인게임 PVP 시즌 초기화 직후 원클릭 즉시 시작 버튼 -->
-        <button type="button" class="btn-zero-instant-start w-100 mb-2" onclick="window.startPvpZeroBaselineImmediately()">
-          <i class="fa-solid fa-rocket me-1"></i> 전원 0/0/0 즉시 이벤트 시작 (초기화 직후용 · 시작입력 생략)
-        </button>
+        <!-- 인게임 PVP 시즌 초기화 직후 원클릭 즉시 시작 & 종료 버튼 -->
+        <div class="d-flex gap-2 mb-2">
+          <button type="button" class="btn-zero-instant-start flex-fill" onclick="window.startPvpZeroBaselineImmediately()">
+            <i class="fa-solid fa-rocket me-1"></i> 전원 0/0/0 즉시 시작
+          </button>
+          <button type="button" class="btn-end-event-finish flex-shrink-0 px-3" onclick="window.finishPvpEventImmediately()">
+            <i class="fa-solid fa-flag-checkered me-1"></i> 이벤트 종료
+          </button>
+        </div>
 
         <div class="phase-selector-grid">
           <div class="btn-phase-mode active" id="btnPvpPhase_start" onclick="window.selectPvpPhase('start')">
@@ -1436,7 +1460,7 @@
 </div>
 
 <!-- ==========================================
-     [모달] 길드원 본인 선택 + 개인 PIN 기반 PVP 전적 등록/갱신
+     [모달] 개인 비번(PIN)만으로 즉시 여는 PVP 전적 등록/갱신 모달
      ========================================== -->
 <div id="modalPvpPinEntry" class="ev-modal-backdrop" style="display: none;">
   <div class="ev-modal-box">
@@ -1445,16 +1469,18 @@
       <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="window.closePvpPinEntryModal()"></button>
     </div>
 
-    <!-- 1단계: 본인 선택 + PIN 인증 -->
+    <!-- 1단계: 개인 비번(PIN) 1칸만 입력 (동일 비번 중복 시에만 예외 선택창 표시) -->
     <div id="pvpPinStep1">
-      <p class="text-secondary small mb-2" style="font-size: 0.76rem;">본인 닉네임을 선택하고 개인 비밀번호(PIN)를 입력하세요.</p>
-      <div class="mb-2">
-        <select id="selectPvpMemberName" class="form-select input-custom-ev">
-          <option value="">본인 길드원 닉네임 선택...</option>
-        </select>
+      <p class="text-secondary small mb-2" style="font-size: 0.78rem;">본인의 개인 비밀번호(PIN)를 입력하면 바로 전적 입력창이 열립니다.</p>
+      <input type="password" id="inputPvpMemberPin" class="form-control input-custom-ev text-center mb-2" placeholder="개인 비밀번호 입력" maxlength="12" inputmode="numeric" style="font-size: 1.15rem !important; letter-spacing: 4px;" onkeypress="if(event.keyCode==13) window.verifyPvpPinStep()">
+
+      <!-- 동일 PIN 중복(예: 0000 다수 보유) 시에만 나타나는 예외 선택 영역 -->
+      <div id="pvpDuplicatePinSelectBox" style="display: none;" class="p-2 rounded mb-2" style="background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;">
+        <div class="text-warning small fw-bold mb-1" style="font-size: 0.72rem;">⚠️ 동일한 비밀번호(초기 비번 등)를 사용하는 길드원이 여러 명입니다. 본인을 선택해주세요:</div>
+        <select id="selectPvpDuplicateMember" class="form-select input-custom-ev"></select>
       </div>
-      <input type="password" id="inputPvpMemberPin" class="form-control input-custom-ev text-center mb-3" placeholder="개인 비밀번호 입력" maxlength="12" inputmode="numeric" style="font-size: 1.1rem !important; letter-spacing: 4px;" onkeypress="if(event.keyCode==13) window.verifyPvpPinStep()">
-      <div class="d-flex gap-2">
+
+      <div class="d-flex gap-2 mt-2">
         <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" onclick="window.closePvpPinEntryModal()">취소</button>
         <button type="button" class="btn btn-primary btn-sm flex-fill fw-bold py-2" onclick="window.verifyPvpPinStep()">확인</button>
       </div>
@@ -1659,7 +1685,7 @@
 
   window.getEventTimeState = function(key) {
     const cfg = window.evConfigsMap[key];
-    if (!cfg || !cfg.is_enabled) return { status: "closed", label: "마감됨" };
+    if (!cfg || !cfg.is_enabled) return { status: "closed", label: "종료됨" };
 
     const now = Date.now();
     if (cfg.start_time) {
@@ -1671,7 +1697,7 @@
     if (cfg.end_time) {
       const et = new Date(cfg.end_time).getTime();
       if (!isNaN(et) && now > et) {
-        return { status: "closed", label: "마감됨" };
+        return { status: "closed", label: "종료됨" };
       }
     }
     return { status: "open", label: key === "team" ? "상시사용" : "진행중" };
@@ -1697,7 +1723,7 @@
     const tMode = opts.targetMode || "AND";
 
     if (tKill === 0 && tAssist === 0) {
-      return { hasGoal: false, reached: false, tKill: 0, tAssist: 0, tMode };
+      return { hasGoal: false, reached: false, tKill: 0, tAssist: 0, tMode, pct: 0 };
     }
 
     const killOk = (tKill === 0) ? true : (dK >= tKill);
@@ -1710,7 +1736,18 @@
       reached = killOk && assistOk;
     }
 
-    return { hasGoal: true, reached, tKill, tAssist, tMode };
+    const kRatio = tKill > 0 ? Math.min(1, dK / tKill) : 1;
+    const aRatio = tAssist > 0 ? Math.min(1, dA / tAssist) : 1;
+    let pct = 0;
+    if (tKill > 0 && tAssist > 0) {
+      pct = tMode === "OR"
+        ? Math.round(Math.max(kRatio, aRatio) * 100)
+        : Math.round(((kRatio + aRatio) / 2) * 100);
+    } else {
+      pct = Math.round((tKill > 0 ? kRatio : aRatio) * 100);
+    }
+
+    return { hasGoal: true, reached, tKill, tAssist, tMode, pct };
   };
 
   window.calculateMemberPvpScore = function(rec) {
@@ -1829,9 +1866,8 @@
     } else {
       const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
       const st = window.getEventTimeState(key);
-      if (st.status === "closed" && !isAdmin) {
-        return window.showEvToast("현재 마감된 이벤트입니다. 오픈 시간에 참여해주세요!", "⏳");
-      }
+
+      // 종료된 이벤트도 결과(최종 순위) 확인을 위해 열람 허용 (단, 입력 폼만 비활성화)
       if (st.status === "scheduled" && !isAdmin) {
         const startStr = (window.evConfigsMap[key]?.start_time || "").replace("T", " ");
         return window.showEvToast(`오픈 예정 이벤트입니다. (${startStr} 오픈)`, "🕒");
@@ -1881,7 +1917,7 @@
   };
 
   /* ==========================================
-     1. PVP 랭킹 이벤트 로직 (0/0/0 즉시 시작 + 중간 시작 전적 지원)
+     1. PVP 랭킹 이벤트 로직 (실시간 전체 랭킹 상시 노출 + 종료 확정)
      ========================================== */
   window.toggleAdminPvpSheet = function() {
     window.isPvpAdminSheetOpen = !window.isPvpAdminSheetOpen;
@@ -2145,11 +2181,31 @@
 
   window.renderPvpView = function() {
     const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    const evTimeState = window.getEventTimeState("pvp");
+    const isClosed = (evTimeState.status === "closed");
+
     const adminWrapper = document.getElementById("pvpAdminControlWrapper");
     if (adminWrapper) {
       adminWrapper.style.display = isAdmin ? "block" : "none";
     }
+    const quickFinishBtn = document.getElementById("btnPvpQuickFinish");
+    if (quickFinishBtn) {
+      quickFinishBtn.style.display = isClosed ? "none" : "inline-block";
+    }
     window.updateAdminPvpSheetToggleUI();
+
+    const pinEntryBtn = document.getElementById("btnOpenPvpPinModal");
+    if (pinEntryBtn) {
+      if (isClosed) {
+        pinEntryBtn.disabled = true;
+        pinEntryBtn.className = "btn btn-secondary btn-sm fw-bold py-1 px-3";
+        pinEntryBtn.innerHTML = `<i class="fa-solid fa-flag-checkered me-1"></i>이벤트 종료 (최종 순위 확정)`;
+      } else {
+        pinEntryBtn.disabled = false;
+        pinEntryBtn.className = "btn btn-danger btn-sm fw-bold py-1 px-3";
+        pinEntryBtn.innerHTML = `<i class="fa-solid fa-key me-1"></i>개인 전적 등록/갱신 (PIN)`;
+      }
+    }
 
     const cfg = window.evConfigsMap.pvp;
     const opts = cfg.options || {};
@@ -2163,14 +2219,17 @@
     const modeHeaderLabel = document.getElementById("pvpModeHeaderLabel");
     if (modeHeaderLabel) {
       modeHeaderLabel.innerHTML = rankingMode === "goal_race"
-        ? `<i class="fa-solid fa-flag-checkered me-1 text-success"></i> 목표 달성 선착순 레이스 모드`
-        : `<i class="fa-solid fa-fire me-1"></i> 쟁 참여 독려형 배점 규정`;
+        ? `<i class="fa-solid fa-flag-checkered me-1 text-success"></i> 목표 달성 선착순 레이스 (실시간 랭킹)`
+        : `<i class="fa-solid fa-fire me-1"></i> 실시간 점수 랭킹전 배점 규정`;
     }
 
     const phaseBadge = document.getElementById("pvpCurrentPhaseBadge");
-    if (isZeroBase) {
+    if (isClosed) {
+      phaseBadge.className = "badge bg-danger text-white fw-bold";
+      phaseBadge.innerText = "🏁 이벤트 종료 · 최종 순위 확정";
+    } else if (isZeroBase) {
       phaseBadge.className = "badge bg-success text-white fw-bold";
-      phaseBadge.innerText = "🚀 0/0/0 기준 즉시 진행중 (현재 전적 바로 입력)";
+      phaseBadge.innerText = "🚀 0/0/0 기준 즉시 진행중 (실시간 순위 반영)";
     } else if (opts.phase === "end") {
       phaseBadge.className = "badge bg-warning text-dark fw-bold";
       phaseBadge.innerText = "🔥 2단계: 종료 전적 등록 기간 (시작전적 잠금)";
@@ -2181,9 +2240,13 @@
 
     const secNoteEl = document.getElementById("pvpSecuritySubNote");
     if (secNoteEl) {
-      secNoteEl.innerText = isZeroBase
-        ? "* 🚀 시즌 초기화 직후 모드로 모든 길드원의 시작 전적이 [0 / 0 / 0]으로 자동 고정되어 있습니다. 현재 킬·어시·데스만 입력하세요."
-        : "* 🔒 부정방지 보안: 개인이 등록한 [시작 전적]은 최초 1회 저장 즉시 자동 잠금되어 종료 시점에 임의로 조작할 수 없습니다.";
+      if (isClosed) {
+        secNoteEl.innerText = "* 🏁 이벤트가 종료되어 최종 순위가 확정되었습니다. 아래에서 본인의 최종 등수와 전적을 확인하세요.";
+      } else if (isZeroBase) {
+        secNoteEl.innerText = "* 🚀 시즌 초기화 직후 모드로 모든 길드원의 시작 전적이 [0 / 0 / 0]으로 고정되어 있습니다. 수시로 갱신하면 실시간 등수가 반영됩니다.";
+      } else {
+        secNoteEl.innerText = "* 🔒 부정방지 보안: 개인이 등록한 [시작 전적]은 최초 1회 저장 즉시 자동 잠금되어 종료 시점에 임의로 조작할 수 없습니다.";
+      }
     }
 
     document.getElementById("pvpFormulaDisplayText").innerText =
@@ -2197,7 +2260,7 @@
         if (tKill > 0) parts.push(`목표 ${tKill.toLocaleString()}킬`);
         if (tAssist > 0) parts.push(`목표 ${tAssist.toLocaleString()}어시`);
         const condLabel = (tKill > 0 && tAssist > 0) ? (tMode === "OR" ? "(둘 중 하나 달성)" : "(모두 달성 필수)") : "";
-        const raceNote = rankingMode === "goal_race" ? " ➔ 달성자 선착순 1~5등 포상!" : "";
+        const raceNote = rankingMode === "goal_race" ? " ➔ 달성자 선착순 1~5등 우선 배정" : "";
         goalBannerEl.innerText = `🎯 목표 기준: ${parts.join(" + ")} ${condLabel}${raceNote}`;
       } else {
         goalBannerEl.style.display = "none";
@@ -2230,6 +2293,7 @@
       }, window.calculateMemberPvpScore(rec));
     });
 
+    // 목표 달성 선착순 레이스 모드라도 달성자가 먼저 1~N등, 미달성자도 실시간 점수/진행률 순으로 바로 이어서 정렬
     if (rankingMode === "goal_race") {
       list.sort((a, b) => {
         if (a.goalEval.reached !== b.goalEval.reached) {
@@ -2240,7 +2304,8 @@
           const tB = new Date(b.achievedAt || b.createdAt || 0).getTime();
           if (tA !== tB) return tA - tB;
         }
-        return b.totalScore - a.totalScore;
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        return b.dK - a.dK;
       });
     } else {
       list.sort((a, b) => {
@@ -2257,30 +2322,46 @@
 
     const top5TitleEl = document.getElementById("pvpTop5HeaderTitle");
     if (top5TitleEl) {
-      top5TitleEl.innerText = rankingMode === "goal_race"
-        ? "🏁 목표 달성 선착순 명예의 전당 (1등 ~ 5등)"
-        : "👑 길드 내 PVP 랭킹 TOP 5 (1위 ~ 5위)";
+      if (isClosed) {
+        top5TitleEl.innerText = "🏁 최종 확정 명예의 전당 TOP 5 (1등 ~ 5등)";
+      } else if (rankingMode === "goal_race") {
+        top5TitleEl.innerText = "👑 실시간 TOP 5 (목표 달성 선착순 우선)";
+      } else {
+        top5TitleEl.innerText = "👑 실시간 PVP 랭킹 TOP 5 (1위 ~ 5위)";
+      }
     }
 
-    const top5El = document.getElementById("pvpTop5Container");
-    const top5Candidates = (rankingMode === "goal_race")
-      ? list.filter(x => x.goalEval.reached).slice(0, 5)
-      : list.slice(0, 5);
+    const allListHeaderEl = document.getElementById("pvpAllListHeaderTitle");
+    if (allListHeaderEl) {
+      allListHeaderEl.innerText = isClosed
+        ? "📊 최종 확정 전체 길드원 순위 및 전적 결과"
+        : "📊 전체 참여 길드원 실시간 순위 및 전적 현황";
+    }
 
-    if (top5Candidates.length === 0) {
-      top5El.innerHTML = rankingMode === "goal_race"
-        ? '<div class="text-secondary small text-center py-3">아직 목표(킬·어시)를 달성한 길드원이 없습니다. 첫 번째 달성자에 도전하세요!</div>'
-        : '<div class="text-secondary small text-center py-3">아직 등록된 PVP 전적이 없습니다.</div>';
+    // 목표 설정 여부와 무관하게 실시간 1위~5위가 항상 노출됨
+    const top5El = document.getElementById("pvpTop5Container");
+    const top5List = list.slice(0, 5);
+
+    if (top5List.length === 0) {
+      top5El.innerHTML = '<div class="text-secondary small text-center py-3">아직 등록된 PVP 전적이 없습니다. 첫 번째로 등록해보세요!</div>';
     } else {
-      top5El.innerHTML = top5Candidates.map((item, idx) => {
+      top5El.innerHTML = top5List.map((item, idx) => {
         const r = idx + 1;
         const rClass = r === 1 ? "r-1" : (r === 2 ? "r-2" : (r === 3 ? "r-3" : "r-n"));
         const rIcon = r === 1 ? "👑" : (r === 2 ? "🥈" : (r === 3 ? "🥉" : r));
         const capTag = item.isCapped ? `<span class="abusing-alert-badge ms-1" title="실제 데스 +${item.rawDeltaD}회 중 ${item.recognizedD}회만 인정됨">데스상한</span>` : "";
-        const goalTag = item.goalEval.reached ? `<span class="goal-achieved-badge ms-1">🎯 목표달성</span>` : "";
-        const prizeText = rankPrizes[idx] ? ` · 🎁 ${escapeEvHtml(rankPrizes[idx])}` : "";
-        const achievedTimeSub = (rankingMode === "goal_race" && item.achievedAt)
-          ? ` <span class="text-info">(${window.formatShortAchievedTime(item.achievedAt)} 달성)</span>`
+
+        let statusTag = "";
+        if (item.goalEval.hasGoal) {
+          statusTag = item.goalEval.reached
+            ? `<span class="goal-achieved-badge ms-1">🎯 목표달성</span>`
+            : `<span class="goal-progress-pill ms-1">달성률 ${item.goalEval.pct}%</span>`;
+        }
+
+        const showPrize = (rankingMode !== "goal_race" || item.goalEval.reached) && rankPrizes[idx];
+        const prizeText = showPrize ? ` · 🎁 ${escapeEvHtml(rankPrizes[idx])}` : "";
+        const achievedTimeSub = (item.goalEval.reached && item.achievedAt)
+          ? ` <span class="text-success">(${window.formatShortAchievedTime(item.achievedAt)} 달성)</span>`
           : "";
 
         return `
@@ -2288,14 +2369,14 @@
             <div class="d-flex align-items-center gap-2" style="min-width:0; flex:1;">
               <span class="rank-badge-ev ${rClass}">${rIcon}</span>
               <div style="min-width:0;">
-                <div class="fw-bold text-white small text-truncate">${escapeEvHtml(item.name)} ${goalTag} ${capTag}</div>
+                <div class="fw-bold text-white small text-truncate">${escapeEvHtml(item.name)} ${statusTag} ${capTag}</div>
                 <div class="text-secondary" style="font-size: 0.71rem;">
                   증가: <strong class="text-info">+${item.dK}킬</strong> · <strong class="text-success">+${item.dA}어시</strong> · <strong class="text-danger">+${item.recognizedD}데스</strong>${achievedTimeSub}
                 </div>
               </div>
             </div>
             <span class="badge rounded-pill px-2 py-2 flex-shrink-0" style="background: rgba(245, 158, 11, 0.22); border: 1px solid #f59e0b; color: #fbbf24; font-size: 0.78rem; font-weight: 900;">
-              ${r}등 (${item.totalScore.toLocaleString()}점${prizeText})
+              ${r}위 (${item.totalScore.toLocaleString()}점${prizeText})
             </span>
           </div>
         `;
@@ -2310,18 +2391,18 @@
         const delBtn = isAdmin
           ? `<button class="btn btn-outline-danger btn-xs py-0 px-2 ms-2" style="font-size:0.68rem;" data-rowid="${Number(item.rowId)}" data-name="${escapeEvHtml(item.name)}" onclick="window.deletePvpEntryFromBtn(this)">삭제</button>`
           : "";
-        const goalTag = item.goalEval.reached
-          ? `<span class="goal-achieved-badge ms-1">🎯달성</span>`
-          : (item.goalEval.hasGoal ? `<span class="text-secondary ms-1" style="font-size:0.66rem;">(진행중)</span>` : "");
 
-        const rankLabel = (rankingMode === "goal_race" && !item.goalEval.reached)
-          ? `도전중.`
-          : `${idx + 1}위.`;
+        let goalTag = "";
+        if (item.goalEval.hasGoal) {
+          goalTag = item.goalEval.reached
+            ? `<span class="goal-achieved-badge ms-1">🎯달성</span>`
+            : `<span class="goal-progress-pill ms-1">${item.goalEval.pct}%</span>`;
+        }
 
         return `
           <div class="d-flex justify-content-between align-items-center p-2 mb-1 rounded gap-2" style="background:#080d1a; border:1px solid #1b263b; font-size:0.76rem;">
             <div style="min-width:0; flex:1;">
-              <strong class="text-white">${rankLabel} ${escapeEvHtml(item.name)}</strong>${goalTag}
+              <strong class="text-white">${idx + 1}위. ${escapeEvHtml(item.name)}</strong>${goalTag}
               <div class="text-secondary" style="font-size:0.69rem;">
                 시작 ${item.sK}/${item.sA}/${item.sD} ➔ 종료 ${item.eK}/${item.eA}/${item.eD} (+${item.dK}킬/+${item.dA}어시/+${item.recognizedD}데스)
               </div>
@@ -2351,31 +2432,55 @@
   };
 
   window.openPvpPinEntryModal = function() {
+    if (window.getEventTimeState("pvp").status === "closed") {
+      return window.showEvToast("종료된 이벤트이므로 더 이상 전적을 수정할 수 없습니다.", "🏁");
+    }
+
     window.evVerifiedMemberName = "";
-    window.populateMemberSelectDropdown(document.getElementById("selectPvpMemberName"), "본인 길드원 닉네임 선택...");
     document.getElementById("inputPvpMemberPin").value = "";
+    const dupBox = document.getElementById("pvpDuplicatePinSelectBox");
+    if (dupBox) dupBox.style.display = "none";
+
     document.getElementById("pvpPinStep1").style.display = "block";
     document.getElementById("pvpPinStep2").style.display = "none";
     document.getElementById("modalPvpPinEntry").style.display = "flex";
+    setTimeout(() => document.getElementById("inputPvpMemberPin").focus(), 100);
   };
 
   window.closePvpPinEntryModal = function() {
     document.getElementById("modalPvpPinEntry").style.display = "none";
   };
 
+  // 개인 비밀번호(PIN) 1칸만 입력하여 즉시 본인 식별 (동일 PIN 중복 시에만 예외 선택)
   window.verifyPvpPinStep = function() {
-    const selectedName = document.getElementById("selectPvpMemberName").value;
     const pin = document.getElementById("inputPvpMemberPin").value.trim();
-
-    if (!selectedName) return alert("본인 길드원 닉네임을 먼저 선택해주세요.");
     if (!pin || pin.length < 4) return alert("개인 비밀번호(PIN) 4자리 이상을 입력해주세요.");
 
-    const targetMember = window.evGuildMembers.find(m => m.name === selectedName);
-    if (!targetMember) return alert("❌ 길드원 정보를 찾을 수 없습니다.");
+    const matched = window.evGuildMembers.filter(m => String(m.pin || "").trim() === pin);
+    if (matched.length === 0) {
+      return alert("❌ 일치하는 길드원을 찾을 수 없습니다. 개인 비밀번호를 확인해주세요.");
+    }
 
-    const storedPin = String(targetMember.pin || "0000").trim();
-    if (storedPin !== pin) {
-      return alert("❌ 비밀번호가 일치하지 않습니다. (초기 비밀번호는 0000 입니다)");
+    let targetMember = null;
+    const dupBox = document.getElementById("pvpDuplicatePinSelectBox");
+    const dupSel = document.getElementById("selectPvpDuplicateMember");
+
+    if (matched.length === 1) {
+      targetMember = matched[0];
+      if (dupBox) dupBox.style.display = "none";
+    } else {
+      // 동일 비번 중복(예: 초기 비번 0000 다수) 시 해당 후보 중에서만 선택
+      if (dupBox && dupBox.style.display === "block" && dupSel && dupSel.value) {
+        targetMember = matched.find(m => m.name === dupSel.value) || null;
+      }
+      if (!targetMember) {
+        if (dupSel) {
+          dupSel.innerHTML = `<option value="">본인 닉네임 선택 (${matched.length}명 중복)...</option>` +
+            matched.map(m => `<option value="${escapeEvHtml(m.name)}">${escapeEvHtml(m.name)}</option>`).join('');
+        }
+        if (dupBox) dupBox.style.display = "block";
+        return;
+      }
     }
 
     const memberName = targetMember.name;
@@ -2456,6 +2561,11 @@
     document.getElementById("pvpPinStep1").style.display = "none";
     document.getElementById("pvpPinStep2").style.display = "block";
     window.previewPinPvpScore();
+
+    setTimeout(() => {
+      if (isStartLocked) document.getElementById("pinEndKill").focus();
+      else document.getElementById("pinStartKill").focus();
+    }, 100);
   };
 
   window.previewPinPvpScore = function() {
@@ -2498,7 +2608,7 @@
         const remParts = [];
         if (calc.goalEval.tKill > 0) remParts.push(`킬 ${calc.dK}/${calc.goalEval.tKill} (잔여 ${remK})`);
         if (calc.goalEval.tAssist > 0) remParts.push(`어시 ${calc.dA}/${calc.goalEval.tAssist} (잔여 ${remA})`);
-        goalProgressHtml = `<div class="text-info mt-1">📌 목표 진행률: ${remParts.join(" · ")}</div>`;
+        goalProgressHtml = `<div class="text-info mt-1">📌 목표 진행률 (${calc.goalEval.pct}%): ${remParts.join(" · ")}</div>`;
       }
     }
 
@@ -2571,8 +2681,8 @@
       await window.loadAllEventsFromDB();
       window.showEvToast(
         evalCalc.goalEval.reached
-          ? `🎯 [${window.evVerifiedMemberName}] 님 목표 달성 및 전적 저장 완료!`
-          : `[${window.evVerifiedMemberName}] 님 PVP 전적이 안전하게 저장되었습니다!`,
+          ? `🎯 [${window.evVerifiedMemberName}] 님 목표 달성 및 실시간 순위 반영 완료!`
+          : `[${window.evVerifiedMemberName}] 님 실시간 순위가 갱신되었습니다!`,
         "⚔️"
       );
     } catch (err) {
@@ -2596,6 +2706,7 @@
   };
 
   window.copyPvpRankingToKakao = function() {
+    const isClosed = (window.getEventTimeState("pvp").status === "closed");
     const opts = window.evConfigsMap.pvp?.options || {};
     const rankingMode = opts.rankingMode || "score";
     const tKill = Math.max(0, parseInt(opts.targetKill, 10) || 0);
@@ -2624,32 +2735,28 @@
 
     if (list.length === 0) return window.showEvToast("복사할 랭킹 데이터가 없습니다.", "⚠️");
 
-    const topList = (rankingMode === "goal_race")
-      ? list.filter(x => x.goalEval.reached).slice(0, 5)
-      : list.slice(0, 5);
-
+    const topList = list.slice(0, 5);
     const goalLine = (tKill > 0 || tAssist > 0)
       ? `• 목표 기준: ${tKill > 0 ? tKill.toLocaleString() + '킬 ' : ''}${tAssist > 0 ? tAssist.toLocaleString() + '어시' : ''}\n`
       : '';
 
-    const modeTitle = rankingMode === "goal_race"
-      ? "목표 달성 선착순 1~5등 결과"
-      : "PVP 랭킹 이벤트 TOP 5";
+    const modeTitle = isClosed
+      ? "PVP 랭킹 이벤트 최종 확정 결과"
+      : (rankingMode === "goal_race" ? "PVP 실시간 순위 (목표 달성 레이스)" : "PVP 랭킹 이벤트 실시간 TOP 5");
 
     let text = `⚔️ [${window.evGuildTitleName} ${modeTitle}]\n` +
       goalLine +
       `• 배점: 킬(${opts.killWeight ?? 3}점) / 어시(${opts.assistWeight ?? 2}점) / 데스(${opts.deathWeight ?? 1}점)\n` +
       `──────────────────\n`;
 
-    if (topList.length === 0) {
-      text += `(아직 목표 달성자가 없습니다)\n`;
-    } else {
-      topList.forEach((item, i) => {
-        const prizeTag = rankPrizes[i] ? ` ➔ 포상: ${rankPrizes[i]}` : '';
-        const goalBadge = item.goalEval.reached ? ` [목표달성]` : '';
-        text += `${i + 1}등. ${item.name}${goalBadge} (+${item.dK}킬 / +${item.dA}어시 / 총 ${item.totalScore}점)${prizeTag}\n`;
-      });
-    }
+    topList.forEach((item, i) => {
+      const showPrize = (rankingMode !== "goal_race" || item.goalEval.reached) && rankPrizes[i];
+      const prizeTag = showPrize ? ` ➔ 포상: ${rankPrizes[i]}` : '';
+      const goalBadge = item.goalEval.hasGoal
+        ? (item.goalEval.reached ? ` [목표달성]` : ` [진행률 ${item.goalEval.pct}%]`)
+        : '';
+      text += `${i + 1}위. ${item.name}${goalBadge} (+${item.dK}킬 / +${item.dA}어시 / 총 ${item.totalScore}점)${prizeTag}\n`;
+    });
 
     text += `──────────────────\n🏆 포상 안내: ${window.buildPvpPrizeSummaryString(opts)}`;
 
@@ -2770,10 +2877,13 @@
      3. MVP 투표 이벤트 로직
      ========================================== */
   window.renderMvpView = function() {
+    const isClosed = (window.getEventTimeState("mvp").status === "closed");
+    const inputBox = document.getElementById("mvpVoteInputBox");
+    if (inputBox) inputBox.style.display = isClosed ? "none" : "block";
+
     const prizeText = window.evConfigsMap.mvp?.options?.prizeDesc || "";
     document.getElementById("mvpPrizeNoticeText").innerText = prizeText ? `🎁 ${prizeText}` : "";
 
-    window.populateMemberSelectDropdown(document.getElementById("mvpVoterSelect"), "투표자(본인) 선택...");
     window.populateMemberSelectDropdown(document.getElementById("mvpCandidateSelect"), "추천할 MVP 길드원 선택...");
 
     const votes = window.evEntriesByKey.mvp || [];
@@ -2810,20 +2920,23 @@
   };
 
   window.submitMvpVote = async function() {
-    const voterName = document.getElementById("mvpVoterSelect").value;
+    if (window.getEventTimeState("mvp").status === "closed") {
+      return alert("종료된 투표 이벤트입니다.");
+    }
+
     const pin = document.getElementById("mvpVoterPin").value.trim();
     const cand = document.getElementById("mvpCandidateSelect").value;
     const comment = document.getElementById("mvpCheerComment").value.trim();
 
-    if (!voterName) return alert("투표자(본인) 닉네임을 선택해주세요.");
     if (!pin) return alert("본인 개인 비밀번호(PIN)를 입력해주세요.");
     if (!cand) return alert("추천할 MVP 길드원을 선택해주세요.");
-    if (voterName === cand) return alert("⚠️ 본인에게는 투표할 수 없습니다!");
 
-    const targetMember = window.evGuildMembers.find(m => m.name === voterName);
-    if (!targetMember || String(targetMember.pin || "0000").trim() !== pin) {
-      return alert("❌ 본인 비밀번호(PIN)가 일치하지 않습니다.");
-    }
+    const matched = window.evGuildMembers.filter(m => String(m.pin || "").trim() === pin);
+    if (matched.length === 0) return alert("❌ 유효한 개인 비밀번호가 아닙니다.");
+    if (matched.length > 1) return alert("⚠️ 동일한 초기 비밀번호를 사용하는 길드원이 있어 식별할 수 없습니다. 개인 비밀번호 변경 후 이용해주세요.");
+
+    const voterName = matched[0].name;
+    if (voterName === cand) return alert("⚠️ 본인에게는 투표할 수 없습니다!");
 
     try {
       const existing = await apiRequest(`guild_event_entries?event_key=eq.mvp&member_name=eq.${encodeURIComponent(voterName)}&select=id`);
@@ -2865,9 +2978,12 @@
      4. 주사위 하이로우 로직
      ========================================== */
   window.renderDiceView = function() {
+    const isClosed = (window.getEventTimeState("dice").status === "closed");
+    const inputBox = document.getElementById("diceRollInputBox");
+    if (inputBox) inputBox.style.display = isClosed ? "none" : "block";
+
     const prizeText = window.evConfigsMap.dice?.options?.prizeDesc || "";
     document.getElementById("dicePrizeNoticeText").innerText = prizeText ? `🎁 포상: ${prizeText}` : "";
-    window.populateMemberSelectDropdown(document.getElementById("diceRollerMemberSelect"), "본인 선택...");
 
     const rows = (window.evEntriesByKey.dice || []).slice();
     rows.sort((a, b) => Number(b.score_val) - Number(a.score_val));
@@ -2886,16 +3002,18 @@
   };
 
   window.rollEventDice = async function() {
-    const memberName = document.getElementById("diceRollerMemberSelect").value;
-    const pin = document.getElementById("diceRollerPin").value.trim();
+    if (window.getEventTimeState("dice").status === "closed") {
+      return alert("종료된 주사위 이벤트입니다.");
+    }
 
-    if (!memberName) return alert("본인 길드원 닉네임을 선택해주세요.");
+    const pin = document.getElementById("diceRollerPin").value.trim();
     if (!pin) return alert("개인 비밀번호(PIN)를 입력해주세요.");
 
-    const targetMember = window.evGuildMembers.find(m => m.name === memberName);
-    if (!targetMember || String(targetMember.pin || "0000").trim() !== pin) {
-      return alert("❌ 비밀번호가 일치하지 않습니다.");
-    }
+    const matched = window.evGuildMembers.filter(m => String(m.pin || "").trim() === pin);
+    if (matched.length === 0) return alert("❌ 일치하는 길드원이 없습니다.");
+    if (matched.length > 1) return alert("⚠️ 동일한 초기 비밀번호를 사용하는 길드원이 있어 식별할 수 없습니다. 개인 비밀번호 변경 후 이용해주세요.");
+
+    const memberName = matched[0].name;
 
     try {
       const existing = await apiRequest(`guild_event_entries?event_key=eq.dice&member_name=eq.${encodeURIComponent(memberName)}&select=id,score_val`);
@@ -2932,11 +3050,14 @@
      5. 선착순 깜짝응모 로직
      ========================================== */
   window.renderFcfsView = function() {
+    const isClosed = (window.getEventTimeState("fcfs").status === "closed");
+    const inputBox = document.getElementById("fcfsEntryInputBox");
+    if (inputBox) inputBox.style.display = isClosed ? "none" : "block";
+
     const opts = window.evConfigsMap.fcfs?.options || {};
     const maxW = Number(opts.maxWinners || 5);
     document.getElementById("fcfsMissionQuestionText").innerText = opts.question || "선착순 응모 버튼을 가장 먼저 누르세요!";
     document.getElementById("fcfsLimitBadge").innerText = `선착순 ${maxW}명`;
-    window.populateMemberSelectDropdown(document.getElementById("fcfsMemberSelect"), "본인 닉네임 선택...");
 
     const entries = window.evEntriesByKey.fcfs || [];
     const el = document.getElementById("fcfsWinnerList");
@@ -2964,17 +3085,16 @@
     const st = window.getEventTimeState("fcfs");
     if (st.status !== "open") return alert("⏳ 현재 선착순 응모 오픈 시간이 아닙니다!");
 
-    const memberName = document.getElementById("fcfsMemberSelect").value;
     const pin = document.getElementById("fcfsPinInput").value.trim();
     const ans = document.getElementById("fcfsAnswerInput").value.trim() || "참여완료";
 
-    if (!memberName) return alert("본인 닉네임을 선택해주세요.");
     if (!pin) return alert("개인 PIN 번호를 입력해주세요.");
 
-    const targetMember = window.evGuildMembers.find(m => m.name === memberName);
-    if (!targetMember || String(targetMember.pin || "0000").trim() !== pin) {
-      return alert("❌ 비밀번호가 일치하지 않습니다.");
-    }
+    const matched = window.evGuildMembers.filter(m => String(m.pin || "").trim() === pin);
+    if (matched.length === 0) return alert("❌ 일치하는 길드원이 없습니다.");
+    if (matched.length > 1) return alert("⚠️ 동일한 초기 비밀번호를 사용하는 길드원이 있어 식별할 수 없습니다.");
+
+    const memberName = matched[0].name;
 
     try {
       const existing = await apiRequest(`guild_event_entries?event_key=eq.fcfs&member_name=eq.${encodeURIComponent(memberName)}&select=id`);
@@ -3075,7 +3195,7 @@
   };
 
   /* ==========================================
-     7. 직관적 이벤트 설정 (0/0/0 즉시 시작 + 중간 시작 전적 모두 지원)
+     7. 직관적 이벤트 설정 (0/0/0 즉시 시작 + 원클릭 이벤트 종료 확정 지원)
      ========================================== */
   window.stepEvVal = function(id, delta, minVal) {
     const el = document.getElementById(id);
@@ -3114,7 +3234,7 @@
       `🚀 [전원 0/0/0 즉시 이벤트 시작]\n\n` +
       `• 기존 PVP 전적 기록을 모두 초기화하고,\n` +
       `• 모든 길드원의 시작 기준점을 [0킬 / 0어시 / 0데스]로 자동 고정한 채 이벤트를 즉시 오픈합니다.\n` +
-      `• 길드원들은 별도 시작 입력 없이 바로 현재(종료) 킬·어시·데스만 등록하면 됩니다.\n\n` +
+      `• 길드원들은 개인 비밀번호만 입력해 현재(종료) 킬·어시·데스를 등록하면 실시간 순위가 표시됩니다.\n\n` +
       `지금 바로 시작하시겠습니까?`
     );
     if (!ok) return;
@@ -3130,6 +3250,54 @@
       window.showEvToast("🚀 전원 0/0/0 기준으로 PVP 이벤트가 즉시 시작되었습니다!", "🎉");
     } catch (err) {
       window.showEvToast("즉시 시작 오류: " + err.message, "❌");
+    }
+  };
+
+  // 원클릭 PVP 이벤트 종료 및 최종 순위 확정
+  window.finishPvpEventImmediately = async function() {
+    if (!(await window.verifyEventManagePermission())) return;
+
+    const ok = confirm(
+      `🏁 [PVP 랭킹 이벤트 종료 및 최종 순위 확정]\n\n` +
+      `• 이벤트를 즉시 종료(마감) 상태로 전환합니다.\n` +
+      `• 종료 이후에는 길드원의 전적 추가·수정이 차단되며,\n` +
+      `• 모든 길드원이 PVP 랭킹 화면에서 최종 등수와 포상 결과를 열람할 수 있습니다.\n\n` +
+      `지금 이벤트를 종료하시겠습니까?`
+    );
+    if (!ok) return;
+
+    try {
+      const cfg = window.evConfigsMap.pvp;
+      cfg.is_enabled = false;
+      cfg.start_time = "";
+      cfg.end_time = "";
+
+      const payload = {
+        event_key: "pvp",
+        title: cfg.title,
+        sub_title: cfg.sub_title,
+        is_enabled: false,
+        start_time: "",
+        end_time: "",
+        options: cfg.options,
+        updated_at: new Date().toISOString()
+      };
+
+      const existing = await apiRequest("guild_event_configs?event_key=eq.pvp&select=event_key");
+      if (existing && existing.length > 0) {
+        await apiRequest("guild_event_configs?event_key=eq.pvp", "PATCH", payload);
+      } else {
+        await apiRequest("guild_event_configs", "POST", [payload]);
+      }
+
+      if (window.evCurrentSubView === "settings") {
+        window.setEventOpenMode("closed");
+      }
+
+      await window.loadAllEventsFromDB();
+      window.showEvToast("🏁 PVP 이벤트가 종료되었으며 최종 순위가 확정되었습니다!", "🏆");
+    } catch (err) {
+      window.showEvToast("종료 처리 실패: " + err.message, "❌");
     }
   };
 
@@ -3357,7 +3525,7 @@
       .filter(k => window.getEventTimeState(k).status === "open")
       .map(k => `• ${window.evConfigsMap[k].title}: ${window.evConfigsMap[k].sub_title}`);
 
-    const text = `🎉 [${window.evGuildTitleName} 진행 중인 길드 이벤트 안내]\n──────────────────\n${activeList.join('\n') || '현재 진행 중인 이벤트가 없습니다.'}\n──────────────────\n길드 관리 웹 [길드이벤트] 메뉴에서 본인 선택 및 개인 비밀번호(PIN)로 간편하게 참여하세요!`;
+    const text = `🎉 [${window.evGuildTitleName} 진행 중인 길드 이벤트 안내]\n──────────────────\n${activeList.join('\n') || '현재 진행 중인 이벤트가 없습니다.'}\n──────────────────\n길드 관리 웹 [길드이벤트] 메뉴에서 개인 비밀번호(PIN)만 입력해 실시간 순위 경쟁에 참여하세요!`;
     navigator.clipboard.writeText(text);
     window.showEvToast("이벤트 전체 공지가 복사되었습니다!", "📋");
   };
