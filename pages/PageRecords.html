@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 보스 & 전쟁 참여 통계 모듈
+     [ECLIPSE 길드관리] 보스 & 전쟁 참여 통계 모듈 (일괄 처리 최적화 및 XSS 방어)
      경로: pages/PageRecords.html
      ========================================== -->
 <style>
@@ -341,7 +341,6 @@
   .btn-record-edit { color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); }
   .btn-record-del { color: #f43f5e; border-color: rgba(244, 63, 94, 0.3); }
 
-  /* 토벌 기록 수정 모달 전용 전쟁구분 & 점수 수정 스타일 */
   .edit-war-check-label {
     display: inline-flex;
     align-items: center;
@@ -417,7 +416,6 @@
     -moz-appearance: textfield;
   }
 
-  /* 토벌 기록 수정 모달 전용 인풋 및 아이템 칩 스타일 */
   .edit-inline-input-wrap {
     position: relative;
     display: flex;
@@ -916,6 +914,15 @@
     scoreInter: 2
   };
 
+  function escapeRecordsHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
   async function verifyAdminPermission() {
     const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
     if (!isAuth) {
@@ -988,7 +995,6 @@
     });
   }
 
-  // 한글 자모 분해 유틸리티 (타이핑 오타 자동 보정용)
   function decomposeHangulForRecords(text) {
     const CHOSUNG = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
     const JUNGSUNG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
@@ -1319,7 +1325,7 @@
         <div class="top5-item">
           <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
             <span class="top-rank-badge ${rankClass}">${rankIcon}</span>
-            <span class="top5-name">${name}</span>
+            <span class="top5-name">${escapeRecordsHtml(name)}</span>
           </div>
           <span class="top5-score">${scoreText}</span>
         </div>
@@ -1347,7 +1353,7 @@
       const extraSc = data.extraBonus || 0;
 
       const bossTags = Object.keys(data.byBoss || {}).map(bName => `
-        <span class="boss-stat-tag">${bName} <strong class="text-info">${data.byBoss[bName]}</strong>회</span>
+        <span class="boss-stat-tag">${escapeRecordsHtml(bName)} <strong class="text-info">${data.byBoss[bName]}</strong>회</span>
       `).join('');
 
       const fullScoreDisplay = `총 ${totalSc}점 (보스 ${bossSc}회 + 추가 ${extraSc}점)`;
@@ -1361,12 +1367,14 @@
           return `
             <div class="history-item d-flex justify-content-between align-items-center gap-2">
               <div style="min-width: 0; flex: 1;">
-                <span class="fw-bold text-info" style="font-size: 0.8rem;">${r.bossName}</span>
-                <span class="badge-score-custom badge-score-normal ms-1" style="font-size: 0.65rem;">${r.warType}</span>
-                <div class="text-secondary" style="font-size: 0.7rem;">${r.dateTime} (${r.count}명)</div>
+                <span class="fw-bold text-info" style="font-size: 0.8rem;">${escapeRecordsHtml(r.bossName)}</span>
+                <span class="badge-score-custom badge-score-normal ms-1" style="font-size: 0.65rem;">${escapeRecordsHtml(r.warType)}</span>
+                <div class="text-secondary" style="font-size: 0.7rem;">${escapeRecordsHtml(r.dateTime)} (${r.count}명)</div>
               </div>
               <div style="flex-shrink: 0;">
-                <button type="button" class="btn btn-record-action btn-record-del" onclick="event.stopPropagation(); removeSingleMember('${safeName}', ${r.id}, '${r.bossName}')">제외</button>
+                <button type="button" class="btn btn-record-action btn-record-del"
+                        data-encname="${escapeRecordsHtml(safeName)}" data-raidid="${Number(r.id)}" data-bossname="${escapeRecordsHtml(r.bossName)}"
+                        onclick="event.stopPropagation(); removeSingleMemberFromBtn(this)">제외</button>
               </div>
             </div>
           `;
@@ -1378,7 +1386,7 @@
           <div class="member-card-header" onclick="toggleMemberDetailCard('card_m_${idx}')">
             <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
               <span class="fw-bold text-white" style="font-size: 0.94rem; white-space: nowrap;">
-                ${name} <i class="fa-solid fa-chevron-down ms-1 text-secondary" style="font-size: 0.72rem;"></i>
+                ${escapeRecordsHtml(name)} <i class="fa-solid fa-chevron-down ms-1 text-secondary" style="font-size: 0.72rem;"></i>
               </span>
               <span class="badge px-3 py-2 rounded-pill" style="background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.74rem; font-weight: 700; white-space: nowrap;">
                 ${fullScoreDisplay}
@@ -1391,10 +1399,14 @@
             <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom border-secondary gap-1 flex-wrap">
               <span class="text-info fw-bold small" style="white-space: nowrap;"><i class="fa-solid fa-clock-rotate-left me-1"></i>참여 토벌 (${memberRecords.length}건)</span>
               <div class="d-flex gap-1">
-                <button type="button" class="btn btn-primary btn-sm py-0 px-2 fw-bold" style="font-size: 0.7rem; white-space: nowrap;" onclick="event.stopPropagation(); openMemberBossManagerModal('${safeName}')">
+                <button type="button" class="btn btn-primary btn-sm py-0 px-2 fw-bold" style="font-size: 0.7rem; white-space: nowrap;"
+                        data-encname="${escapeRecordsHtml(safeName)}"
+                        onclick="event.stopPropagation(); openMemberBossManagerModalFromBtn(this)">
                   <i class="fa-solid fa-list-check me-1"></i>참여 보스 수정
                 </button>
-                <button type="button" class="btn btn-danger btn-sm py-0 px-2 fw-bold" style="font-size: 0.7rem; white-space: nowrap;" onclick="event.stopPropagation(); removeMemberAll('${safeName}')">
+                <button type="button" class="btn btn-danger btn-sm py-0 px-2 fw-bold" style="font-size: 0.7rem; white-space: nowrap;"
+                        data-encname="${escapeRecordsHtml(safeName)}"
+                        onclick="event.stopPropagation(); removeMemberAllFromBtn(this)">
                   <i class="fa-solid fa-user-xmark me-1"></i>일괄제외
                 </button>
               </div>
@@ -1415,13 +1427,14 @@
     }
   }
 
-  async function openMemberBossManagerModal(encodedName) {
+  async function openMemberBossManagerModalFromBtn(btnEl) {
     if (!(await verifyAdminPermission())) return;
 
+    const encodedName = btnEl?.getAttribute('data-encname') || '';
     const name = decodeURIComponent(encodedName);
     managingMemberName = name;
 
-    document.getElementById('mgrMemberNameTitle').innerHTML = `<i class="fa-solid fa-user-pen me-2"></i>[${name}] 님 참여 보스 목록`;
+    document.getElementById('mgrMemberNameTitle').innerHTML = `<i class="fa-solid fa-user-pen me-2"></i>[${escapeRecordsHtml(name)}] 님 참여 보스 목록`;
 
     const container = document.getElementById('memberBossCheckListArea');
     const allPeriodRecords = rawStatsData.records || [];
@@ -1436,13 +1449,13 @@
       const isChecked = (r.members && r.members.includes(name)) ? 'checked' : '';
       return `
         <div class="d-flex align-items-center gap-2 p-2 mb-1 rounded" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
-          <input class="form-check-input mgr-boss-chk m-0" type="checkbox" id="mchk_${i}" value="${r.id}" ${isChecked} onchange="updateMgrSelectionCount()" style="width: 1.15rem; height: 1.15rem; flex-shrink: 0; cursor: pointer;">
+          <input class="form-check-input mgr-boss-chk m-0" type="checkbox" id="mchk_${i}" value="${Number(r.id)}" ${isChecked} onchange="updateMgrSelectionCount()" style="width: 1.15rem; height: 1.15rem; flex-shrink: 0; cursor: pointer;">
           <label class="d-flex justify-content-between align-items-center w-100 m-0 ps-1 gap-1 flex-wrap" for="mchk_${i}" style="cursor: pointer; user-select: none;">
             <div>
-              <strong class="text-info" style="font-size: 0.84rem;">${r.bossName}</strong>
-              <span class="text-secondary small ms-1" style="font-size: 0.72rem;">(${r.warType})</span>
+              <strong class="text-info" style="font-size: 0.84rem;">${escapeRecordsHtml(r.bossName)}</strong>
+              <span class="text-secondary small ms-1" style="font-size: 0.72rem;">(${escapeRecordsHtml(r.warType)})</span>
             </div>
-            <span class="text-secondary" style="font-size: 0.72rem; white-space: nowrap;">${r.dateTime}</span>
+            <span class="text-secondary" style="font-size: 0.72rem; white-space: nowrap;">${escapeRecordsHtml(r.dateTime)}</span>
           </label>
         </div>
       `;
@@ -1462,6 +1475,7 @@
     document.getElementById('modalMemberBossManager').style.display = 'none';
   }
 
+  // N+1 API 호출 최적화: 변경된 보스 기록들을 Promise.all 병렬 일괄 요청으로 처리
   async function saveMemberBossSelection() {
     if (!(await verifyAdminPermission())) return;
 
@@ -1469,6 +1483,7 @@
     closeMemberBossManagerModal();
 
     try {
+      const updatePromises = [];
       for (const chk of checkboxes) {
         const raidId = parseInt(chk.value, 10);
         const shouldBeIn = chk.checked;
@@ -1480,24 +1495,32 @@
 
         if (shouldBeIn && !exists) {
           members.push(managingMemberName);
-          await apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", { members, member_count: members.length });
+          updatePromises.push(apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", { members, member_count: members.length }));
         } else if (!shouldBeIn && exists) {
           members = members.filter(m => m !== managingMemberName);
-          await apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", { members, member_count: members.length });
+          updatePromises.push(apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", { members, member_count: members.length }));
         }
       }
 
-      showRecordsToast(`[${managingMemberName}] 님의 참여 보스 목록 저장 완료!`, "✅");
+      if (updatePromises.length > 0) {
+        await Promise.all(updatePromises);
+      }
+
+      showRecordsToast(`[${managingMemberName}] 님의 참여 보스 목록(${updatePromises.length}건 변경) 저장 완료!`, "✅");
       await fetchStatsData();
     } catch (err) {
       showRecordsToast("보스 참여 수정 실패: " + err.message, "❌");
     }
   }
 
-  async function removeSingleMember(encodedName, raidId, bossName) {
+  async function removeSingleMemberFromBtn(btnEl) {
     if (!(await verifyAdminPermission())) return;
 
+    const encodedName = btnEl?.getAttribute('data-encname') || '';
+    const raidId = Number(btnEl?.getAttribute('data-raidid'));
+    const bossName = btnEl?.getAttribute('data-bossname') || '';
     const name = decodeURIComponent(encodedName);
+
     const confirmed = await openCustomConfirm(
       "참여 인원 제외",
       `[${bossName}] 토벌 기록에서 [${name}] 님을 제외하시겠습니까?`,
@@ -1522,9 +1545,11 @@
     }
   }
 
-  async function removeMemberAll(encodedName) {
+  // N+1 API 호출 최적화: 일괄 제외 대상 기록들을 Promise.all 병렬 요청으로 처리
+  async function removeMemberAllFromBtn(btnEl) {
     if (!(await verifyAdminPermission())) return;
 
+    const encodedName = btnEl?.getAttribute('data-encname') || '';
     const name = decodeURIComponent(encodedName);
     const confirmed = await openCustomConfirm(
       "참여 기록 일괄 제외",
@@ -1535,15 +1560,17 @@
 
     try {
       const recordsToUpdate = rawStatsData.records.filter(r => r.members && r.members.includes(name));
-      for (const r of recordsToUpdate) {
-        const updated = r.members.filter(m => m !== name);
-        await apiRequest(`boss_participations?id=eq.${r.id}`, "PATCH", {
-          members: updated,
-          member_count: updated.length
-        });
+      if (recordsToUpdate.length > 0) {
+        await Promise.all(recordsToUpdate.map(r => {
+          const updated = r.members.filter(m => m !== name);
+          return apiRequest(`boss_participations?id=eq.${r.id}`, "PATCH", {
+            members: updated,
+            member_count: updated.length
+          });
+        }));
       }
 
-      showRecordsToast(`[${name}] 님의 전체 참여 기록 일괄 제외 완료!`, "🗑️");
+      showRecordsToast(`[${name}] 님의 전체 참여 기록(${recordsToUpdate.length}건) 일괄 제외 완료!`, "🗑️");
       await fetchStatsData();
     } catch (err) {
       showRecordsToast("일괄 제외 실패: " + err.message, "❌");
@@ -1578,7 +1605,7 @@
         <div class="history-item" style="border-left: 4px solid ${r.isInter ? '#ef4444' : '#f97316'};">
           <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
             <div class="d-flex align-items-center flex-wrap gap-1">
-              <span class="fw-bold text-white fs-6">${r.bossName}</span>
+              <span class="fw-bold text-white fs-6">${escapeRecordsHtml(r.bossName)}</span>
               ${badgeParts.join(' ')}
             </div>
             <span class="badge-per-person-score">
@@ -1586,10 +1613,10 @@
             </span>
           </div>
           <div class="text-secondary mb-1" style="font-size: 0.74rem;">
-            <i class="fa-regular fa-clock me-1"></i>${r.dateTime}
+            <i class="fa-regular fa-clock me-1"></i>${escapeRecordsHtml(r.dateTime)}
           </div>
           <div class="text-light" style="font-size: 0.78rem; word-break: keep-all; line-height: 1.4;">
-            <strong class="text-secondary">전쟁참여(${r.count}명):</strong> ${r.members.join(', ')}
+            <strong class="text-secondary">전쟁참여(${r.count}명):</strong> ${escapeRecordsHtml(r.members.join(', '))}
           </div>
         </div>
       `;
@@ -1620,18 +1647,20 @@
         <div class="history-item">
           <div class="history-header-flex">
             <div class="history-title-area">
-              <span class="fw-bold text-info" style="font-size: 0.88rem; white-space: nowrap;">${r.bossName}</span>
+              <span class="fw-bold text-info" style="font-size: 0.88rem; white-space: nowrap;">${escapeRecordsHtml(r.bossName)}</span>
               ${badgeHtml}
             </div>
             <div class="history-tools-area">
-              <span class="text-secondary me-1" style="font-size: 0.7rem; white-space: nowrap;">${r.dateTime}</span>
+              <span class="text-secondary me-1" style="font-size: 0.7rem; white-space: nowrap;">${escapeRecordsHtml(r.dateTime)}</span>
               <button type="button" class="btn btn-record-action btn-record-edit" onclick="triggerEditRecordModal(${idx})">수정</button>
-              <button type="button" class="btn btn-record-action btn-record-del" onclick="triggerDeleteRecord(${r.id}, '${r.bossName}')">삭제</button>
+              <button type="button" class="btn btn-record-action btn-record-del"
+                      data-raidid="${Number(r.id)}" data-bossname="${escapeRecordsHtml(r.bossName)}"
+                      onclick="triggerDeleteRecordFromBtn(this)">삭제</button>
             </div>
           </div>
-          <div class="text-secondary mb-1" style="font-size: 0.76rem;">획득 아이템: <span class="text-warning fw-bold">${r.dropItem || '없음'}</span></div>
+          <div class="text-secondary mb-1" style="font-size: 0.76rem;">획득 아이템: <span class="text-warning fw-bold">${escapeRecordsHtml(r.dropItem || '없음')}</span></div>
           <div class="text-light" style="font-size: 0.76rem; line-height: 1.4; word-break: keep-all;">
-            <strong class="text-secondary">참여(${r.count}명 / 총배점 ${r.totalScore}점):</strong> ${r.members.join(', ')}
+            <strong class="text-secondary">참여(${r.count}명 / 총배점 ${r.totalScore}점):</strong> ${escapeRecordsHtml(r.members.join(', '))}
           </div>
         </div>
       `;
@@ -1648,7 +1677,6 @@
     document.getElementById('tabBtnHistory').classList.toggle('active', tab === 'history');
   }
 
-  // 토벌기록 수정 모달 내 전쟁구분 체크 연동 및 추가점수 실시간 제어
   function onEditWarCheckboxChange(warKind, isChecked) {
     const scoreInput = document.getElementById('editExtraScoreInput');
     if (!scoreInput) return;
@@ -1692,7 +1720,6 @@
     previewBadge.innerText = `1인당 총 ${totalPerPerson}점 (기본 1 + 추가 ${extraVal})`;
   }
 
-  // 토벌기록 수정 모달 내 아이템 칩 렌더링 및 추가/삭제
   function renderEditDropItems() {
     const container = document.getElementById('editDropItemsContainer');
     if (!container) return;
@@ -1704,7 +1731,7 @@
 
     container.innerHTML = currentEditingDropItems.map((item, idx) => `
       <span class="edit-drop-chip">
-        <span>📦 ${item}</span>
+        <span>📦 ${escapeRecordsHtml(item)}</span>
         <i class="fa-solid fa-xmark" title="아이템 삭제" onclick="removeEditDropItem(${idx})"></i>
       </span>
     `).join('');
@@ -1730,7 +1757,6 @@
     renderEditDropItems();
   }
 
-  // 토벌기록 수정 모달 내 참여 인원 체크 카운트 및 스타일 업데이트
   function updateEditSelectedCount() {
     const checkboxes = document.querySelectorAll('.edit-chk');
     let checkedCount = 0;
@@ -1754,7 +1780,6 @@
     updateEditSelectedCount();
   }
 
-  // 토벌기록 수정 모달 내 타이핑 일괄 추가 (한글 자모 오타 자동 보정)
   function addBatchMembersToEditModal() {
     const input = document.getElementById('inputEditBatchMembers');
     if (!input) return;
@@ -1773,15 +1798,12 @@
       const cleanTok = clean(tok);
       if (!cleanTok) return;
 
-      // 1. 완전 일치 매칭
       let matchedMember = allGuildMembersList.find(m => clean(m.name) === cleanTok);
 
-      // 2. 부분 포함 매칭 (2글자 이상)
       if (!matchedMember && cleanTok.length >= 2) {
         matchedMember = allGuildMembersList.find(m => clean(m.name).includes(cleanTok) || cleanTok.includes(clean(m.name)));
       }
 
-      // 3. 한글 자모 분해 유사도(70% 이상) 오타 자동 보정 매칭
       if (!matchedMember) {
         const decTok = decomposeHangulForRecords(cleanTok);
         let bestScore = 0;
@@ -1834,7 +1856,6 @@
     document.getElementById('editRecordBossName').value = record.bossName;
     document.getElementById('editRecordSummary').innerText = `⚔️ [${record.bossName}] ${record.dateTime} (${record.warType || '일반'})`;
 
-    // 기존 전쟁 구분 및 추가 점수 세팅
     currentEditingOriginalWarType = record.warType || '일반';
     currentEditingOriginalExtraScore = Number(record.extraBonus) || 0;
 
@@ -1849,7 +1870,6 @@
 
     currentEditingOriginalMembers = (record.members || []).slice();
 
-    // 기존 획득 아이템 파싱 및 초기화
     const rawDropStr = (record.dropItem && record.dropItem !== '없음') ? String(record.dropItem) : '';
     currentEditingDropItems = rawDropStr
       ? rawDropStr.split(',').map(s => s.trim()).filter(s => s && s !== '없음')
@@ -1867,8 +1887,8 @@
       const isChecked = record.members.includes(m.name);
       return `
         <div class="modal-member-check-item ${isChecked ? 'is-checked' : ''}" onclick="if(event.target.tagName !== 'INPUT' && event.target.tagName !== 'LABEL'){ const c = document.getElementById('echk_${i}'); c.checked = !c.checked; updateEditSelectedCount(); }">
-          <input type="checkbox" class="edit-chk" id="echk_${i}" value="${m.name}" ${isChecked ? 'checked' : ''} onchange="updateEditSelectedCount()">
-          <label for="echk_${i}" title="${m.name}">${m.name}</label>
+          <input type="checkbox" class="edit-chk" id="echk_${i}" value="${escapeRecordsHtml(m.name)}" ${isChecked ? 'checked' : ''} onchange="updateEditSelectedCount()">
+          <label for="echk_${i}" title="${escapeRecordsHtml(m.name)}">${escapeRecordsHtml(m.name)}</label>
         </div>
       `;
     }).join('');
@@ -1884,7 +1904,6 @@
   async function promptSaveRecordMembers() {
     if (!(await verifyAdminPermission())) return;
 
-    // 입력창에 미처 [+ 추가] 버튼을 누르지 않고 남겨둔 아이템 텍스트가 있으면 자동 편입
     const pendingDropInput = document.getElementById('inputEditDropItem');
     if (pendingDropInput && pendingDropInput.value.trim()) {
       addEditDropItem();
@@ -1963,8 +1982,12 @@
     }
   }
 
-  async function triggerDeleteRecord(raidId, bossName) {
+  async function triggerDeleteRecordFromBtn(btnEl) {
     if (!(await verifyAdminPermission())) return;
+
+    const raidId = Number(btnEl?.getAttribute('data-raidid'));
+    const bossName = btnEl?.getAttribute('data-bossname') || '';
+    if (!raidId) return;
 
     const confirmed = await openCustomConfirm(
       "토벌 기록 삭제",
