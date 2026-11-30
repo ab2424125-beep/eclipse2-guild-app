@@ -212,7 +212,6 @@
     gap: 8px;
   }
 
-  /* 연합 길드 입력 그리드 */
   .alliance-guild-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -398,7 +397,7 @@
       <div class="text-secondary mt-1" style="font-size: 0.68rem;">* 저장 즉시 상단 헤더 타이틀 및 브라우저 탭 이름에 반영됩니다.</div>
     </div>
 
-    <!-- 🎯 신규 추가: 다중 길드 연합관리 모드 ON/OFF 및 최대 10개 길드 설정 -->
+    <!-- 다중 길드 연합관리 모드 ON/OFF 및 최대 10개 길드 설정 -->
     <div class="settings-section-box" style="border-color: rgba(56, 189, 248, 0.45); background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, #0d1527 100%);">
       <div class="d-flex justify-content-between align-items-center gap-2">
         <div style="min-width:0; flex:1;">
@@ -414,7 +413,6 @@
         </div>
       </div>
 
-      <!-- 연합관리 ON일 때 펼쳐지는 길드 갯수 & 길드명 설정 패널 -->
       <div id="allianceConfigDetailsBox" style="display: none;" class="mt-3 pt-3 border-top border-secondary border-opacity-25">
         <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
           <label class="small fw-bold text-white m-0" style="font-size: 0.78rem;">
@@ -885,9 +883,6 @@
     }
   }
 
-  /* ==========================================
-     연합관리 모드 UI 및 데이터 제어 함수
-     ========================================== */
   function toggleAllianceConfigArea() {
     const isChecked = document.getElementById('cfgUseAllianceMode')?.checked;
     const box = document.getElementById('allianceConfigDetailsBox');
@@ -981,8 +976,7 @@
       const mainGuildName = window.currentSettingsMap['guild_name'] || '불편한사람들';
       document.getElementById('cfgGuildName').value = mainGuildName;
 
-      // 연합관리 모드 설정 바인딩
-      const useAlliance = (window.currentSettingsMap['use_alliance_mode'] === 'true');
+      const useAlliance = (String(window.currentSettingsMap['use_alliance_mode'] || '').trim().toLowerCase() === 'true');
       const allianceCount = Math.min(10, Math.max(2, parseInt(window.currentSettingsMap['alliance_guild_count'], 10) || 2));
       try {
         const parsedGuilds = JSON.parse(window.currentSettingsMap['alliance_guilds'] || '[]');
@@ -1143,9 +1137,7 @@
       sessionStorage.setItem("guild_name", guild_name);
       const topTitle = document.getElementById("topHeaderTitle");
       if (topTitle) {
-        topTitle.innerText = use_alliance_mode === 'true'
-          ? `${guild_name} 연합관리 (${alliance_guild_count}개 길드)`
-          : `${guild_name} 길드관리`;
+        topTitle.innerText = `${guild_name} 길드관리`;
       }
       document.title = `ECLIPSE ${guild_name} 길드관리`;
 
