@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 아이템 분배 및 N/1 정산 모듈
+     [ECLIPSE 길드관리] 아이템 분배 및 N/1 정산 모듈 (연합 창고 및 경매 중복 방지 지원)
      경로: pages/PageWish.html
      ========================================== -->
 <style>
@@ -20,7 +20,6 @@
     margin-bottom: 14px;
   }
 
-  /* 세련되고 선명한 다크 인풋 */
   .input-custom-wish {
     background-color: #080d1a !important;
     border: 1px solid #233554 !important;
@@ -245,10 +244,16 @@
       <div class="text-secondary small">선택된 아이템이 없습니다. 위 목록에서 선택하세요.</div>
     </div>
 
-    <!-- 🎯 [추가]: 정산 일자 선택 필터 -->
-    <div class="mb-3">
-      <label class="form-label small text-secondary mb-1">📅 정산 일자 (기본: 오늘)</label>
-      <input type="date" id="wishDistDate" class="form-control input-custom-wish">
+    <!-- 정산 일자 & (연합관리 ON 시) 귀속 길드 창고 선택 -->
+    <div class="row g-2 mb-3">
+      <div class="col-12" id="wishDateCol">
+        <label class="form-label small text-secondary mb-1">📅 정산 일자 (기본: 오늘)</label>
+        <input type="date" id="wishDistDate" class="form-control input-custom-wish">
+      </div>
+      <div class="col-6" id="wishWarehouseCol" style="display: none;">
+        <label class="form-label small text-info fw-bold mb-1">🏛️ 입금 길드 금고</label>
+        <select id="wishWarehouseGuildSelect" class="form-select input-custom-wish"></select>
+      </div>
     </div>
 
     <!-- 게임 경매 수수료 토글 -->
@@ -413,6 +418,17 @@
   window.currentDistHistoryCache = [];
   window.isAuctionTaxApplied = true;
   window.wishToastTimer = null;
+  window.wishUseAllianceMode = false;
+  window.wishAllianceGuilds = [{ id: "G1", name: "불편한사람들" }];
+
+  function escapeWishHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
   window.__currentModuleCleanup = function() {
     if (window.wishToastTimer) {
@@ -435,6 +451,70 @@
     window.wishToastTimer = setTimeout(() => {
       toast.classList.remove("show");
     }, 2400);
+  };
+
+  window.detectWishGuildIdFromItem = function(itemName) {
+    const m = String(itemName || "").match(/^\[([^\]]+)\]/);
+    if (m && m[1]) {
+      const tag = m[1].trim();
+      const found = window.wishAllianceGuilds.find(g => g.name === tag);
+      if (found) return found.id;
+    }
+    return "G1";
+  };
+
+  window.getWishGuildNameById = function(gid) {
+    const found = window.wishAllianceGuilds.find(g => g.id === gid);
+    return found ? found.name : (window.wishAllianceGuilds[0]?.name || "1길드");
+  };
+
+  window.loadWishAllianceSettings = async function() {
+    try {
+      const rows = await apiRequest("guild_settings?key=in.(guild_name,use_alliance_mode,alliance_guild_count,alliance_guilds)");
+      const map = {};
+      (rows || []).forEach(r => { map[r.key] = r.value; });
+
+      const mainName = map["guild_name"] || "불편한사람들";
+      window.wishUseAllianceMode = (map["use_alliance_mode"] === "true");
+      const count = Math.min(10, Math.max(2, parseInt(map["alliance_guild_count"], 10) || 2));
+
+      let parsed = [];
+      try {
+        parsed = JSON.parse(map["alliance_guilds"] || "[]");
+      } catch (e) {}
+
+      if (window.wishUseAllianceMode && Array.isArray(parsed) && parsed.length > 0) {
+        window.wishAllianceGuilds = parsed.slice(0, count).map((g, idx) => ({
+          id: g.id || `G${idx + 1}`,
+          name: g.name || (idx === 0 ? mainName : `${idx + 1}길드`)
+        }));
+      } else {
+        window.wishAllianceGuilds = [{ id: "G1", name: mainName }];
+      }
+
+      const dateCol = document.getElementById("wishDateCol");
+      const whCol = document.getElementById("wishWarehouseCol");
+      const whSel = document.getElementById("wishWarehouseGuildSelect");
+
+      if (window.wishUseAllianceMode) {
+        if (dateCol) {
+          dateCol.classList.remove("col-12");
+          dateCol.classList.add("col-6");
+        }
+        if (whCol) whCol.style.display = "block";
+        if (whSel) {
+          whSel.innerHTML = window.wishAllianceGuilds.map((g, i) =>
+            `<option value="${escapeWishHtml(g.id)}">${i + 1}길드: ${escapeWishHtml(g.name)}</option>`
+          ).join("");
+        }
+      } else {
+        if (dateCol) {
+          dateCol.classList.remove("col-6");
+          dateCol.classList.add("col-12");
+        }
+        if (whCol) whCol.style.display = "none";
+      }
+    } catch (e) {}
   };
 
   window.closeWishSuccessModal = function() {
@@ -470,7 +550,7 @@
       grid.innerHTML = '<div class="text-secondary small text-center w-100 py-2" style="grid-column: 1 / -1;">기록된 수령자가 없습니다.</div>';
     } else {
       grid.innerHTML = memList.map(name => `
-        <div class="detail-member-chip" title="${name}">${name}</div>
+        <div class="detail-member-chip" title="${escapeWishHtml(name)}">${escapeWishHtml(name)}</div>
       `).join('');
     }
 
@@ -509,10 +589,15 @@
     container.innerHTML = '<div class="text-secondary small text-center py-3"><i class="fa-solid fa-spinner fa-spin me-1"></i>보유 아이템 불러오는 중...</div>';
 
     try {
-      const settled = await apiRequest("item_distributions?select=item_key");
-      const settledKeys = new Set((settled || []).map(s => s.item_key));
+      // 이미 정산된 아이템 + 경매장에서 진행/승인대기/정산 중인 아이템 모두 조회하여 중복 노출 차단
+      const [settled, activeAuctions, raids] = await Promise.all([
+        apiRequest("item_distributions?select=item_key").catch(() => []),
+        apiRequest("guild_auctions?select=source_item_key&status=in.(open,closed,pending_approval,approved,settled)").catch(() => []),
+        apiRequest("boss_participations?select=*&order=id.desc")
+      ]);
 
-      const raids = await apiRequest("boss_participations?select=*&order=id.desc");
+      const settledKeys = new Set((settled || []).map(s => s.item_key));
+      const auctionKeys = new Set((activeAuctions || []).map(a => a.source_item_key).filter(Boolean));
       window.availableItemsData = [];
 
       (raids || []).forEach(r => {
@@ -530,12 +615,13 @@
 
         items.forEach((itemName, idx) => {
           const itemKey = `${r.id}_${idx}_${itemName}`;
-          if (!settledKeys.has(itemKey)) {
+          if (!settledKeys.has(itemKey) && !auctionKeys.has(itemKey)) {
             window.availableItemsData.push({
               itemKey: itemKey,
               raidId: r.id,
               bossName: r.boss_name,
               itemName: itemName,
+              guildId: window.detectWishGuildIdFromItem(itemName),
               members: memArray,
               memberCount: memArray.length,
               dateTime: r.raid_time ? r.raid_time.slice(0, 10) : ''
@@ -561,9 +647,9 @@
     container.innerHTML = items.map((item, idx) => `
       <div class="stock-item-card" onclick="window.selectItem(${idx}, this)">
         <div class="d-flex justify-content-between align-items-center gap-2">
-          <span class="fw-bold text-white fs-6 text-truncate">📦 ${item.itemName}</span>
+          <span class="fw-bold text-white fs-6 text-truncate">📦 ${escapeWishHtml(item.itemName)}</span>
           <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; white-space: nowrap; flex-shrink: 0;">
-            ⚔️ ${item.bossName} • ${item.memberCount}명 참여
+            ⚔️ ${escapeWishHtml(item.bossName)} • ${item.memberCount}명 참여
           </span>
         </div>
       </div>
@@ -575,15 +661,22 @@
     if (elem) elem.classList.add('selected');
     window.currentSelectedItem = window.availableItemsData[idx];
 
+    if (window.wishUseAllianceMode && window.currentSelectedItem) {
+      const whSel = document.getElementById("wishWarehouseGuildSelect");
+      if (whSel && window.currentSelectedItem.guildId) {
+        whSel.value = window.currentSelectedItem.guildId;
+      }
+    }
+
     const box = document.getElementById('selectedSummaryBox');
     if (box && window.currentSelectedItem) {
       box.innerHTML = `
         <div class="d-flex justify-content-between align-items-center gap-2">
-          <strong class="text-white text-truncate">${window.currentSelectedItem.itemName}</strong>
-          <span class="text-info small" style="white-space: nowrap; flex-shrink: 0;">[${window.currentSelectedItem.bossName}]</span>
+          <strong class="text-white text-truncate">${escapeWishHtml(window.currentSelectedItem.itemName)}</strong>
+          <span class="text-info small" style="white-space: nowrap; flex-shrink: 0;">[${escapeWishHtml(window.currentSelectedItem.bossName)}]</span>
         </div>
         <div class="text-secondary small mt-1" style="font-size: 0.75rem; word-break: keep-all; line-height: 1.4;">
-          <strong>N/1 대상자(${window.currentSelectedItem.memberCount}명):</strong> ${window.currentSelectedItem.members.join(', ')}
+          <strong>N/1 대상자(${window.currentSelectedItem.memberCount}명):</strong> ${escapeWishHtml(window.currentSelectedItem.members.join(', '))}
         </div>
       `;
     }
@@ -628,7 +721,9 @@
       if (!select) return;
       select.innerHTML = '<option value="">길드원 선택...</option>';
       if (list && list.length > 0) {
-        list.forEach(m => select.innerHTML += `<option value="${m.name}">${m.name}</option>`);
+        list.forEach(m => {
+          select.innerHTML += `<option value="${escapeWishHtml(m.name)}">${escapeWishHtml(m.name)}</option>`;
+        });
       }
     } catch (e) {}
   };
@@ -660,7 +755,10 @@
     const price = parseInt(document.getElementById('wishPrice').value) || 0;
     const feeRate = parseInt(document.getElementById('guildFeeSelect').value) || 0;
     const extraFund = parseInt(document.getElementById('wishExtraFund').value) || 0;
-    const customDistDate = document.getElementById('wishDistDate').value; // 🎯 사용자가 지정한 정산 일자
+    const customDistDate = document.getElementById('wishDistDate').value;
+    const targetGuildId = window.wishUseAllianceMode
+      ? (document.getElementById('wishWarehouseGuildSelect')?.value || window.currentSelectedItem.guildId || "G1")
+      : "G1";
 
     if (!memberName) return window.showWishToast("낙찰받은 길드원을 선택해주세요!", "⚠️");
     if (!price || price <= 0) return window.showWishToast("낙찰 금액을 정확히 입력해주세요!", "⚠️");
@@ -678,7 +776,6 @@
     const distributionPool = (netAuctionPrice - guildFeeAmount) + extraFund;
     const perShare = window.currentSelectedItem.memberCount > 0 ? Math.floor(distributionPool / window.currentSelectedItem.memberCount) : 0;
 
-    // 🎯 선택한 날짜에 정오(12시)를 결합하여 타임스탬프 생성 (시간대 오차 방지)
     const customCreatedAt = new Date(`${customDistDate}T12:00:00`).toISOString();
 
     try {
@@ -693,17 +790,23 @@
         p_net_auction_price: netAuctionPrice,
         p_distribution_pool: distributionPool,
         p_member_count: window.currentSelectedItem.memberCount,
-        p_created_at: customCreatedAt // 🎯 백엔드 함수에 커스텀 정산일 전달
+        p_created_at: customCreatedAt,
+        p_guild_id: targetGuildId
       });
 
       if (!res || !res.success) {
         throw new Error(res?.error || "트랜잭션 실행 중 오류가 발생했습니다.");
       }
 
+      const warehouseLine = window.wishUseAllianceMode
+        ? `<div>• <strong>반영 길드 금고:</strong> ${escapeWishHtml(window.getWishGuildNameById(targetGuildId))}</div>`
+        : '';
+
       const detailHtml = `
-        <div>• <strong>아이템:</strong> [${window.currentSelectedItem.bossName}] ${window.currentSelectedItem.itemName}</div>
-        <div>• <strong>낙찰자:</strong> ${memberName}</div>
-        <div>• <strong>정산 일자:</strong> ${customDistDate}</div>
+        <div>• <strong>아이템:</strong> [${escapeWishHtml(window.currentSelectedItem.bossName)}] ${escapeWishHtml(window.currentSelectedItem.itemName)}</div>
+        ${warehouseLine}
+        <div>• <strong>낙찰자:</strong> ${escapeWishHtml(memberName)}</div>
+        <div>• <strong>정산 일자:</strong> ${escapeWishHtml(customDistDate)}</div>
         <div>• <strong>금고 실입금(세후):</strong> +${netAuctionPrice.toLocaleString()} 다이아</div>
         <div>• <strong>참여자 총분배:</strong> -${distributionPool.toLocaleString()} 다이아</div>
         ${guildFeeAmount > 0 ? `<div>• <strong>길드금고 순적립:</strong> +${guildFeeAmount.toLocaleString()} 다이아</div>` : ''}
@@ -769,13 +872,13 @@
         return `
           <div class="dist-history-row" onclick="window.openWishDetailModal(${idx})" title="클릭하여 수령자 명단 확인">
             <div class="dist-history-left">
-              <div class="fw-bold text-white small text-truncate">📦 ${item.item_name}</div>
+              <div class="fw-bold text-white small text-truncate">📦 ${escapeWishHtml(item.item_name)}</div>
               <div class="text-secondary text-truncate" style="font-size: 0.72rem;">
-                [${item.boss_name}] ${membersCount > 0 ? membersCount + '명 수령 • ' : ''}1인당 ${Number(item.per_share || 0).toLocaleString()} 다이아
+                [${escapeWishHtml(item.boss_name)}] ${membersCount > 0 ? membersCount + '명 수령 • ' : ''}1인당 ${Number(item.per_share || 0).toLocaleString()} 다이아
               </div>
             </div>
             <div class="dist-history-right">
-              <span class="fw-bold text-info" style="font-size: 0.84rem;">${winner}</span>
+              <span class="fw-bold text-info" style="font-size: 0.84rem;">${escapeWishHtml(winner)}</span>
               <span class="badge" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24; font-size: 0.72rem;">
                 ${Number(item.price || 0).toLocaleString()} 다이아
               </span>
@@ -789,11 +892,11 @@
   };
 
   window.initWishPage = async function() {
-    // 🎯 기본 정산 일자를 오늘(2026-10-26)로 자동 세팅
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = typeof getKSTDateString === "function" ? getKSTDateString() : new Date().toISOString().split('T')[0];
     const dateInput = document.getElementById('wishDistDate');
     if (dateInput) dateInput.value = todayStr;
 
+    await window.loadWishAllianceSettings();
     await window.loadStockItems();
     await window.loadMemberListForWish();
     await window.loadDistHistory();
