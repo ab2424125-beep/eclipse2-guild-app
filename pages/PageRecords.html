@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 보스 & 전쟁 참여 통계 모듈 (일괄 처리 최적화 및 XSS 방어)
+     [ECLIPSE 길드관리] 보스 & 전쟁 참여 통계 모듈 (창고 수정 및 일괄 처리 최적화)
      경로: pages/PageRecords.html
      ========================================== -->
 <style>
@@ -426,7 +426,7 @@
     border: 1px solid #233554 !important;
     color: #ffffff !important;
     border-radius: 10px !important;
-    padding: 7px 74px 7px 11px !important;
+    padding: 7px 66px 7px 11px !important;
     font-size: 0.8rem !important;
     height: 38px;
     width: 100%;
@@ -438,6 +438,19 @@
   .input-edit-modal:focus {
     border-color: #38bdf8 !important;
     outline: none !important;
+  }
+  .select-edit-warehouse {
+    background-color: #080d1a !important;
+    border: 1px solid #233554 !important;
+    color: #38bdf8 !important;
+    border-radius: 10px !important;
+    padding: 0 24px 0 9px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700;
+    height: 38px !important;
+    line-height: 36px !important;
+    color-scheme: dark;
+    cursor: pointer;
   }
   .btn-edit-inline-add {
     position: absolute;
@@ -468,6 +481,18 @@
     padding: 3px 8px;
     border-radius: 6px;
     margin: 2px;
+  }
+  .edit-drop-chip select {
+    background: #080d1a;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 5px;
+    padding: 1px 4px;
+    outline: none;
+    cursor: pointer;
+    color-scheme: dark;
   }
   .edit-drop-chip i {
     cursor: pointer;
@@ -765,7 +790,7 @@
   </div>
 </div>
 
-<!-- 토벌 기록 · 점수 · 참여 인원 · 획득 아이템 수정 모달 -->
+<!-- 토벌 기록 · 점수 · 참여 인원 · 획득 아이템 및 창고 수정 모달 -->
 <div id="modalEditRecord" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 999999; align-items: center; justify-content: center; padding: 12px;">
   <div style="background: #0d1527; border: 1px solid #38bdf8; color: #fff; border-radius: 16px; width: 100%; max-width: 490px; max-height: 90vh; overflow-y: auto; padding: 16px; margin: auto;">
     <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-25">
@@ -817,21 +842,30 @@
         </div>
       </div>
 
-      <!-- 1. 획득 아이템 추가 / 삭제 영역 -->
+      <!-- 1. 획득 아이템 추가 / 삭제 및 창고 변경 영역 -->
       <div class="p-2 rounded mb-2" style="background: #091020; border: 1px solid #1e2c47;">
         <div class="d-flex justify-content-between align-items-center mb-1">
-          <label class="small text-secondary fw-bold" style="font-size: 0.72rem;">
+          <label class="small text-secondary fw-bold" style="font-size: 0.72rem;" id="editDropItemSectionLabel">
             <i class="fa-solid fa-gift me-1 text-warning"></i>획득 아이템 추가 / 삭제
           </label>
           <span class="text-secondary" style="font-size: 0.66rem;">입력 후 [+ 추가] 또는 엔터</span>
         </div>
-        <div class="edit-inline-input-wrap">
-          <input type="text" id="inputEditDropItem" class="form-control input-edit-modal"
-                 placeholder="추가할 아이템명 입력 (예: 영웅 무기, 축순)"
-                 autocomplete="off"
-                 onkeypress="if(event.keyCode==13){ event.preventDefault(); addEditDropItem(); }">
-          <button type="button" class="btn-edit-inline-add" onclick="addEditDropItem()">+ 추가</button>
+
+        <div class="row g-1 align-items-center">
+          <div class="col-12" id="editDropItemNameCol">
+            <div class="edit-inline-input-wrap">
+              <input type="text" id="inputEditDropItem" class="form-control input-edit-modal"
+                     placeholder="추가할 아이템명 입력 (예: 영웅 무기, 축순)"
+                     autocomplete="off"
+                     onkeypress="if(event.keyCode==13){ event.preventDefault(); addEditDropItem(); }">
+              <button type="button" class="btn-edit-inline-add" onclick="addEditDropItem()">+ 추가</button>
+            </div>
+          </div>
+          <div class="col-5" id="editDropWarehouseCol" style="display: none;">
+            <select id="selectEditDropWarehouse" class="form-select select-edit-warehouse" title="아이템을 보관 중인 길드 창고 선택"></select>
+          </div>
         </div>
+
         <div id="editDropItemsContainer" class="d-flex flex-wrap gap-1 mt-2" style="min-height: 24px;"></div>
       </div>
 
@@ -902,8 +936,8 @@
   var allGuildMembersList = [];
   var recordsToastTimer = null;
   var currentEditingOriginalMembers = [];
-  var currentEditingDropItems = [];
-  var currentEditingOriginalDropItems = [];
+  var currentEditingDropItems = []; // { name, warehouseName }
+  var currentEditingOriginalDropItemsStr = '없음';
   var currentEditingOriginalWarType = '일반';
   var currentEditingOriginalExtraScore = 0;
 
@@ -911,7 +945,9 @@
     guildName: "불편한사람들",
     scoreBase: 1,
     scoreInternal: 1,
-    scoreInter: 2
+    scoreInter: 2,
+    useAllianceMode: false,
+    allianceGuilds: [{ id: "G1", name: "불편한사람들" }]
   };
 
   function escapeRecordsHtml(str) {
@@ -1102,13 +1138,32 @@
       allGuildMembersList = members || [];
       const allRaids = raids || [];
 
+      const cfgMap = {};
       if (settings && settings.length > 0) {
         settings.forEach(s => {
+          cfgMap[s.key] = s.value;
           if (s.key === 'guild_name') liveSettings.guildName = s.value || "불편한사람들";
           if (s.key === 'score_base') liveSettings.scoreBase = parseInt(s.value, 10) || 1;
           if (s.key === 'score_war_internal') liveSettings.scoreInternal = parseInt(s.value, 10) || 1;
           if (s.key === 'score_war_inter') liveSettings.scoreInter = parseInt(s.value, 10) || 2;
         });
+      }
+
+      const rawAlliance = String(cfgMap['use_alliance_mode'] || '').trim().toLowerCase();
+      liveSettings.useAllianceMode = (rawAlliance === 'true' || rawAlliance === '1');
+      const count = Math.min(10, Math.max(2, parseInt(cfgMap['alliance_guild_count'], 10) || 2));
+      let parsedGuilds = [];
+      try {
+        parsedGuilds = JSON.parse(cfgMap['alliance_guilds'] || '[]');
+      } catch (e) {}
+
+      if (liveSettings.useAllianceMode && Array.isArray(parsedGuilds) && parsedGuilds.length > 0) {
+        liveSettings.allianceGuilds = parsedGuilds.slice(0, count).map((g, idx) => ({
+          id: g.id || `G${idx + 1}`,
+          name: (g.name || (idx === 0 ? liveSettings.guildName : `${idx + 1}길드`)).trim()
+        }));
+      } else {
+        liveSettings.allianceGuilds = [{ id: "G1", name: liveSettings.guildName }];
       }
 
       const filtered = allRaids.filter(r => {
@@ -1475,7 +1530,6 @@
     document.getElementById('modalMemberBossManager').style.display = 'none';
   }
 
-  // N+1 API 호출 최적화: 변경된 보스 기록들을 Promise.all 병렬 일괄 요청으로 처리
   async function saveMemberBossSelection() {
     if (!(await verifyAdminPermission())) return;
 
@@ -1545,7 +1599,6 @@
     }
   }
 
-  // N+1 API 호출 최적화: 일괄 제외 대상 기록들을 Promise.all 병렬 요청으로 처리
   async function removeMemberAllFromBtn(btnEl) {
     if (!(await verifyAdminPermission())) return;
 
@@ -1720,6 +1773,68 @@
     previewBadge.innerText = `1인당 총 ${totalPerPerson}점 (기본 1 + 추가 ${extraVal})`;
   }
 
+  /* ==========================================
+     아이템 및 창고(길드) 수정 칩 관리 로직
+     ========================================== */
+  function parseDropItemEntry(rawToken) {
+    const trimmed = String(rawToken || '').trim();
+    const match = trimmed.match(/^\[([^\]]+)\]\s*(.+)$/);
+    if (match) {
+      const whName = match[1].trim();
+      const pureName = match[2].trim();
+      const matchedGuild = liveSettings.allianceGuilds.find(g => g.name === whName);
+      if (matchedGuild) {
+        return { name: pureName, warehouseName: matchedGuild.name };
+      }
+      if (liveSettings.useAllianceMode && liveSettings.allianceGuilds.length > 0) {
+        return { name: pureName, warehouseName: whName };
+      }
+    }
+    return {
+      name: trimmed,
+      warehouseName: liveSettings.useAllianceMode ? (liveSettings.allianceGuilds[0]?.name || '') : ''
+    };
+  }
+
+  function formatDropItemEntry(itemObj) {
+    if (liveSettings.useAllianceMode && itemObj.warehouseName) {
+      return `[${itemObj.warehouseName}] ${itemObj.name}`;
+    }
+    return itemObj.name;
+  }
+
+  function applyEditModalWarehouseUI() {
+    const labelEl = document.getElementById('editDropItemSectionLabel');
+    const itemCol = document.getElementById('editDropItemNameCol');
+    const whCol = document.getElementById('editDropWarehouseCol');
+    const whSel = document.getElementById('selectEditDropWarehouse');
+
+    if (liveSettings.useAllianceMode && liveSettings.allianceGuilds.length > 0) {
+      if (labelEl) {
+        labelEl.innerHTML = `<i class="fa-solid fa-gift me-1 text-warning"></i>획득 아이템 및 창고 추가 / 수정`;
+      }
+      if (itemCol) {
+        itemCol.classList.remove('col-12');
+        itemCol.classList.add('col-7');
+      }
+      if (whCol) whCol.style.display = 'block';
+      if (whSel) {
+        whSel.innerHTML = liveSettings.allianceGuilds.map(g =>
+          `<option value="${escapeRecordsHtml(g.name)}">${escapeRecordsHtml(g.name)} 창고</option>`
+        ).join('');
+      }
+    } else {
+      if (labelEl) {
+        labelEl.innerHTML = `<i class="fa-solid fa-gift me-1 text-warning"></i>획득 아이템 추가 / 삭제`;
+      }
+      if (itemCol) {
+        itemCol.classList.remove('col-7');
+        itemCol.classList.add('col-12');
+      }
+      if (whCol) whCol.style.display = 'none';
+    }
+  }
+
   function renderEditDropItems() {
     const container = document.getElementById('editDropItemsContainer');
     if (!container) return;
@@ -1729,12 +1844,30 @@
       return;
     }
 
-    container.innerHTML = currentEditingDropItems.map((item, idx) => `
-      <span class="edit-drop-chip">
-        <span>📦 ${escapeRecordsHtml(item)}</span>
-        <i class="fa-solid fa-xmark" title="아이템 삭제" onclick="removeEditDropItem(${idx})"></i>
-      </span>
-    `).join('');
+    container.innerHTML = currentEditingDropItems.map((itemObj, idx) => {
+      let whSelectHtml = '';
+      if (liveSettings.useAllianceMode && liveSettings.allianceGuilds.length > 0) {
+        const curWh = itemObj.warehouseName || liveSettings.allianceGuilds[0].name;
+        const optsHtml = liveSettings.allianceGuilds.map(g =>
+          `<option value="${escapeRecordsHtml(g.name)}" ${g.name === curWh ? 'selected' : ''}>${escapeRecordsHtml(g.name)}</option>`
+        ).join('');
+        whSelectHtml = `<select onchange="changeEditDropItemWarehouse(${idx}, this.value)" title="창고 변경">${optsHtml}</select>`;
+      }
+
+      return `
+        <span class="edit-drop-chip">
+          <span>📦</span>
+          ${whSelectHtml}
+          <span>${escapeRecordsHtml(itemObj.name)}</span>
+          <i class="fa-solid fa-xmark" title="아이템 삭제" onclick="removeEditDropItem(${idx})"></i>
+        </span>
+      `;
+    }).join('');
+  }
+
+  function changeEditDropItemWarehouse(idx, newWarehouseName) {
+    if (!currentEditingDropItems[idx]) return;
+    currentEditingDropItems[idx].warehouseName = newWarehouseName;
   }
 
   function addEditDropItem() {
@@ -1743,9 +1876,18 @@
     const raw = input.value.trim();
     if (!raw) return;
 
+    const whSel = document.getElementById('selectEditDropWarehouse');
+    const selectedWh = (liveSettings.useAllianceMode && whSel)
+      ? (whSel.value || liveSettings.allianceGuilds[0]?.name || '')
+      : '';
+
     const tokens = raw.split(',').map(s => s.trim()).filter(Boolean);
     tokens.forEach(t => {
-      currentEditingDropItems.push(t);
+      const parsed = parseDropItemEntry(t);
+      currentEditingDropItems.push({
+        name: parsed.name,
+        warehouseName: selectedWh || parsed.warehouseName
+      });
     });
 
     input.value = '';
@@ -1870,11 +2012,15 @@
 
     currentEditingOriginalMembers = (record.members || []).slice();
 
+    applyEditModalWarehouseUI();
+
     const rawDropStr = (record.dropItem && record.dropItem !== '없음') ? String(record.dropItem) : '';
-    currentEditingDropItems = rawDropStr
+    const rawTokens = rawDropStr
       ? rawDropStr.split(',').map(s => s.trim()).filter(s => s && s !== '없음')
       : [];
-    currentEditingOriginalDropItems = currentEditingDropItems.slice();
+
+    currentEditingDropItems = rawTokens.map(tok => parseDropItemEntry(tok));
+    currentEditingOriginalDropItemsStr = currentEditingDropItems.map(it => formatDropItemEntry(it)).join(', ') || '없음';
     renderEditDropItems();
 
     const dropIn = document.getElementById('inputEditDropItem');
@@ -1926,9 +2072,9 @@
     const addedMembers = selected.filter(name => !currentEditingOriginalMembers.includes(name));
     const removedMembers = currentEditingOriginalMembers.filter(name => !selected.includes(name));
 
-    const origDropStr = currentEditingOriginalDropItems.join(', ') || '없음';
-    const newDropStr = currentEditingDropItems.join(', ') || '없음';
-    const isDropChanged = (origDropStr !== newDropStr);
+    const formattedItemsList = currentEditingDropItems.map(it => formatDropItemEntry(it));
+    const newDropStr = formattedItemsList.join(', ') || '없음';
+    const isDropChanged = (currentEditingOriginalDropItemsStr !== newDropStr);
 
     const isWarChanged = (newWarType !== currentEditingOriginalWarType);
     const isScoreChanged = (newExtraScore !== currentEditingOriginalExtraScore);
@@ -1952,7 +2098,7 @@
     }
 
     if (isDropChanged) {
-      msgLines.push(`• 획득 아이템 변경: [${origDropStr}] ➔ [${newDropStr}]`);
+      msgLines.push(`• 획득 아이템/창고 변경: [${currentEditingOriginalDropItemsStr}] ➔ [${newDropStr}]`);
     } else {
       msgLines.push(`• 획득 아이템: ${newDropStr}`);
     }
@@ -1972,10 +2118,10 @@
         extra_score: newExtraScore,
         members: selected,
         member_count: selected.length,
-        drop_items: currentEditingDropItems.join(', ')
+        drop_items: formattedItemsList.join(', ')
       });
 
-      showRecordsToast('토벌 기록(점수·명단·아이템)이 수정되었습니다.', '✅');
+      showRecordsToast('토벌 기록(점수·명단·아이템/창고)이 수정되었습니다.', '✅');
       await fetchStatsData();
     } catch (err) {
       showRecordsToast("수정 실패: " + err.message, "❌");
