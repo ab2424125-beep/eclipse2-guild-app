@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드원 관리 모듈
+     [ECLIPSE 길드관리] 길드원 관리 모듈 (연합관리 및 탈퇴 N/1 재계산 지원)
      경로: pages/PageMembers.html
      ========================================== -->
 <style>
@@ -41,6 +41,71 @@
   .input-custom-mem::placeholder {
     color: #94a3b8 !important;
     opacity: 1 !important;
+  }
+
+  /* 연합 길드 필터 그리드 (연합관리 ON 시에만 표시) */
+  .alliance-filter-box {
+    background: #0d1527;
+    border: 1px solid #1e2c47;
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  .alliance-tabs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .btn-alliance-tab {
+    background: #080d1a;
+    border: 1px solid #233554;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 7px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .btn-alliance-tab:hover {
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  .btn-alliance-tab.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+  }
+  .btn-alliance-tab.all-tab {
+    grid-column: 1 / -1;
+    background: rgba(14, 165, 233, 0.08);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #e2e8f0;
+  }
+  .btn-alliance-tab.all-tab.active {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  .guild-cap-pill {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .guild-cap-pill.is-full {
+    background: rgba(239, 68, 68, 0.22);
+    color: #f87171;
   }
 
   .member-item-row {
@@ -94,6 +159,19 @@
     color: #94a3b8 !important;
   }
 
+  /* 소속 길드 뱃지 (연합관리 ON 시 표시) */
+  .member-guild-tag {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #34d399;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   /* 클릭 가능한 닉네임 스타일 */
   .member-clickable-name {
     color: #ffffff;
@@ -136,7 +214,7 @@
     border: 1px solid rgba(56, 189, 248, 0.35);
     border-radius: 18px;
     width: 100%;
-    max-width: 360px;
+    max-width: 370px;
     padding: 20px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
   }
@@ -195,6 +273,10 @@
     .member-item-row {
       padding: 9px 10px;
     }
+    .alliance-tabs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
   }
 </style>
 
@@ -203,7 +285,7 @@
   <div class="d-flex align-items-center justify-content-between mb-3 gap-2 flex-wrap">
     <div class="d-flex align-items-center gap-2">
       <span style="font-size: 1.3rem;">👥</span>
-      <h6 class="fw-bold mb-0 text-white">길드원 관리</h6>
+      <h6 class="fw-bold mb-0 text-white" id="membersHeaderTitle">길드원 관리</h6>
     </div>
     <div class="d-flex gap-1 align-items-center flex-shrink-0">
       <button type="button" class="btn btn-outline-primary btn-xs py-1 px-2 fw-bold" id="btnOpenAddModal" style="font-size: 0.75rem; white-space: nowrap;" onclick="openAddMemberModal()">
@@ -215,7 +297,12 @@
     </div>
   </div>
 
-  <!-- 2. 길드원 검색 (🎯 돋보기 아이콘과 텍스트가 겹치지 않도록 padding-left와 위치 완벽 정렬) -->
+  <!-- 연합관리 모드 ON 시 표시되는 연합 길드 탭/그리드 영역 -->
+  <div id="allianceFilterBox" class="alliance-filter-box" style="display: none;">
+    <div id="allianceTabsGrid" class="alliance-tabs-grid"></div>
+  </div>
+
+  <!-- 길드원 검색 -->
   <div class="mb-3">
     <div class="position-relative">
       <i class="fa-solid fa-magnifying-glass position-absolute" style="left: 14px; top: 50%; transform: translateY(-50%); color: #38bdf8; font-size: 0.85rem; pointer-events: none;"></i>
@@ -223,7 +310,7 @@
     </div>
   </div>
 
-  <!-- 3. 길드원 목록 (최우선 노출) -->
+  <!-- 길드원 목록 -->
   <div id="memberListContainer" style="max-height: 520px; overflow-y: auto;">
     <div class="text-secondary small text-center py-4">길드원 목록을 불러오는 중...</div>
   </div>
@@ -238,6 +325,11 @@
         <h6 class="fw-bold text-white m-0">신규 길드원 등록</h6>
       </div>
       <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="closeAddMemberModal()"></button>
+    </div>
+
+    <div class="mb-3" id="addMemberGuildSelectWrap" style="display: none;">
+      <label class="small text-info fw-bold mb-1" style="font-size: 0.74rem;"><i class="fa-solid fa-shield me-1"></i>소속 길드 선택</label>
+      <select id="newMemberGuildId" class="form-select input-custom-mem"></select>
     </div>
 
     <div class="mb-3">
@@ -262,7 +354,7 @@
   </div>
 </div>
 
-<!-- 길드원 정보 [수정] 모달 창 (관리자 전용) -->
+<!-- 길드원 정보 [수정] 및 [길드 이동] 모달 창 (관리자 전용) -->
 <div id="modalMemberEdit" class="modal-custom-backdrop" style="display: none;">
   <div class="modal-custom-box">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
@@ -281,6 +373,15 @@
       <label class="small text-secondary mb-1" style="font-size: 0.74rem;">길드원 닉네임</label>
       <input type="text" id="editMemberName" class="form-control input-custom-mem" placeholder="닉네임 입력">
       <div class="text-secondary mt-1" style="font-size: 0.68rem; word-break: keep-all;">* 닉네임 변경 시 기존 모든 보스 토벌 및 분배 이력이 함께 동기화됩니다.</div>
+    </div>
+
+    <!-- 연합관리 ON 시 표시되는 소속 길드 이동 드롭다운 -->
+    <div class="mb-3" id="editMemberGuildMoveWrap" style="display: none;">
+      <label class="small text-info fw-bold mb-1" style="font-size: 0.74rem;">
+        <i class="fa-solid fa-right-left me-1"></i>소속 길드 이동 (전출 / 전입)
+      </label>
+      <select id="editMemberGuildId" class="form-select input-custom-mem"></select>
+      <div class="text-secondary mt-1" style="font-size: 0.68rem; word-break: keep-all;">* 다른 연합 길드로 이동해도 누적 활동 점수와 개인 PIN은 유지됩니다.</div>
     </div>
 
     <div class="mb-3">
@@ -350,11 +451,62 @@
 <script>
   var allMembersData = [];
   var targetMemberForPin = null;
+  var isAllianceModeEnabled = false;
+  var allianceGuildsConfig = [{ id: "G1", name: "불편한사람들" }];
+  var selectedGuildFilterId = "ALL";
+
+  function escapeMemAttr(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
   (async function initMembersPage() {
     checkAdminUIStatus();
+    await loadAllianceConfigForMembers();
     await loadGuildMembers();
   })();
+
+  async function loadAllianceConfigForMembers() {
+    try {
+      const rows = await apiRequest("guild_settings?key=in.(guild_name,use_alliance_mode,alliance_guild_count,alliance_guilds)");
+      const map = {};
+      (rows || []).forEach(r => { map[r.key] = r.value; });
+
+      const mainName = map['guild_name'] || '불편한사람들';
+      isAllianceModeEnabled = (map['use_alliance_mode'] === 'true');
+      const count = Math.min(10, Math.max(2, parseInt(map['alliance_guild_count'], 10) || 2));
+
+      let parsed = [];
+      try {
+        parsed = JSON.parse(map['alliance_guilds'] || '[]');
+      } catch (e) {}
+
+      if (isAllianceModeEnabled && Array.isArray(parsed) && parsed.length > 0) {
+        allianceGuildsConfig = parsed.slice(0, count).map((g, idx) => ({
+          id: g.id || `G${idx + 1}`,
+          name: g.name || (idx === 0 ? mainName : `${idx + 1}길드`)
+        }));
+      } else {
+        allianceGuildsConfig = [{ id: "G1", name: mainName }];
+      }
+
+      const headerTitle = document.getElementById("membersHeaderTitle");
+      if (headerTitle) {
+        headerTitle.innerText = isAllianceModeEnabled ? "연합 길드원 관리" : "길드원 관리";
+      }
+    } catch (e) {
+      isAllianceModeEnabled = false;
+    }
+  }
+
+  function getGuildNameById(gid) {
+    const found = allianceGuildsConfig.find(g => g.id === gid);
+    return found ? found.name : (allianceGuildsConfig[0]?.name || "1길드");
+  }
 
   function checkAdminUIStatus() {
     const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
@@ -390,13 +542,66 @@
     return 4;
   }
 
+  function renderAllianceTabsUI() {
+    const box = document.getElementById("allianceFilterBox");
+    const grid = document.getElementById("allianceTabsGrid");
+    if (!box || !grid) return;
+
+    if (!isAllianceModeEnabled) {
+      box.style.display = "none";
+      selectedGuildFilterId = "ALL";
+      return;
+    }
+
+    box.style.display = "block";
+    const totalCount = allMembersData.length;
+
+    const countByGuild = {};
+    allianceGuildsConfig.forEach(g => { countByGuild[g.id] = 0; });
+    allMembersData.forEach(m => {
+      const gid = m.guild_id || "G1";
+      countByGuild[gid] = (countByGuild[gid] || 0) + 1;
+    });
+
+    let html = `
+      <div class="btn-alliance-tab all-tab ${selectedGuildFilterId === 'ALL' ? 'active' : ''}" data-gid="ALL" onclick="selectAllianceGuildTab(this)">
+        <span><i class="fa-solid fa-globe me-1"></i>연합 전체 인원</span>
+        <span class="guild-cap-pill">총 ${totalCount}명</span>
+      </div>
+    `;
+
+    allianceGuildsConfig.forEach((g, idx) => {
+      const cnt = countByGuild[g.id] || 0;
+      const isFull = cnt >= 50;
+      const isActive = (selectedGuildFilterId === g.id);
+      html += `
+        <div class="btn-alliance-tab ${isActive ? 'active' : ''}" data-gid="${escapeMemAttr(g.id)}" onclick="selectAllianceGuildTab(this)">
+          <span class="text-truncate" title="${escapeMemAttr(g.name)}">${idx + 1}. ${escapeMemAttr(g.name)}</span>
+          <span class="guild-cap-pill ${isFull ? 'is-full' : ''}">${cnt}/50</span>
+        </div>
+      `;
+    });
+
+    grid.innerHTML = html;
+  }
+
+  function selectAllianceGuildTab(el) {
+    const gid = el?.getAttribute("data-gid") || "ALL";
+    selectedGuildFilterId = gid;
+    renderAllianceTabsUI();
+    filterMemberList();
+  }
+
   async function loadGuildMembers() {
     const container = document.getElementById("memberListContainer");
     container.innerHTML = `<div class="text-secondary small text-center py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>목록 불러오는 중...</div>`;
 
     try {
       const data = await apiRequest("guild_members?select=*");
-      allMembersData = data || [];
+      allMembersData = (data || []).map(m => ({
+        ...m,
+        guild_id: m.guild_id || "G1"
+      }));
 
       allMembersData.sort((a, b) => {
         const pA = getRolePriority(a.role);
@@ -405,8 +610,12 @@
         return a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' });
       });
 
-      document.getElementById("memCountBadge").innerText = `총 ${allMembersData.length}명`;
-      renderMemberList(allMembersData);
+      document.getElementById("memCountBadge").innerText = isAllianceModeEnabled
+        ? `총 연합원 ${allMembersData.length}명`
+        : `총 ${allMembersData.length}명`;
+
+      renderAllianceTabsUI();
+      filterMemberList();
     } catch (err) {
       container.innerHTML = `<div class="text-danger small text-center py-4">조회 실패: ${err.message}</div>`;
     }
@@ -415,7 +624,7 @@
   function renderMemberList(list) {
     const container = document.getElementById("memberListContainer");
     if (!list || list.length === 0) {
-      container.innerHTML = `<div class="text-secondary small text-center py-4">등록된 길드원이 없습니다.</div>`;
+      container.innerHTML = `<div class="text-secondary small text-center py-4">해당 조건의 길드원이 없습니다.</div>`;
       return;
     }
 
@@ -433,19 +642,28 @@
         badgeClass = "role-badge-elite";
       }
 
+      const guildTagHtml = isAllianceModeEnabled
+        ? `<span class="member-guild-tag">${escapeMemAttr(getGuildNameById(m.guild_id))}</span>`
+        : "";
+
       const actionButtons = isAdmin ? `
         <div class="d-flex align-items-center gap-1 flex-shrink-0">
-          <button type="button" class="btn btn-outline-info btn-xs py-0 px-2" style="font-size: 0.68rem;" onclick="event.stopPropagation(); openMemberEditModal(${m.id}, '${m.name}', '${roleStr}')">수정</button>
-          <button type="button" class="btn btn-outline-danger btn-xs py-0 px-2" style="font-size: 0.68rem;" onclick="event.stopPropagation(); deleteMemberItem(${m.id}, '${m.name}')">삭제</button>
+          <button type="button" class="btn btn-outline-info btn-xs py-0 px-2" style="font-size: 0.68rem;"
+                  data-id="${escapeMemAttr(m.id)}" data-name="${escapeMemAttr(m.name)}" data-role="${escapeMemAttr(roleStr)}" data-gid="${escapeMemAttr(m.guild_id)}"
+                  onclick="event.stopPropagation(); openMemberEditModalFromBtn(this)">수정</button>
+          <button type="button" class="btn btn-outline-danger btn-xs py-0 px-2" style="font-size: 0.68rem;"
+                  data-id="${escapeMemAttr(m.id)}" data-name="${escapeMemAttr(m.name)}"
+                  onclick="event.stopPropagation(); deleteMemberItemFromBtn(this)">삭제</button>
         </div>
       ` : "";
 
       return `
         <div class="member-item-row">
           <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
-            <span class="role-badge-base ${badgeClass}">${roleStr}</span>
-            <span class="member-clickable-name" title="클릭하여 비밀번호 변경" onclick="openPinConfirmModal(${m.id})">
-              ${m.name}
+            <span class="role-badge-base ${badgeClass}">${escapeMemAttr(roleStr)}</span>
+            ${guildTagHtml}
+            <span class="member-clickable-name" title="클릭하여 비밀번호 변경" data-id="${escapeMemAttr(m.id)}" onclick="openPinConfirmModalFromEl(this)">
+              ${escapeMemAttr(m.name)}
               <i class="fa-solid fa-key text-secondary" style="font-size: 0.68rem; opacity: 0.6; flex-shrink: 0;"></i>
             </span>
           </div>
@@ -456,9 +674,23 @@
   }
 
   function filterMemberList() {
-    const q = document.getElementById("searchMemberInput").value.trim().toLowerCase();
-    const filtered = allMembersData.filter(m => m.name.toLowerCase().includes(q) || (m.role || "").toLowerCase().includes(q));
+    const q = (document.getElementById("searchMemberInput")?.value || "").trim().toLowerCase();
+    const filtered = allMembersData.filter(m => {
+      if (isAllianceModeEnabled && selectedGuildFilterId !== "ALL") {
+        if ((m.guild_id || "G1") !== selectedGuildFilterId) return false;
+      }
+      if (!q) return true;
+      return m.name.toLowerCase().includes(q) || (m.role || "").toLowerCase().includes(q);
+    });
     renderMemberList(filtered);
+  }
+
+  function populateGuildSelectOptions(selectEl, defaultGid = "G1") {
+    if (!selectEl) return;
+    selectEl.innerHTML = allianceGuildsConfig.map((g, idx) => {
+      const cnt = allMembersData.filter(m => (m.guild_id || "G1") === g.id).length;
+      return `<option value="${escapeMemAttr(g.id)}" ${g.id === defaultGid ? 'selected' : ''}>${idx + 1}길드: ${escapeMemAttr(g.name)} (${cnt}/50명)</option>`;
+    }).join("");
   }
 
   function openAddMemberModal() {
@@ -468,6 +700,18 @@
       if (typeof handleAdminAuthToggle === "function") handleAdminAuthToggle();
       return;
     }
+
+    const guildWrap = document.getElementById("addMemberGuildSelectWrap");
+    if (guildWrap) {
+      if (isAllianceModeEnabled) {
+        guildWrap.style.display = "block";
+        const targetGid = (selectedGuildFilterId !== "ALL") ? selectedGuildFilterId : "G1";
+        populateGuildSelectOptions(document.getElementById("newMemberGuildId"), targetGid);
+      } else {
+        guildWrap.style.display = "none";
+      }
+    }
+
     document.getElementById("newMemberName").value = "";
     document.getElementById("newMemberRole").value = "일반";
     document.getElementById("modalMemberAdd").style.display = "flex";
@@ -488,16 +732,26 @@
     const nameInput = document.getElementById("newMemberName");
     const name = nameInput.value.trim();
     const role = document.getElementById("newMemberRole").value;
+    const guildId = isAllianceModeEnabled
+      ? (document.getElementById("newMemberGuildId")?.value || "G1")
+      : "G1";
 
     if (!name) return alert("길드원 닉네임을 입력하세요!");
 
     if (allMembersData.some(m => m.name === name)) {
-      return alert("이미 존재하는 길드원 닉네임입니다!");
+      return alert("이미 연합/길드에 등록된 동일한 닉네임이 존재합니다!");
+    }
+
+    const currentGuildCount = allMembersData.filter(m => (m.guild_id || "G1") === guildId).length;
+    if (currentGuildCount >= 50) {
+      const ok = confirm(`⚠️ [${getGuildNameById(guildId)}] 길드는 이미 인게임 정원 50명이 가득 찼습니다.\n그래도 등록하시겠습니까?`);
+      if (!ok) return;
     }
 
     try {
-      await apiRequest("guild_members", "POST", [{ name, role, pin: "0000" }]);
-      alert(`✅ [${name}] 길드원이 등록되었습니다. (초기 비밀번호: 0000)`);
+      await apiRequest("guild_members", "POST", [{ name, role, pin: "0000", guild_id: guildId }]);
+      const guildNotice = isAllianceModeEnabled ? ` (${getGuildNameById(guildId)})` : "";
+      alert(`✅ [${name}]${guildNotice} 길드원이 등록되었습니다. (초기 비밀번호: 0000)`);
       closeAddMemberModal();
       await loadGuildMembers();
     } catch (err) {
@@ -512,14 +766,29 @@
     });
   }
 
-  function openMemberEditModal(id, name, role) {
+  function openMemberEditModalFromBtn(btnEl) {
     const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
     if (!isAdmin) return alert("관리자만 수정할 수 있습니다.");
+
+    const id = btnEl.getAttribute("data-id");
+    const name = btnEl.getAttribute("data-name");
+    const role = btnEl.getAttribute("data-role");
+    const gid = btnEl.getAttribute("data-gid") || "G1";
 
     document.getElementById("editMemberId").value = id;
     document.getElementById("editMemberOldName").value = name;
     document.getElementById("editMemberName").value = name;
-    
+
+    const guildMoveWrap = document.getElementById("editMemberGuildMoveWrap");
+    if (guildMoveWrap) {
+      if (isAllianceModeEnabled) {
+        guildMoveWrap.style.display = "block";
+        populateGuildSelectOptions(document.getElementById("editMemberGuildId"), gid);
+      } else {
+        guildMoveWrap.style.display = "none";
+      }
+    }
+
     let normalizedRole = role;
     if (role === "길마") normalizedRole = "길드장";
     if (role === "부길마") normalizedRole = "부길드장";
@@ -537,8 +806,15 @@
     const oldName = document.getElementById("editMemberOldName").value.trim();
     const newName = document.getElementById("editMemberName").value.trim();
     const role = document.getElementById("editMemberSelectedRole").value;
+    const newGuildId = isAllianceModeEnabled
+      ? (document.getElementById("editMemberGuildId")?.value || "G1")
+      : "G1";
 
     if (!newName) return alert("닉네임을 입력하세요!");
+
+    if (oldName !== newName && allMembersData.some(m => m.name === newName)) {
+      return alert("이미 존재하는 길드원 닉네임입니다!");
+    }
 
     const btn = document.getElementById("btnSubmitMemberEdit");
     btn.disabled = true;
@@ -552,9 +828,15 @@
         });
       }
 
-      await apiRequest(`guild_members?id=eq.${id}`, "PATCH", { role });
+      const patchBody = { role };
+      if (isAllianceModeEnabled) {
+        patchBody.guild_id = newGuildId;
+      }
 
-      alert(`✅ [${newName}] 길드원 정보가 수정되었습니다.\n(과거 토벌 참여 및 분배 기록 동기화 완료)`);
+      await apiRequest(`guild_members?id=eq.${id}`, "PATCH", patchBody);
+
+      const moveText = isAllianceModeEnabled ? `\n• 소속 길드: ${getGuildNameById(newGuildId)}` : "";
+      alert(`✅ [${newName}] 길드원 정보가 수정되었습니다.${moveText}\n(과거 토벌 참여 및 분배 기록 동기화 완료)`);
       closeMemberEditModal();
       await loadGuildMembers();
     } catch (err) {
@@ -565,23 +847,47 @@
     }
   }
 
-  async function deleteMemberItem(id, name) {
+  async function deleteMemberItemFromBtn(btnEl) {
     const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
     if (!isAdmin) return alert("관리자만 삭제할 수 있습니다.");
 
-    if (!confirm(`[${name}] 길드원을 명단에서 영구 삭제하시겠습니까?`)) return;
+    const id = Number(btnEl.getAttribute("data-id"));
+    const name = btnEl.getAttribute("data-name") || "";
+    if (!id || !name) return;
+
+    const confirmMsg =
+      `⚠️ [${name}] 길드원을 탈퇴(영구 삭제) 처리하시겠습니까?\n\n` +
+      `[자동 연쇄 처리 안내]\n` +
+      `• 길드원 명단에서 영구 삭제됩니다.\n` +
+      `• 기존 모든 보스 참여 기록에서 제외됩니다.\n` +
+      `• 미정산 아이템 및 기존 N/1 분배금도 남은 인원 기준으로 자동 재계산됩니다.`;
+
+    if (!confirm(confirmMsg)) return;
 
     try {
-      await apiRequest(`guild_members?id=eq.${id}`, "DELETE");
-      alert("삭제되었습니다.");
+      const res = await apiRequest("rpc/remove_member_cascade_and_recalc", "POST", {
+        p_member_id: id,
+        p_member_name: name
+      });
+
+      if (!res || !res.success) {
+        throw new Error(res?.error || "탈퇴 연쇄 처리 중 오류가 발생했습니다.");
+      }
+
+      alert(
+        `✅ [${name}] 님 탈퇴 및 연쇄 정산 처리가 완료되었습니다.\n` +
+        `• 보스 기록 제외: ${res.raid_updated || 0}건\n` +
+        `• N/1 분배금 재계산: ${res.dist_recalced || 0}건 (삭제 ${res.dist_deleted || 0}건)`
+      );
       await loadGuildMembers();
     } catch (err) {
       alert("삭제 실패: " + err.message);
     }
   }
 
-  function openPinConfirmModal(memberId) {
-    const target = allMembersData.find(m => m.id === memberId);
+  function openPinConfirmModalFromEl(el) {
+    const memberId = Number(el.getAttribute("data-id"));
+    const target = allMembersData.find(m => Number(m.id) === memberId);
     if (!target) return;
 
     targetMemberForPin = target;
