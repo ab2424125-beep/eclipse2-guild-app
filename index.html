@@ -4,150 +4,234 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ECLIPSE 불편한사람들 길드관리</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 
   <style>
-    :root {
-      --bg-dark: #060a14;
-      --card-bg: #0d1527;
-      --card-border: #1a2742;
-      --accent-blue: #38bdf8;
-    }
-
     body {
-      background-color: var(--bg-dark);
+      background-color: #060a14;
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(14, 165, 233, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 40%);
       color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
       min-height: 100vh;
-      margin: 0;
-      padding: 0;
       overflow-x: hidden;
     }
 
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: #080d1a; border-radius: 8px; }
-    ::-webkit-scrollbar-thumb { background: #1e2c47; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.15); }
-    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.4); }
-    * { scrollbar-width: thin; scrollbar-color: #1e2c47 #080d1a; }
+    .app-container { max-width: 580px; margin: 0 auto; padding: 14px 14px 40px 14px; }
 
-    .global-nav-bar {
+    /* 상단 헤더 */
+    .top-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 18px;
-      width: 100%;
-      max-width: 520px;
-      margin: 0 auto;
-      box-sizing: border-box;
-      gap: 8px;
+      margin-bottom: 14px;
+      padding: 6px 4px;
+      gap: 6px;
     }
-    .brand-logo-area { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; min-width: 0; flex: 1; }
-    .badge-brand-eclipse { background: #7c3aed; color: #ffffff; font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.5px; flex-shrink: 0; }
-    .brand-title-text { color: #ffffff; font-size: 0.95rem; font-weight: 700; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .header-right-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .btn-header-back {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #38bdf8;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-flex;
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
       align-items: center;
-      gap: 5px;
-      transition: all 0.15s;
-      white-space: nowrap;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
     }
-    .btn-header-back:hover { background: rgba(56, 189, 248, 0.25); color: #ffffff; }
+    .brand-badge {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+    #topHeaderTitle {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
 
-    .btn-admin-pill {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+    .btn-admin-toggle {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #1e293b;
       color: #94a3b8;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 20px;
+      transition: all 0.2s;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.15s;
       white-space: nowrap;
+      flex-shrink: 0;
     }
-    .btn-admin-pill:hover { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: #38bdf8; }
-    .btn-admin-pill.logged-in-admin { background: rgba(160, 185, 129, 0.18); border-color: #10b981; color: #34d399; font-weight: 700; }
-    .btn-admin-pill.logged-in-super { background: rgba(168, 85, 247, 0.22); border-color: #a855f7; color: #facc15; font-weight: 800; box-shadow: 0 0 10px rgba(168, 85, 247, 0.35); }
+    .btn-admin-toggle.logged-in {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: #10b981;
+      color: #34d399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+    }
+    .btn-admin-toggle.super-admin {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: #a855f7;
+      color: #c084fc;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
+    }
 
-    .app-container { width: 100%; max-width: 520px; margin: 0 auto; padding: 6px 14px 24px 14px; box-sizing: border-box; }
-
-    .visit-counter-banner {
-      background: #0b1324;
-      border: 1px solid var(--card-border);
+    /* 금일 시스템 방문자 수 표시 미니 바 */
+    .visitor-stat-bar {
+      background: #0b1121;
+      border: 1px solid #1e2d4a;
       border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
-    .visit-label { color: #38bdf8; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .visit-value { color: #cbd5e1; font-size: 0.8rem; white-space: nowrap; }
-    .visit-value strong { color: #38bdf8; font-size: 0.95rem; font-weight: 800; }
+    .visitor-stat-bar strong {
+      color: #38bdf8;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
 
-    .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
-    .dash-menu-card {
+    /* 2열 그리드 메뉴 카드 */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .menu-card {
       background: #0d1527;
-      border: 1px solid var(--card-border);
+      border: 1px solid #1b2842;
       border-radius: 16px;
-      padding: 20px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      padding: 18px 12px 16px 12px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.15s ease-in-out;
+      transition: all 0.18s ease-in-out;
+      position: relative;
       user-select: none;
     }
-    .dash-menu-card:hover { background: #111e38; border-color: #38bdf8; transform: translateY(-2px); }
-    .dash-menu-card:active { transform: scale(0.98); }
+    .menu-card:hover {
+      background: #131f3a;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.15);
+    }
+    .menu-card:active { transform: scale(0.98); }
 
-    .menu-icon-box { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 10px; }
-    .dash-menu-title { color: #ffffff; font-weight: 800; font-size: 0.92rem; margin-bottom: 3px; letter-spacing: -0.3px; white-space: nowrap; }
-    .dash-menu-sub { color: #64748b; font-size: 0.72rem; letter-spacing: -0.2px; white-space: nowrap; }
-
-    .bottom-utility-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
-    .bottom-utility-card {
-      background: #0d1527;
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 12px 14px;
+    .menu-icon-wrapper {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      transition: all 0.15s ease-in-out;
-      user-select: none;
-      white-space: nowrap;
+      margin: 0 auto 10px auto;
+      font-size: 1.25rem;
     }
-    .bottom-utility-card:hover { transform: translateY(-2px); }
-    .bottom-utility-card.events:hover { border-color: #f59e0b; background: rgba(245, 158, 11, 0.12); }
-    .bottom-utility-card.settings:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
-    .bottom-utility-card.discord-admin:hover { border-color: #6366f1; background: rgba(99, 102, 241, 0.15); }
-    .bottom-utility-card.tts-studio:hover { border-color: #10b981; background: rgba(16, 185, 129, 0.15); }
-    .bottom-utility-card:active { transform: scale(0.98); }
-    .bottom-utility-title { font-weight: 800; font-size: 0.86rem; letter-spacing: -0.2px; }
+    .menu-card-title { font-weight: 700; font-size: 0.92rem; color: #ffffff; margin-bottom: 3px; letter-spacing: -0.3px; }
+    .menu-card-sub { font-size: 0.7rem; color: #64748b; letter-spacing: -0.2px; }
 
-    #detailPageView { display: none; }
+    .badge-notice-dot {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 10px;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+      display: none;
+    }
 
-    .admin-auth-backdrop {
+    /* 경매 미니 플로팅 접이식 버튼 스타일 */
+    .auction-float-widget {
+      position: fixed;
+      z-index: 99990;
+      display: none;
+      align-items: center;
+      border-radius: 50px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.96) 0%, rgba(217, 119, 6, 0.96) 100%);
+      border: 1.5px solid #fde68a;
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.45), 0 4px 12px rgba(0, 0, 0, 0.75);
+      color: #111827;
+      user-select: none;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+    .auction-float-widget.pos-bottom-right { bottom: 18px; right: 16px; }
+    .auction-float-widget.pos-bottom-left  { bottom: 18px; left: 16px; flex-direction: row-reverse; }
+    .auction-float-widget.pos-top-right    { top: 56px; right: 16px; }
+    .auction-float-widget.pos-top-left     { top: 56px; left: 16px; flex-direction: row-reverse; }
+
+    .auction-float-main-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      transition: padding 0.2s ease;
+    }
+    .auction-float-widget.collapsed .auction-float-main-btn {
+      padding: 9px 10px;
+    }
+    .auction-float-widget.collapsed .auction-float-label {
+      display: none;
+    }
+
+    .auction-float-count-badge {
+      background: #111827;
+      color: #fbbf24;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 12px;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .auction-float-toggle-btn {
+      background: rgba(17, 24, 39, 0.18);
+      border: none;
+      color: #111827;
+      padding: 9px 9px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .auction-float-toggle-btn:hover {
+      background: rgba(17, 24, 39, 0.32);
+    }
+
+    /* 자가 등록 전용 화면 스타일 */
+    .self-checkin-box {
+      background: rgba(18, 26, 45, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 20px;
+      padding: 20px 16px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+      margin-top: 10px;
+    }
+
+    /* 관리자 로그인 / 세션 연장 모달 스타일 */
+    .modal-login-backdrop {
       position: fixed;
       top: 0; left: 0; width: 100vw; height: 100vh;
       background: rgba(6, 10, 20, 0.85);
@@ -156,1116 +240,782 @@
       display: flex; align-items: center; justify-content: center;
       padding: 16px;
     }
-    .admin-auth-box {
+    .modal-login-box {
       background: #0d1527;
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 18px;
-      width: 100%; max-width: 330px;
+      width: 100%; max-width: 340px;
       padding: 22px 18px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
       text-align: center;
     }
-    .input-pin-custom {
-      background: #080d1a !important;
+    .input-admin-pin {
+      background-color: #080d1a !important;
       border: 1px solid #233554 !important;
-      color: #38bdf8 !important;
-      font-size: 1.3rem !important;
-      letter-spacing: 6px;
-      text-align: center;
+      color: #ffffff !important;
       border-radius: 10px !important;
-      padding: 8px !important;
-    }
-
-    .btn-emergency-icon {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #f87171;
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 0.75rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .btn-emergency-icon:hover {
-      background: #ef4444;
-      color: #ffffff;
-    }
-
-    .self-checkin-box {
-      background: #0d1527;
-      border: 1.5px solid #38bdf8;
-      border-radius: 20px;
-      width: 100%; max-width: 340px;
-      padding: 22px 18px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.9), 0 0 20px rgba(56, 189, 248, 0.25);
+      padding: 10px 12px !important;
+      font-size: 1.05rem !important;
+      letter-spacing: 3px;
       text-align: center;
     }
-    .self-timer-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid #ef4444;
-      color: #f87171;
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 20px;
-      margin-bottom: 12px;
-    }
-
-    /* 접이식 길드 경매 미니 플로팅 버튼 (4방향 지원 + PC 중앙 520px 영역 안쪽 정렬) */
-    .floating-auction-wrap {
-      position: fixed;
-      z-index: 9990;
-      display: none;
-      align-items: center;
-      background: rgba(13, 21, 39, 0.96);
-      backdrop-filter: blur(10px);
-      border: 1.5px solid #f59e0b;
-      border-radius: 30px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(245, 158, 11, 0.28);
-      transition: all 0.2s ease;
-      overflow: hidden;
-      user-select: none;
-    }
-
-    /* 우측 배치 (하단 우측 / 상단 우측) */
-    .floating-auction-wrap.pos-bottom-right {
-      bottom: 16px;
-      right: max(12px, calc(50vw - 260px + 12px));
-    }
-    .floating-auction-wrap.pos-top-right {
-      top: 56px;
-      right: max(12px, calc(50vw - 260px + 12px));
-    }
-    .floating-auction-wrap.pos-bottom-right.is-collapsed,
-    .floating-auction-wrap.pos-top-right.is-collapsed {
-      right: max(0px, calc(50vw - 260px));
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
-      border-right: none;
-    }
-
-    /* 좌측 배치 (하단 좌측 / 상단 좌측) */
-    .floating-auction-wrap.pos-bottom-left {
-      bottom: 16px;
-      left: max(12px, calc(50vw - 260px + 12px));
-      flex-direction: row-reverse;
-    }
-    .floating-auction-wrap.pos-top-left {
-      top: 56px;
-      left: max(12px, calc(50vw - 260px + 12px));
-      flex-direction: row-reverse;
-    }
-    .floating-auction-wrap.pos-bottom-left.is-collapsed,
-    .floating-auction-wrap.pos-top-left.is-collapsed {
-      left: max(0px, calc(50vw - 260px));
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
-      border-left: none;
-    }
-
-    .floating-auction-main-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      color: #fbbf24;
-      font-size: 0.78rem;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .floating-auction-main-btn:hover {
-      background: rgba(245, 158, 11, 0.15);
-    }
-    .floating-auction-badge {
-      background: #ef4444;
-      color: #ffffff;
-      font-size: 0.66rem;
-      font-weight: 800;
-      padding: 1px 6px;
-      border-radius: 10px;
-    }
-    .floating-auction-toggle-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: none;
-      border-left: 1px solid rgba(245, 158, 11, 0.3);
-      color: #94a3b8;
-      padding: 8px 8px;
-      font-size: 0.72rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .floating-auction-wrap.pos-bottom-left .floating-auction-toggle-btn,
-    .floating-auction-wrap.pos-top-left .floating-auction-toggle-btn {
-      border-left: none;
-      border-right: 1px solid rgba(245, 158, 11, 0.3);
-    }
-    .floating-auction-toggle-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .custom-global-toast {
-      position: fixed;
-      top: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-20px);
-      background: #0d1830;
-      border: 1.5px solid #38bdf8;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
-      color: #ffffff;
-      padding: 12px 22px;
-      border-radius: 30px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 99999999;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      white-space: nowrap;
-      max-width: 92vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .custom-global-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 480px) {
-      .global-nav-bar { padding: 10px 12px; }
-      .brand-title-text { font-size: 0.88rem; }
-      .btn-header-back, .btn-admin-pill { font-size: 0.72rem; padding: 4px 8px; }
-      .app-container { padding: 4px 10px 20px 10px; }
-      .dash-menu-card { padding: 16px 8px; border-radius: 14px; }
-      .menu-icon-box { width: 40px; height: 40px; font-size: 1.15rem; margin-bottom: 8px; }
-      .dash-menu-title { font-size: 0.86rem; }
-      .dash-menu-sub { font-size: 0.68rem; }
-      .bottom-utility-card { padding: 10px 10px; }
-      .bottom-utility-title { font-size: 0.82rem; }
-    }
-
-    @media (max-width: 360px) {
-      .badge-brand-eclipse { font-size: 0.65rem; padding: 2px 6px; }
-      .brand-title-text { font-size: 0.8rem; }
-      .dashboard-grid, .bottom-utility-grid { gap: 8px; }
-      .dash-menu-card { padding: 14px 6px; }
+      .app-container { padding: 12px 12px 36px 12px; }
+      .brand-title { font-size: 0.96rem; }
+      .btn-admin-toggle { font-size: 0.68rem; padding: 4px 8px; }
     }
   </style>
 </head>
 <body>
-  <div class="global-nav-bar">
-    <div class="brand-logo-area" onclick="goHome()">
-      <span class="badge-brand-eclipse">ECLIPSE</span>
-      <span class="brand-title-text" id="topHeaderTitle">불편한사람들 길드관리</span>
-    </div>
-
-    <div class="header-right-tools">
-      <button type="button" class="btn-header-back" id="btnHeaderBack" style="display: none;" onclick="goHome()">
-        <i class="fa-solid fa-arrow-left"></i><span>뒤로</span>
-      </button>
-      <button type="button" class="btn-admin-pill" id="btnAdminAuthStatus" onclick="handleAdminAuthToggle()">
-        <i class="fa-solid fa-lock"></i><span>관리자 로그인</span>
-      </button>
-    </div>
-  </div>
-
   <div class="app-container">
-    <div id="homeDashboardView">
-      <div class="visit-counter-banner">
-        <span class="visit-label">
-          <i class="fa-solid fa-chart-line"></i> 금일 시스템 방문
-        </span>
-        <span class="visit-value">
-          총 <strong id="todayVisitCount">-</strong> 회
-        </span>
+    <!-- 상단 헤더 -->
+    <div class="top-header">
+      <div class="brand-title">
+        <span class="brand-badge">ECLIPSE</span>
+        <span id="topHeaderTitle">불편한사람들 길드관리</span>
+      </div>
+      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <button id="btnBackHome" class="btn btn-outline-info btn-sm py-1 px-2" style="display: none; font-size: 0.75rem; white-space: nowrap;" onclick="goHome()">
+          <i class="fa-solid fa-arrow-left me-1"></i>뒤로
+        </button>
+        <button id="btnAdminAuthStatus" class="btn-admin-toggle" onclick="handleAdminAuthToggle()">
+          <i class="fa-solid fa-lock me-1"></i>관리자 로그인
+        </button>
+      </div>
+    </div>
+
+    <!-- 메인 대시보드 -->
+    <div id="mainDashboard">
+      <!-- 금일 시스템 방문자 수 표시 바 -->
+      <div class="visitor-stat-bar">
+        <span><i class="fa-solid fa-chart-line me-1 text-info"></i> 금일 시스템 방문</span>
+        <span>총 <strong id="todayVisitorCount">-</strong> 회</span>
       </div>
 
-      <div class="dashboard-grid">
-        <div class="dash-menu-card" onclick="openModule('PageMembers')">
-          <div class="menu-icon-box" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8;">
+      <div class="menu-grid">
+        <div class="menu-card" onclick="openModule('PageMembers')">
+          <div class="menu-icon-wrapper" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8;">
             <i class="fa-solid fa-users"></i>
           </div>
-          <div class="dash-menu-title">길드원목록</div>
-          <div class="dash-menu-sub">명단 & 직급 관리</div>
+          <div class="menu-card-title">길드원목록</div>
+          <div class="menu-card-sub">명단 & 직급 관리</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageRegister')">
-          <div class="menu-icon-box" style="background: rgba(244, 63, 94, 0.15); color: #fb7185;">
+        <div class="menu-card" onclick="openModule('PageRegister')">
+          <div class="menu-icon-wrapper" style="background: rgba(244, 63, 94, 0.12); color: #fb7185;">
             <i class="fa-solid fa-crosshairs"></i>
           </div>
-          <div class="dash-menu-title">보스참여등록</div>
-          <div class="dash-menu-sub">스샷 AI 분석 및 등록</div>
+          <div class="menu-card-title">보스참여등록</div>
+          <div class="menu-card-sub">스샷 AI 분석 및 등록</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageRecords')">
-          <div class="menu-icon-box" style="background: rgba(234, 179, 8, 0.15); color: #facc15;">
+        <div class="menu-card" onclick="openModule('PageRecords')">
+          <div class="menu-icon-wrapper" style="background: rgba(234, 179, 8, 0.12); color: #facc15;">
             <i class="fa-solid fa-scroll"></i>
           </div>
-          <div class="dash-menu-title">보스참여자</div>
-          <div class="dash-menu-sub">토벌 히스토리 & 통계</div>
+          <div class="menu-card-title">보스참여자</div>
+          <div class="menu-card-sub">토벌 히스토리 & 통계</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageWish')">
-          <div class="menu-icon-box" style="background: rgba(236, 72, 153, 0.15); color: #f472b6;">
+        <div class="menu-card" onclick="openModule('PageWish')">
+          <div class="menu-icon-wrapper" style="background: rgba(236, 72, 153, 0.12); color: #f472b6;">
             <i class="fa-solid fa-gift"></i>
           </div>
-          <div class="dash-menu-title">분배희망신청</div>
-          <div class="dash-menu-sub">보유템 낙찰 & 분배</div>
+          <div class="menu-card-title">분배희망신청</div>
+          <div class="menu-card-sub">보유템 낙찰 & 분배</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageSettle')">
-          <div class="menu-icon-box" style="background: rgba(168, 85, 129, 0.15); color: #34d399;">
+        <div class="menu-card" onclick="openModule('PageSettle')">
+          <div class="menu-icon-wrapper" style="background: rgba(245, 158, 11, 0.12); color: #fbbf24;">
             <i class="fa-solid fa-coins"></i>
           </div>
-          <div class="dash-menu-title">정산내역</div>
-          <div class="dash-menu-sub">N/1 배당금 & 카톡 공유</div>
+          <div class="menu-card-title">정산내역</div>
+          <div class="menu-card-sub">N/1 정산 & 자금 배분</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageFinance')">
-          <div class="menu-icon-box" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">
+        <div class="menu-card" onclick="openModule('PageFinance')">
+          <div class="menu-icon-wrapper" style="background: rgba(16, 185, 129, 0.12); color: #34d399;">
             <i class="fa-solid fa-landmark"></i>
           </div>
-          <div class="dash-menu-title">길드비용현황</div>
-          <div class="dash-menu-sub">금고 자금 & 입출금</div>
+          <div class="menu-card-title">길드비용현황</div>
+          <div class="menu-card-sub">금고 수익 & 지출 장부</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageNotice')">
-          <div class="menu-icon-box" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8;">
+        <div class="menu-card" onclick="openModule('PageBossTimer')">
+          <div class="menu-icon-wrapper" style="background: rgba(239, 68, 68, 0.12); color: #f87171;">
+            <i class="fa-solid fa-stopwatch"></i>
+          </div>
+          <div class="menu-card-title">보스젠타이머</div>
+          <div class="menu-card-sub">실시간 젠 알람 & 계산</div>
+        </div>
+
+        <div class="menu-card" onclick="openModule('PageNotice')">
+          <span class="badge-notice-dot" id="noticeNewBadge">NEW</span>
+          <div class="menu-icon-wrapper" style="background: rgba(14, 165, 233, 0.12); color: #38bdf8;">
             <i class="fa-solid fa-bullhorn"></i>
           </div>
-          <div class="dash-menu-title">공지사항</div>
-          <div class="dash-menu-sub">시트 실시간 길드공지</div>
+          <div class="menu-card-title">공지사항</div>
+          <div class="menu-card-sub">길드 필독 및 운영 규정</div>
         </div>
 
-        <div class="dash-menu-card" onclick="openModule('PageTimer')">
-          <div class="menu-icon-box" style="background: rgba(234, 179, 8, 0.15); color: #facc15;">
-            <i class="fa-solid fa-hourglass-half"></i>
+        <!-- 길드이벤트 카드 -->
+        <div class="menu-card" onclick="openModule('PageEvents')">
+          <div class="menu-icon-wrapper" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+            <i class="fa-solid fa-trophy"></i>
           </div>
-          <div class="dash-menu-title">보스타임</div>
-          <div class="dash-menu-sub">리젠 계산 & 타이머</div>
+          <div class="menu-card-title">길드이벤트</div>
+          <div class="menu-card-sub">PVP 랭킹 & 룰렛 & 투표</div>
         </div>
-      </div>
 
-      <!-- 원수목록을 제거하고 길드이벤트로 교체한 하단 유틸리티 영역 -->
-      <div class="bottom-utility-grid">
-        <div class="bottom-utility-card events" onclick="openModule('PageEvents')">
-          <i class="fa-solid fa-trophy text-warning" style="font-size: 1.05rem;"></i>
-          <span class="bottom-utility-title text-warning">길드이벤트</span>
-        </div>
-        <div class="bottom-utility-card settings" onclick="openModule('PageSettings')">
-          <i class="fa-solid fa-gear text-info" style="font-size: 1.05rem;"></i>
-          <span class="bottom-utility-title text-info">시스템설정</span>
-        </div>
-      </div>
-
-      <!-- 하단 추가된 디스코드 및 TTS 스튜디오 연결 유틸리티 버튼 -->
-      <div class="bottom-utility-grid" style="margin-top: 10px;">
-        <div class="bottom-utility-card tts-studio" onclick="openTtsStudio()">
-          <i class="fa-solid fa-microphone-lines text-success" style="font-size: 1.05rem;"></i>
-          <span class="bottom-utility-title text-success">보이스 스튜디오</span>
-        </div>
-        <div class="bottom-utility-card discord-admin" onclick="openDiscordAdmin()">
-          <i class="fa-brands fa-discord text-indigo" style="font-size: 1.05rem; color: #6366f1;"></i>
-          <span class="bottom-utility-title" style="color: #818cf8;">디스코드 어드민</span>
+        <div class="menu-card" onclick="openModule('PageSettings')">
+          <div class="menu-icon-wrapper" style="background: rgba(168, 85, 247, 0.12); color: #c084fc;">
+            <i class="fa-solid fa-sliders"></i>
+          </div>
+          <div class="menu-card-title">시스템설정</div>
+          <div class="menu-card-sub">배점 & 보스 & 권한 제어</div>
         </div>
       </div>
     </div>
 
-    <div id="detailPageView">
-      <div id="moduleContentArea"></div>
-    </div>
+    <!-- 자가 참여 추가 전용 컨테이너 (#SelfCheckin 접속 시 표시) -->
+    <div id="selfCheckinContainer" style="display: none;"></div>
+
+    <!-- 서브 모듈 영역 -->
+    <div id="moduleContainer" style="display: none;"></div>
   </div>
 
-  <!-- 접이식 길드 익명 경매 미니 버튼 (4방향 위치 + PC 중앙 앱 박스 정렬) -->
-  <div id="floatingAuctionWrap" class="floating-auction-wrap pos-bottom-right">
-    <div class="floating-auction-main-btn" onclick="openModule('PageAuction')">
+  <!-- 경매 미니 플로팅 접이식 버튼 -->
+  <div id="auctionFloatingWidget" class="auction-float-widget pos-bottom-right">
+    <div class="auction-float-main-btn" onclick="openModule('PageAuction')" title="길드 익명 경매장 열기">
       <span>🔨</span>
-      <span id="floatingAuctionLabel">길드경매</span>
-      <span class="floating-auction-badge" id="floatingAuctionBadge" style="display: none;">0</span>
+      <span class="auction-float-label">길드경매</span>
+      <span class="auction-float-count-badge" id="auctionFloatBadgeCount">0</span>
     </div>
-    <button type="button" class="floating-auction-toggle-btn" id="btnCollapseAuctionFloat" title="버튼 접기/펼치기" onclick="toggleFloatingAuctionCollapse(event)">
+    <button type="button" class="auction-float-toggle-btn" id="btnToggleAuctionFloat" onclick="toggleAuctionFloatCollapse(event)" title="버튼 접기/펼치기">
       <i class="fa-solid fa-chevron-right"></i>
     </button>
   </div>
 
-  <div id="globalToastBox" class="custom-global-toast">
-    <span id="globalToastIcon" style="font-size: 1.1rem;">✅</span>
-    <span id="globalToastMsg">알림 내용</span>
-  </div>
+  <!-- 관리자 로그인 팝업 모달 -->
+  <div id="modalAdminLogin" class="modal-login-backdrop" style="display: none;">
+    <div class="modal-login-box">
+      <div style="font-size: 2.2rem; margin-bottom: 10px;">🔐</div>
+      <h6 class="fw-bold text-white mb-1" style="font-size: 1.05rem;">관리자 인증 로그인</h6>
+      <p class="text-secondary small mb-3" style="font-size: 0.78rem;">관리자 또는 슈퍼관리자 비밀번호를 입력하세요.</p>
 
-  <!-- 관리자 로그인 모달 -->
-  <div id="globalAuthModal" class="admin-auth-backdrop" style="display: none;">
-    <div class="admin-auth-box">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="d-flex align-items-center gap-2">
-          <span style="font-size: 1.2rem;">🔑</span>
-          <h6 class="fw-bold text-white m-0" style="font-size: 0.95rem;">관리자 인증</h6>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn-emergency-icon" title="비밀번호 분실 시 비상 복구" onclick="openGlobalRecoveryModal()">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-          </button>
-          <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="closeGlobalAuthModal()"></button>
-        </div>
-      </div>
-
-      <p class="text-secondary small mb-3" style="font-size: 0.76rem;">관리자 PIN 또는 마스터 키를 입력해주세요.</p>
-
-      <div class="mb-3">
-        <input type="password" id="globalAuthPinInput" class="form-control input-pin-custom" maxlength="12" placeholder="••••" onkeypress="if(event.keyCode==13){ submitGlobalAuth(); }">
-      </div>
+      <input type="password" id="inputAdminLoginPin" class="form-control input-admin-pin mb-3" placeholder="비밀번호 입력" onkeypress="if(event.keyCode==13) submitAdminLogin()">
 
       <div class="d-flex gap-2">
-        <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155; font-size: 0.8rem;" onclick="closeGlobalAuthModal()">취소</button>
-        <button type="button" class="btn btn-sm flex-fill fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.8rem;" onclick="submitGlobalAuth()">인증하기</button>
+        <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155;" onclick="closeAdminLoginModal()">취소</button>
+        <button type="button" class="btn btn-primary btn-sm flex-fill fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); border: none;" onclick="submitAdminLogin()">로그인</button>
       </div>
     </div>
   </div>
 
-  <!-- 비상 복구 모달 -->
-  <div id="globalRecoveryModal" class="admin-auth-backdrop" style="display: none;">
-    <div class="admin-auth-box">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="d-flex align-items-center gap-2">
-          <span style="font-size: 1.2rem;">🚨</span>
-          <h6 class="fw-bold text-warning m-0" style="font-size: 0.95rem;">비상 마스터키 복구</h6>
-        </div>
-        <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="closeGlobalRecoveryModal()"></button>
-      </div>
-
-      <p class="text-secondary small mb-3" style="font-size: 0.74rem; line-height: 1.4;">
-        비밀번호를 분실한 경우, 복구 시크릿 코드를 입력하면 마스터키가 <code>000000</code>으로 초기화됩니다.
+  <!-- 관리자 로그인 시간 연장 / 로그아웃 선택 팝업 모달 -->
+  <div id="modalAdminSessionAction" class="modal-login-backdrop" style="display: none;" onclick="if(event.target===this) closeAdminSessionModal()">
+    <div class="modal-login-box">
+      <div style="font-size: 2.2rem; margin-bottom: 8px;" id="sessionActionRoleIcon">👑</div>
+      <h6 class="fw-bold text-white mb-1" style="font-size: 1.05rem;" id="sessionActionTitle">관리자 세션 관리</h6>
+      <p class="text-secondary small mb-3" style="font-size: 0.82rem; line-height: 1.5;" id="sessionActionDesc">
+        현재 남은 인증 시간: <strong class="text-info">120분</strong>
       </p>
 
-      <div class="mb-3">
-        <input type="password" id="globalRecoveryKeyInput" class="form-control text-center" placeholder="시크릿 코드 입력" style="background:#080d1a; border:1px solid #f59e0b; color:#facc15; font-size:0.95rem; height:42px;">
-      </div>
-
-      <div class="d-flex gap-2">
-        <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155; font-size: 0.8rem;" onclick="closeGlobalRecoveryModal()">취소</button>
-        <button type="button" class="btn btn-warning btn-sm flex-fill fw-bold py-2" style="font-size: 0.8rem;" onclick="submitGlobalRecoveryReset()">초기화 실행</button>
+      <div class="d-flex flex-column gap-2">
+        <button type="button" class="btn btn-primary fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); border: none; font-size: 0.88rem;" onclick="extendAdminSessionManually()">
+          <i class="fa-solid fa-clock-rotate-left me-1"></i> 로그인 시간 연장 (120분 초기화)
+        </button>
+        <button type="button" class="btn btn-outline-danger fw-bold py-2" style="font-size: 0.86rem;" onclick="confirmAdminLogout()">
+          <i class="fa-solid fa-right-from-bracket me-1"></i> 관리자 로그아웃
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm py-2 mt-1" style="background: #1e293b; border-color: #334155;" onclick="closeAdminSessionModal()">
+          닫기
+        </button>
       </div>
     </div>
   </div>
-
-  <!-- 🎯 자가 등록 입력 모달 (닉네임 드롭다운 없이 즉시 3초 만에 PIN 입력으로 식별) -->
-  <div id="selfCheckinModal" class="admin-auth-backdrop" style="display: none;">
-    <div class="self-checkin-box" id="selfCheckinInputCard">
-      <div class="self-timer-badge">
-        <i class="fa-solid fa-stopwatch fa-spin"></i>
-        <span>자가 등록 제한 시간: </span><strong id="selfTimerCountdown">05:00</strong>
-      </div>
-
-      <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-        <span style="font-size: 1.3rem;">⚔️</span>
-        <h6 class="fw-bold text-white m-0" style="font-size: 1rem;">토벌 참여 자가 등록</h6>
-      </div>
-
-      <div class="p-2 mb-3 rounded" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.78rem;">
-        <div class="text-info fw-bold mb-1" id="selfRaidInfoText">보스 정보 로드 중...</div>
-        <div class="text-secondary" style="font-size: 0.7rem;">OCR 누락 인원만 본인 인증 후 등록 가능합니다.</div>
-      </div>
-
-      <div class="mb-3 text-start">
-        <label class="small text-secondary mb-1" style="font-size: 0.74rem;">개인 비밀번호 (숫자 6자리 이상)</label>
-        <input type="password" id="selfMemberPin" class="form-control text-center" placeholder="개인 비밀번호 입력" maxlength="12" inputmode="numeric" style="background:#080d1a; border:1px solid #38bdf8; color:#38bdf8; font-size:1.1rem; letter-spacing:4px; height:44px;" onkeypress="if(event.keyCode==13){ submitSelfCheckin(); }">
-        <div class="text-secondary mt-1 text-center" style="font-size: 0.68rem;">* 본인 비밀번호와 일치하는 길드원으로 자동 식별됩니다.</div>
-      </div>
-
-      <div class="d-flex gap-2">
-        <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155; font-size: 0.82rem;" onclick="closeSelfCheckinModal()">닫기</button>
-        <button type="button" class="btn btn-sm flex-fill fw-bold py-2" id="btnSubmitSelfCheckinAction" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.82rem;" onclick="submitSelfCheckin()">추가하기</button>
-      </div>
-    </div>
-
-    <!-- 등록 완료 확인 팝업 -->
-    <div id="selfCheckinSuccessCard" style="display: none;">
-      <div style="width: 58px; height: 58px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 2px solid #38bdf8; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 14px;">
-        🎉
-      </div>
-      <h6 class="fw-bold text-white mb-2" style="font-size: 1.05rem;" id="selfSuccessTitle">추가 등록 완료</h6>
-      <p class="text-secondary small mb-4" id="selfSuccessSubText" style="font-size: 0.82rem; line-height: 1.6; word-break: keep-all;"></p>
-      <button type="button" class="btn w-100 fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.9rem; border-radius: 10px;" onclick="terminateSelfCheckinWindow()">
-        확인
-      </button>
-    </div>
-  </div>
-
-  <script src="supabase.js"></script>
 
   <script>
-    var currentActiveModule = "";
-    var selfTimerInterval = null;
-    var targetSelfRaidData = null;
-    var globalToastTimer = null;
-    var cachedGuildSettingsMap = {};
-    var isAuctionFloatCollapsed = false;
-    var currentAuctionFloatPos = "bottom-right";
+    const SUPABASE_URL = "https://yrbhhcxyjtyiujtbrghm.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlyYmhoY3h5anR5aXVqdGJyZ2htIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NTU4MzksImV4cCI6MjA5MDUzMTgzOX0.N2iL3p9a7n8k1M2a4a7K1b6L3m5N8q9R2t4W6y8Z0a1";
 
-    // 🎙️ 보이스 스튜디오 이동 함수 (실제 운영 URL 연결)
-    function openTtsStudio() {
-      window.location.href = "https://raidonbot.onrender.com/tts?admin=1";
+    const AUTH_DURATION_MS = 120 * 60 * 1000;
+    const AUTO_EXTEND_THRESHOLD_MS = 15 * 60 * 1000; // 잔여 15분 미만 시 작업 중 자동 연장
+    let authTimerInterval = null;
+    let cachedSettingsForIndex = {};
+
+    function getKSTDateString(dateObj = new Date()) {
+      const kstTime = new Date(dateObj.getTime() + (9 * 60 * 60 * 1000));
+      return kstTime.toISOString().split('T')[0];
     }
 
-    // 🤖 디스코드 어드민 페이지 이동 함수 (기존 웹에서 관리자 로그인 검증 후 실사 주소로 이동)
-    function openDiscordAdmin() {
-      if (!isAdminLoggedIn()) {
-        showGlobalToast("⚠️ 관리자 로그인이 필요합니다. 우측 상단 [관리자 로그인]을 먼저 진행해주세요.", "🔒");
-        handleAdminAuthToggle();
-        return;
-      }
-      const adminToken = "raidon_admin_master_auth";
-      window.location.href = `https://raidonbot.onrender.com/index.html?adminToken=${encodeURIComponent(adminToken)}`;
+    function getKSTDateTimeLocalString(dateObj = new Date()) {
+      const kstTime = new Date(dateObj.getTime() + (9 * 60 * 60 * 1000));
+      return kstTime.toISOString().slice(0, 16);
     }
 
-    function updateFloatingAuctionArrowIcon() {
-      const btn = document.getElementById("btnCollapseAuctionFloat");
-      if (!btn) return;
-      const isLeft = currentAuctionFloatPos.endsWith("left");
-      if (isLeft) {
-        btn.innerHTML = isAuctionFloatCollapsed
-          ? `<i class="fa-solid fa-chevron-right"></i>`
-          : `<i class="fa-solid fa-chevron-left"></i>`;
-      } else {
-        btn.innerHTML = isAuctionFloatCollapsed
-          ? `<i class="fa-solid fa-chevron-left"></i>`
-          : `<i class="fa-solid fa-chevron-right"></i>`;
-      }
-    }
+    async function apiRequest(endpoint, method = "GET", body = null) {
+      // 관리자 로그인 상태에서 API 작업 수행 시 잔여 15분 미만이면 자동 연장
+      touchAdminSessionIfNearExpiry();
 
-    // 🔨 경매 미니 플로팅 버튼 상태 및 4방향 위치 제어 (자가 등록 화면에서는 무조건 숨김)
-    window.refreshAuctionFloatingButton = async function() {
-      const wrap = document.getElementById("floatingAuctionWrap");
-      if (!wrap) return;
-
-      const isSelfCheckinHash = window.location.hash.includes("SelfCheckin");
-      const selfModal = document.getElementById("selfCheckinModal");
-      const isSelfModalOpen = selfModal && selfModal.style.display === "flex";
-
-      if (isSelfCheckinHash || isSelfModalOpen || currentActiveModule === "PageAuction") {
-        wrap.style.display = "none";
-        return;
-      }
-
-      try {
-        const rows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position)");
-        let enabled = false;
-        let pos = "bottom-right";
-
-        (rows || []).forEach(r => {
-          cachedGuildSettingsMap[r.key] = r.value;
-          if (r.key === "use_guild_auction") enabled = (r.value === "true");
-          if (r.key === "auction_float_position" && r.value) pos = r.value;
-        });
-
-        if (!enabled) {
-          wrap.style.display = "none";
-          return;
-        }
-
-        const validPos = ["top-left", "top-right", "bottom-left", "bottom-right"];
-        currentAuctionFloatPos = validPos.includes(pos) ? pos : "bottom-right";
-
-        wrap.classList.remove("pos-top-left", "pos-top-right", "pos-bottom-left", "pos-bottom-right");
-        wrap.classList.add("pos-" + currentAuctionFloatPos);
-        updateFloatingAuctionArrowIcon();
-
-        const nowIso = new Date().toISOString();
-        const openAucs = await apiRequest(`guild_auctions?status=eq.open&end_time=gt.${encodeURIComponent(nowIso)}&select=id`).catch(() => []);
-        const count = Array.isArray(openAucs) ? openAucs.length : 0;
-
-        const badge = document.getElementById("floatingAuctionBadge");
-        if (badge) {
-          if (count > 0) {
-            badge.style.display = "inline-block";
-            badge.innerText = `${count}건`;
-          } else {
-            badge.style.display = "none";
-          }
-        }
-
-        wrap.style.display = "flex";
-      } catch (e) {
-        wrap.style.display = "none";
-      }
-    };
-
-    function toggleFloatingAuctionCollapse(event) {
-      if (event) event.stopPropagation();
-      const wrap = document.getElementById("floatingAuctionWrap");
-      const label = document.getElementById("floatingAuctionLabel");
-      if (!wrap || !label) return;
-
-      isAuctionFloatCollapsed = !isAuctionFloatCollapsed;
-      if (isAuctionFloatCollapsed) {
-        wrap.classList.add("is-collapsed");
-        label.style.display = "none";
-      } else {
-        wrap.classList.remove("is-collapsed");
-        label.style.display = "inline";
-      }
-      updateFloatingAuctionArrowIcon();
-    }
-
-    function runCurrentModuleCleanup() {
-      if (typeof window.__currentModuleCleanup === "function") {
-        try {
-          window.__currentModuleCleanup();
-        } catch (e) {
-          console.warn("모듈 정리 중 예외 발생:", e);
-        }
-        window.__currentModuleCleanup = null;
-      }
-    }
-
-    function showGlobalToast(message, icon = "✅") {
-      const toast = document.getElementById("globalToastBox");
-      const msgElem = document.getElementById("globalToastMsg");
-      const iconElem = document.getElementById("globalToastIcon");
-      if (!toast) return;
-
-      msgElem.innerText = message;
-      iconElem.innerText = icon;
-      toast.classList.add("show");
-
-      if (globalToastTimer) clearTimeout(globalToastTimer);
-      globalToastTimer = setTimeout(() => {
-        toast.classList.remove("show");
-      }, 2400);
-    }
-
-    async function sha256(message) {
-      if (!message) return "";
-      const msgBuffer = new TextEncoder().encode(message);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    function getAuthStatus() {
-      const expire = sessionStorage.getItem("admin_auth_expire");
-      if (!expire || Date.now() > parseInt(expire, 10)) {
-        sessionStorage.removeItem("admin_auth");
-        sessionStorage.removeItem("admin_role");
-        sessionStorage.removeItem("admin_auth_expire");
-        return { isAuth: false, role: "" };
-      }
-      return {
-        isAuth: sessionStorage.getItem("admin_auth") === "true",
-        role: sessionStorage.getItem("admin_role") || "admin"
+      const headers = {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json"
       };
+      if (method === "POST" && !endpoint.startsWith("rpc/")) {
+        headers["Prefer"] = "return=representation";
+      }
+
+      const options = { method, headers };
+      if (body !== null) options.body = JSON.stringify(body);
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, options);
+      if (!res.ok) {
+        let errText = await res.text();
+        try {
+          const parsed = JSON.parse(errText);
+          errText = parsed.message || parsed.hint || errText;
+        } catch (e) {}
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      if (res.status === 204) return null;
+      return await res.json();
+    }
+
+    /* ==========================================
+       관리자 세션 연장 & 인증 상태 관리
+       ========================================== */
+    function touchAdminSessionIfNearExpiry() {
+      const isAuth = sessionStorage.getItem("admin_auth") === "true";
+      const expireAt = parseInt(sessionStorage.getItem("admin_auth_expire") || "0", 10);
+      if (!isAuth || !expireAt) return;
+
+      const remaining = expireAt - Date.now();
+      if (remaining > 0 && remaining < AUTO_EXTEND_THRESHOLD_MS) {
+        sessionStorage.setItem("admin_auth_expire", (Date.now() + AUTH_DURATION_MS).toString());
+        updateAdminAuthUI();
+      }
     }
 
     function isAdminLoggedIn() {
-      return getAuthStatus().isAuth;
-    }
+      const isAuth = sessionStorage.getItem("admin_auth") === "true";
+      const expireAt = parseInt(sessionStorage.getItem("admin_auth_expire") || "0", 10);
+      if (!isAuth) return false;
 
-    function isSuperAdminLoggedIn() {
-      const status = getAuthStatus();
-      return status.isAuth && status.role === "super";
+      if (expireAt && Date.now() > expireAt) {
+        sessionStorage.removeItem("admin_auth");
+        sessionStorage.removeItem("admin_role");
+        sessionStorage.removeItem("admin_auth_expire");
+        updateAdminAuthUI();
+        return false;
+      }
+      return true;
     }
 
     function updateAdminAuthUI() {
       const btn = document.getElementById("btnAdminAuthStatus");
       if (!btn) return;
-      const status = getAuthStatus();
+      const isAuth = isAdminLoggedIn();
+      const role = sessionStorage.getItem("admin_role") || "admin";
+      const expireAt = parseInt(sessionStorage.getItem("admin_auth_expire") || "0", 10);
 
-      if (status.isAuth) {
-        const remainingMin = Math.max(1, Math.round((parseInt(sessionStorage.getItem("admin_auth_expire"), 10) - Date.now()) / 60000));
-        btn.classList.remove("logged-in-admin", "logged-in-super");
-
-        if (status.role === "super") {
-          btn.classList.add("logged-in-super");
-          btn.innerHTML = `<i class="fa-solid fa-crown text-warning"></i><span>슈퍼관리자(${remainingMin}분)</span>`;
+      if (isAuth) {
+        const remainMin = Math.max(1, Math.ceil((expireAt - Date.now()) / 60000));
+        if (role === "super") {
+          btn.className = "btn-admin-toggle super-admin";
+          btn.innerHTML = `<i class="fa-solid fa-crown me-1"></i>슈퍼관리자(${remainMin}분)`;
         } else {
-          btn.classList.add("logged-in-admin");
-          btn.innerHTML = `<i class="fa-solid fa-shield-halved"></i><span>관리자(${remainingMin}분)</span>`;
+          btn.className = "btn-admin-toggle logged-in";
+          btn.innerHTML = `<i class="fa-solid fa-shield-halved me-1"></i>관리자(${remainMin}분)`;
         }
+        btn.title = "클릭하여 로그인 시간 연장 또는 로그아웃";
       } else {
-        btn.className = "btn-admin-pill";
-        btn.innerHTML = `<i class="fa-solid fa-lock"></i><span>관리자 로그인</span>`;
-      }
-    }
-
-    function checkAdminSessionExpiry() {
-      const expire = sessionStorage.getItem("admin_auth_expire");
-      if (expire) {
-        if (Date.now() > parseInt(expire, 10)) {
-          sessionStorage.removeItem("admin_auth");
-          sessionStorage.removeItem("admin_role");
-          sessionStorage.removeItem("admin_auth_expire");
-          updateAdminAuthUI();
-          showGlobalToast("관리자 세션이 만료되어 자동 로그아웃되었습니다.", "🔒");
-          if (currentActiveModule === "PageSettings") {
-            goHome();
-          } else if (currentActiveModule) {
-            openModule(currentActiveModule, false);
-          }
-        } else {
-          updateAdminAuthUI();
-        }
-      } else {
-        updateAdminAuthUI();
+        btn.className = "btn-admin-toggle";
+        btn.innerHTML = `<i class="fa-solid fa-lock me-1"></i>관리자 로그인`;
+        btn.title = "관리자 로그인";
       }
     }
 
     function handleAdminAuthToggle() {
       if (isAdminLoggedIn()) {
-        const currentRole = isSuperAdminLoggedIn() ? "슈퍼관리자" : "일반 관리자";
-        if (confirm(`${currentRole} 모드에서 로그아웃하시겠습니까?`)) {
-          sessionStorage.removeItem("admin_auth");
-          sessionStorage.removeItem("admin_role");
-          sessionStorage.removeItem("admin_auth_expire");
-          updateAdminAuthUI();
-          showGlobalToast("로그아웃되었습니다.");
-          if (currentActiveModule === "PageSettings") {
-            goHome();
-          } else if (currentActiveModule) {
-            openModule(currentActiveModule, false);
-          }
-        }
+        openAdminSessionModal();
         return;
       }
-
-      const modal = document.getElementById("globalAuthModal");
-      const pinInput = document.getElementById("globalAuthPinInput");
-      pinInput.value = "";
-      modal.style.display = "flex";
-      setTimeout(() => pinInput.focus(), 100);
+      document.getElementById("inputAdminLoginPin").value = "";
+      document.getElementById("modalAdminLogin").style.display = "flex";
+      setTimeout(() => document.getElementById("inputAdminLoginPin").focus(), 100);
     }
 
-    function closeGlobalAuthModal() {
-      document.getElementById("globalAuthModal").style.display = "none";
-    }
+    function openAdminSessionModal() {
+      const role = sessionStorage.getItem("admin_role") || "admin";
+      const expireAt = parseInt(sessionStorage.getItem("admin_auth_expire") || "0", 10);
+      const remainMin = Math.max(1, Math.ceil((expireAt - Date.now()) / 60000));
 
-    function openGlobalRecoveryModal() {
-      closeGlobalAuthModal();
-      document.getElementById("globalRecoveryKeyInput").value = "";
-      document.getElementById("globalRecoveryModal").style.display = "flex";
-      setTimeout(() => document.getElementById("globalRecoveryKeyInput").focus(), 100);
-    }
+      const iconEl = document.getElementById("sessionActionRoleIcon");
+      const titleEl = document.getElementById("sessionActionTitle");
+      const descEl = document.getElementById("sessionActionDesc");
 
-    function closeGlobalRecoveryModal() {
-      document.getElementById("globalRecoveryModal").style.display = "none";
-    }
-
-    async function submitGlobalRecoveryReset() {
-      const inputCode = document.getElementById("globalRecoveryKeyInput").value.trim();
-      if (!inputCode) {
-        return alert("시크릿 코드를 입력해주세요.");
+      if (role === "super") {
+        if (iconEl) iconEl.innerText = "👑";
+        if (titleEl) titleEl.innerText = "슈퍼관리자 인증 유지 중";
+      } else {
+        if (iconEl) iconEl.innerText = "🛡️";
+        if (titleEl) titleEl.innerText = "관리자 인증 유지 중";
       }
 
-      try {
-        const res = await apiRequest("rpc/reset_master_key_emergency", "POST", { secret_code: inputCode });
-        if (res && res.success) {
-          alert("🚨 슈퍼 마스터키가 기본값 [ 000000 ] 으로 안전하게 초기화되었습니다.\n다시 로그인해주세요.");
-          closeGlobalRecoveryModal();
-          handleAdminAuthToggle();
-        } else {
-          alert("❌ " + (res?.message || "비상 복구 시크릿 코드가 올바르지 않습니다."));
-        }
-      } catch (err) {
-        alert("초기화 실패: " + err.message);
+      if (descEl) {
+        descEl.innerHTML = `현재 남은 로그인 시간: <strong class="text-info">${remainMin}분</strong><br>시간을 연장하거나 로그아웃할 수 있습니다.`;
+      }
+
+      document.getElementById("modalAdminSessionAction").style.display = "flex";
+    }
+
+    function closeAdminSessionModal() {
+      document.getElementById("modalAdminSessionAction").style.display = "none";
+    }
+
+    function extendAdminSessionManually() {
+      if (!isAdminLoggedIn()) {
+        closeAdminSessionModal();
+        return;
+      }
+      sessionStorage.setItem("admin_auth_expire", (Date.now() + AUTH_DURATION_MS).toString());
+      updateAdminAuthUI();
+      closeAdminSessionModal();
+      alert("✅ 관리자 로그인 시간이 120분으로 연장되었습니다!");
+    }
+
+    function confirmAdminLogout() {
+      closeAdminSessionModal();
+      sessionStorage.removeItem("admin_auth");
+      sessionStorage.removeItem("admin_role");
+      sessionStorage.removeItem("admin_auth_expire");
+      updateAdminAuthUI();
+      refreshAuctionFloatingButton();
+      alert("로그아웃 되었습니다.");
+      if (document.getElementById("moduleContainer").style.display === "block") {
+        goHome();
       }
     }
 
-    async function submitGlobalAuth() {
-      const inputPin = document.getElementById("globalAuthPinInput").value.trim();
-      if (!inputPin) return alert("PIN 번호를 입력해주세요.");
+    function closeAdminLoginModal() {
+      document.getElementById("modalAdminLogin").style.display = "none";
+    }
+
+    async function submitAdminLogin() {
+      const inputPin = document.getElementById("inputAdminLoginPin").value.trim();
+      if (!inputPin) return alert("비밀번호를 입력하세요.");
 
       try {
-        const res = await apiRequest("rpc/verify_admin_pin", "POST", { input_pin: inputPin });
+        const res = await apiRequest("rpc/verify_admin_login", "POST", { input_pin: inputPin });
 
         if (res && res.success) {
           sessionStorage.setItem("admin_auth", "true");
           sessionStorage.setItem("admin_role", res.role);
-          sessionStorage.setItem("admin_auth_expire", Date.now() + (120 * 60 * 1000));
-          closeGlobalAuthModal();
+          sessionStorage.setItem("admin_auth_expire", (Date.now() + AUTH_DURATION_MS).toString());
           updateAdminAuthUI();
-
-          if (res.role === "super") {
-            showGlobalToast("👑 슈퍼관리자(Master)로 인증되었습니다.");
-          } else {
-            showGlobalToast("✅ 일반 관리자로 인증되었습니다.");
-          }
-          if (currentActiveModule) openModule(currentActiveModule, false);
+          closeAdminLoginModal();
+          refreshAuctionFloatingButton();
+          alert(res.role === "super" ? "👑 슈퍼관리자(Master) 모드로 로그인되었습니다! (2시간 유지)" : "✅ 관리자 모드로 로그인되었습니다! (2시간 유지)");
         } else {
-          alert("❌ 비밀번호가 올바르지 않습니다.");
-          document.getElementById("globalAuthPinInput").value = "";
-          document.getElementById("globalAuthPinInput").focus();
+          alert("❌ 비밀번호가 일치하지 않습니다.");
+          document.getElementById("inputAdminLoginPin").value = "";
+          document.getElementById("inputAdminLoginPin").focus();
         }
-      } catch (err) {
-        alert("인증 오류: " + err.message);
+      } catch (e) {
+        alert("인증 중 오류가 발생했습니다: " + e.message);
       }
     }
 
     async function initSystemSettings() {
-      const now = new Date();
-      const kstTime = new Date(now.getTime() + (9 * 60 * 60 * 1000) + (now.getTimezoneOffset() * 60 * 1000));
-      const pad = n => (n < 10 ? '0' + n : n);
-      const todayKst = `${kstTime.getFullYear()}-${pad(kstTime.getMonth() + 1)}-${pad(kstTime.getDate())}`;
-
-      let finalVisitCount = 1;
-
       try {
-        const settings = await apiRequest("guild_settings?select=key,value");
-        if (settings && settings.length > 0) {
-          settings.forEach(s => {
-            cachedGuildSettingsMap[s.key] = s.value;
-          });
-
-          if (cachedGuildSettingsMap['guild_name']) {
-            const guildName = cachedGuildSettingsMap['guild_name'];
-            document.getElementById("topHeaderTitle").innerText = `${guildName} 길드관리`;
-            document.title = `ECLIPSE ${guildName} 길드관리`;
-          }
+        const data = await apiRequest("rpc/get_safe_guild_settings", "POST");
+        const extraRows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position,use_alliance_mode,alliance_guild_count)").catch(() => []);
+        cachedSettingsForIndex = {};
+        if (data && data.length > 0) {
+          data.forEach(item => { cachedSettingsForIndex[item.key] = item.value; });
         }
-
-        const rpcCount = await apiRequest("rpc/increment_today_visits", "POST", {
-          p_today_kst: todayKst
-        });
-
-        if (typeof rpcCount === "number" && rpcCount > 0) {
-          finalVisitCount = rpcCount;
-        } else if (cachedGuildSettingsMap["today_visits"]) {
-          finalVisitCount = parseInt(cachedGuildSettingsMap["today_visits"], 10) || 1;
+        if (extraRows && extraRows.length > 0) {
+          extraRows.forEach(item => { cachedSettingsForIndex[item.key] = item.value; });
         }
-      } catch (e) {
-        console.warn("방문자수 카운트 오류:", e);
-      }
+        const gName = cachedSettingsForIndex['guild_name'] || "불편한사람들";
+        sessionStorage.setItem("guild_name", gName);
+        document.getElementById("topHeaderTitle").innerText = `${gName} 길드관리`;
+        document.title = `ECLIPSE ${gName} 길드관리`;
 
-      const displayElem = document.getElementById("todayVisitCount");
-      if (displayElem) {
-        displayElem.innerText = finalVisitCount.toLocaleString();
-      }
-
-      await window.refreshAuctionFloatingButton();
+        await refreshAuctionFloatingButton();
+      } catch (e) {}
     }
 
-    async function checkPermissionBeforeOpen(pageName) {
-      if (isSuperAdminLoggedIn()) return true;
-      if (pageName === "PageSettle" || pageName === "PageEvents" || pageName === "PageAuction") return true;
+    /* ==========================================
+       경매 미니 플로팅 접이식 버튼 제어
+       ========================================== */
+    function applyAuctionFloatPosition(pos) {
+      const widget = document.getElementById("auctionFloatingWidget");
+      if (!widget) return;
+      widget.classList.remove("pos-bottom-right", "pos-bottom-left", "pos-top-right", "pos-top-left");
+      const valid = ["bottom-right", "bottom-left", "top-right", "top-left"];
+      const chosen = valid.includes(pos) ? pos : "bottom-right";
+      widget.classList.add("pos-" + chosen);
+      updateAuctionToggleIcon();
+    }
+
+    function updateAuctionToggleIcon() {
+      const widget = document.getElementById("auctionFloatingWidget");
+      const btn = document.getElementById("btnToggleAuctionFloat");
+      if (!widget || !btn) return;
+      const isCollapsed = widget.classList.contains("collapsed");
+      const isLeft = widget.classList.contains("pos-bottom-left") || widget.classList.contains("pos-top-left");
+
+      if (isLeft) {
+        btn.innerHTML = isCollapsed
+          ? `<i class="fa-solid fa-chevron-right"></i>`
+          : `<i class="fa-solid fa-chevron-left"></i>`;
+      } else {
+        btn.innerHTML = isCollapsed
+          ? `<i class="fa-solid fa-chevron-left"></i>`
+          : `<i class="fa-solid fa-chevron-right"></i>`;
+      }
+    }
+
+    function toggleAuctionFloatCollapse(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const widget = document.getElementById("auctionFloatingWidget");
+      if (!widget) return;
+      const nextCollapsed = !widget.classList.contains("collapsed");
+      widget.classList.toggle("collapsed", nextCollapsed);
+      sessionStorage.setItem("auction_float_collapsed", nextCollapsed ? "1" : "0");
+      updateAuctionToggleIcon();
+    }
+
+    async function refreshAuctionFloatingButton() {
+      const widget = document.getElementById("auctionFloatingWidget");
+      if (!widget) return;
+
+      const rawHash = window.location.hash || "";
+      if (rawHash.startsWith("#SelfCheckin")) {
+        widget.style.display = "none";
+        return;
+      }
 
       try {
-        const settings = await apiRequest("guild_settings?select=key,value");
-        if (settings && settings.length > 0) {
-          settings.forEach(s => cachedGuildSettingsMap[s.key] = s.value);
+        const rows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position)").catch(() => []);
+        const cfgMap = {};
+        (rows || []).forEach(r => { cfgMap[r.key] = r.value; });
+
+        const isEnabled = (cfgMap["use_guild_auction"] === "true");
+        if (!isEnabled) {
+          widget.style.display = "none";
+          return;
+        }
+
+        applyAuctionFloatPosition(cfgMap["auction_float_position"] || "bottom-right");
+
+        if (sessionStorage.getItem("auction_float_collapsed") === "1") {
+          widget.classList.add("collapsed");
+        } else {
+          widget.classList.remove("collapsed");
+        }
+        updateAuctionToggleIcon();
+
+        const auctions = await apiRequest("guild_auctions?select=id,status,end_time").catch(() => []);
+        const now = Date.now();
+        const activeCount = (auctions || []).filter(a => {
+          return a.status === "open" && new Date(a.end_time).getTime() > now;
+        }).length;
+
+        const badge = document.getElementById("auctionFloatBadgeCount");
+        if (badge) badge.innerText = activeCount;
+        widget.style.display = "flex";
+      } catch (e) {}
+    }
+
+    async function trackAndFetchDailyVisitors() {
+      const countEl = document.getElementById("todayVisitorCount");
+      if (!countEl) return;
+
+      try {
+        const todayStr = getKSTDateString();
+        const visitStorageKey = `eclipse_visited_${todayStr}`;
+        const alreadyVisited = localStorage.getItem(visitStorageKey);
+
+        if (!alreadyVisited) {
+          const newCount = await apiRequest("rpc/increment_daily_visitor", "POST", { target_date: todayStr });
+          localStorage.setItem(visitStorageKey, "true");
+          countEl.innerText = Number(newCount || 1).toLocaleString();
+        } else {
+          const data = await apiRequest(`daily_visitors?visit_date=eq.${todayStr}&select=visit_count`);
+          if (data && data.length > 0) {
+            countEl.innerText = Number(data[0].visit_count || 1).toLocaleString();
+          } else {
+            const newCount = await apiRequest("rpc/increment_daily_visitor", "POST", { target_date: todayStr });
+            countEl.innerText = Number(newCount || 1).toLocaleString();
+          }
+        }
+      } catch (e) {
+        countEl.innerText = "1";
+      }
+    }
+
+    async function checkNewNoticesBadge() {
+      try {
+        const notices = await apiRequest("guild_notices?select=created_at&order=created_at.desc&limit=1");
+        if (notices && notices.length > 0) {
+          const latestTime = new Date(notices[0].created_at).getTime();
+          if (Date.now() - latestTime < 24 * 60 * 60 * 1000) {
+            const badge = document.getElementById("noticeNewBadge");
+            if (badge) badge.style.display = "inline-block";
+          }
         }
       } catch (e) {}
+    }
 
-      const permMap = {
-        "PageRegister": { key: "perm_boss_register", name: "보스참여등록" },
-        "PageWish": { key: "perm_wish_distribute", name: "분배희망신청" },
-        "PageFinance": { key: "perm_finance_input", name: "길드비용현황" }
-      };
+    /* ==========================================
+       5분 시한부 자가 참여 추가 라우팅 (#SelfCheckin)
+       ========================================== */
+    async function checkHashSelfCheckinMode() {
+      const rawHash = window.location.hash || "";
+      if (!rawHash.startsWith("#SelfCheckin")) {
+        document.getElementById("selfCheckinContainer").style.display = "none";
+        refreshAuctionFloatingButton();
+        return false;
+      }
 
-      if (permMap[pageName]) {
-        const cfg = permMap[pageName];
-        if (cachedGuildSettingsMap[cfg.key] === "false") {
-          showGlobalToast(`⚠️ [${cfg.name}] 기능은 일반 관리자 권한이 비활성화되어 있습니다.`, "⚠️");
-          return false;
+      const floatWidget = document.getElementById("auctionFloatingWidget");
+      if (floatWidget) floatWidget.style.display = "none";
+
+      document.getElementById("mainDashboard").style.display = "none";
+      document.getElementById("moduleContainer").style.display = "none";
+      document.getElementById("btnBackHome").style.display = "inline-block";
+      const scBox = document.getElementById("selfCheckinContainer");
+      scBox.style.display = "block";
+
+      const queryPart = rawHash.split("?")[1] || "";
+      const params = new URLSearchParams(queryPart);
+      const raidId = params.get("id");
+      const timestamp = parseInt(params.get("t") || "0", 10);
+
+      if (!raidId || !timestamp) {
+        scBox.innerHTML = `<div class="self-checkin-box text-center text-danger fw-bold">❌ 잘못된 자가 등록 링크입니다.</div>`;
+        return true;
+      }
+
+      const elapsedMs = Date.now() - timestamp;
+      const limitMs = 5 * 60 * 1000;
+
+      if (elapsedMs > limitMs || elapsedMs < -60000) {
+        scBox.innerHTML = `
+          <div class="self-checkin-box text-center">
+            <div style="font-size: 2.5rem; margin-bottom: 10px;">⏳</div>
+            <h5 class="fw-bold text-danger mb-2">만료된 링크입니다</h5>
+            <p class="text-secondary small mb-4">토벌 등록 후 <strong>5분</strong>이 경과하여 자가 추가 등록 시간이 종료되었습니다.<br>누락되신 경우 관리자에게 직접 문의해주세요.</p>
+            <button class="btn btn-outline-info btn-sm px-4" onclick="goHome()">메인으로 이동</button>
+          </div>
+        `;
+        return true;
+      }
+
+      try {
+        const raids = await apiRequest(`boss_participations?id=eq.${raidId}`);
+        if (!raids || raids.length === 0) {
+          scBox.innerHTML = `<div class="self-checkin-box text-center text-danger fw-bold">❌ 존재하지 않거나 삭제된 토벌 기록입니다.</div>`;
+          return true;
         }
+
+        const raid = raids[0];
+        const remainSec = Math.max(0, Math.floor((limitMs - elapsedMs) / 1000));
+        const minStr = Math.floor(remainSec / 60);
+        const secStr = remainSec % 60;
+
+        scBox.innerHTML = `
+          <div class="self-checkin-box">
+            <div class="text-center mb-3">
+              <span class="badge bg-warning text-dark fw-bold mb-2">⏱️ 남은 유효시간: 약 ${minStr}분 ${secStr}초</span>
+              <h5 class="fw-bold text-white mb-1">🙋‍♂️ 누락 인원 자가 참여 등록</h5>
+              <p class="text-secondary small mb-0">개인 비밀번호(PIN)를 입력하면 참여 명단에 즉시 추가됩니다.</p>
+            </div>
+
+            <div class="p-3 rounded mb-3" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.82rem;">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-secondary">토벌 보스:</span>
+                <strong class="text-info">${raid.boss_name} (${raid.war_type || '일반'})</strong>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-secondary">토벌 일시:</span>
+                <span class="text-light">${(raid.raid_time || '').replace('T', ' ').slice(0, 16)}</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span class="text-secondary">현재 등록 인원:</span>
+                <strong class="text-warning">${(raid.members || []).length}명</strong>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="small text-secondary mb-1">본인 개인 비밀번호(PIN) 입력</label>
+              <input type="password" id="inputSelfCheckinPin" class="form-control input-admin-pin" placeholder="개인 비밀번호 입력" maxlength="16" inputmode="numeric" onkeypress="if(event.keyCode==13) submitSelfCheckin(${raid.id}, ${timestamp})">
+              <div class="text-secondary mt-1" style="font-size: 0.7rem;">* 길드원목록에서 본인이 설정한 개인 비밀번호를 입력하세요.</div>
+            </div>
+
+            <button type="button" class="btn btn-primary w-100 fw-bold py-2" id="btnSubmitSelfCheckin" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); border: none;" onclick="submitSelfCheckin(${raid.id}, ${timestamp})">
+              <i class="fa-solid fa-user-plus me-1"></i> 내 닉네임 참여 명단에 추가하기
+            </button>
+          </div>
+        `;
+      } catch (e) {
+        scBox.innerHTML = `<div class="self-checkin-box text-center text-danger">조회 오류: ${e.message}</div>`;
       }
 
       return true;
     }
 
-    async function openModule(pageName, pushHistory = true) {
-      if (pageName === "PageSettings") {
-        if (!isAdminLoggedIn()) {
-          handleAdminAuthToggle();
-          return;
-        }
-      }
-
-      const isAllowed = await checkPermissionBeforeOpen(pageName);
-      if (!isAllowed) return;
-
-      runCurrentModuleCleanup();
-
-      currentActiveModule = pageName;
-      document.getElementById("homeDashboardView").style.display = "none";
-      document.getElementById("detailPageView").style.display = "block";
-      document.getElementById("btnHeaderBack").style.display = "inline-flex";
-
-      if (pushHistory) {
-        history.pushState({ page: pageName }, "", `#${pageName}`);
-      }
-
-      window.refreshAuctionFloatingButton();
-
-      const container = document.getElementById("moduleContentArea");
-      container.innerHTML = `<div class="text-secondary small text-center py-5"><i class="fa-solid fa-spinner fa-spin me-2"></i>화면을 불러오는 중...</div>`;
-
-      try {
-        const response = await fetch(`pages/${pageName}.html?_t=${Date.now()}`);
-        if (!response.ok) throw new Error(`페이지 로드 실패 (${response.status})`);
-        const html = await response.text();
-        container.innerHTML = html;
-
-        document.querySelectorAll(".dynamic-module-script").forEach(el => el.remove());
-
-        const scripts = container.querySelectorAll("script");
-        scripts.forEach(s => {
-          const newScript = document.createElement("script");
-          newScript.className = "dynamic-module-script";
-          if (s.src) {
-            newScript.src = s.src;
-          } else {
-            newScript.textContent = s.textContent;
-          }
-          document.body.appendChild(newScript);
-        });
-      } catch (err) {
-        container.innerHTML = `<div class="text-danger small text-center py-5">화면 로드 실패: ${err.message}</div>`;
-      }
-    }
-
-    function goHome(pushHistory = true) {
-      runCurrentModuleCleanup();
-
-      currentActiveModule = "";
-      document.getElementById("btnHeaderBack").style.display = "none";
-      document.getElementById("detailPageView").style.display = "none";
-      document.getElementById("homeDashboardView").style.display = "block";
-      document.getElementById("moduleContentArea").innerHTML = "";
-
-      document.querySelectorAll(".dynamic-module-script").forEach(el => el.remove());
-
-      if (pushHistory && window.location.hash) {
-        history.pushState(null, "", window.location.pathname);
-      }
-
-      window.refreshAuctionFloatingButton();
-    }
-
-    async function checkSelfCheckinUrlHash() {
-      const hash = window.location.hash;
-      if (!hash || !hash.includes("SelfCheckin")) return;
-
-      // 자가 등록 화면 진입 시 경매 플로팅 버튼 즉시 숨김
-      const aucWrap = document.getElementById("floatingAuctionWrap");
-      if (aucWrap) aucWrap.style.display = "none";
-
-      const paramsPart = hash.split("?")[1];
-      if (!paramsPart) return;
-
-      const params = new URLSearchParams(paramsPart);
-      const raidId = params.get("id");
-      const createdTime = parseInt(params.get("t"), 10) || 0;
-
-      if (!raidId || !createdTime) return;
-
-      const elapsedMs = Date.now() - createdTime;
-      const expireLimitMs = 5 * 60 * 1000;
-
-      if (elapsedMs > expireLimitMs) {
-        alert("⚠️ 자가 추가 가능 시간(5분)이 이미 만료되었습니다.\n명단 추가가 필요한 경우 길드 관리자에게 문의하세요.");
-        history.replaceState(null, "", window.location.pathname);
-        window.refreshAuctionFloatingButton();
+    // 동시 접속 누락 100% 차단: DB 행 잠금 RPC(append_raid_self_checkin) 단일 호출
+    async function submitSelfCheckin(raidId, timestamp) {
+      if (Date.now() - timestamp > 5 * 60 * 1000) {
+        alert("⏳ 제한 시간 5분이 만료되어 추가할 수 없습니다.");
+        checkHashSelfCheckinMode();
         return;
       }
 
-      try {
-        const [raidData, members] = await Promise.all([
-          apiRequest(`boss_participations?id=eq.${raidId}`),
-          apiRequest(`guild_members?select=name,pin&order=name.asc`)
-        ]);
-
-        if (!raidData || raidData.length === 0) {
-          alert("해당 토벌 기록을 찾을 수 없습니다.");
-          history.replaceState(null, "", window.location.pathname);
-          window.refreshAuctionFloatingButton();
-          return;
-        }
-
-        targetSelfRaidData = raidData[0];
-        window.cachedSelfMembers = members || [];
-
-        const raidTimeStr = (targetSelfRaidData.raid_time || "").replace("T", " ").slice(0, 16);
-        document.getElementById("selfRaidInfoText").innerText = `[${raidTimeStr}] ${targetSelfRaidData.boss_name} (${targetSelfRaidData.war_type || '일반'})`;
-
-        document.getElementById("selfCheckinInputCard").style.display = "block";
-        document.getElementById("selfCheckinSuccessCard").style.display = "none";
-
-        const pinInput = document.getElementById("selfMemberPin");
-        pinInput.value = "";
-        document.getElementById("selfCheckinModal").style.display = "flex";
-        setTimeout(() => pinInput.focus(), 150);
-
-        startSelfTimerCountdown(createdTime + expireLimitMs);
-
-      } catch (err) {
-        alert("데이터 로드 실패: " + err.message);
-      }
-    }
-
-    function startSelfTimerCountdown(expireAt) {
-      if (selfTimerInterval) clearInterval(selfTimerInterval);
-
-      const updateTimer = () => {
-        const remainMs = expireAt - Date.now();
-        if (remainMs <= 0) {
-          clearInterval(selfTimerInterval);
-          document.getElementById("selfTimerCountdown").innerText = "만료됨";
-          alert("⚠️ 자가 추가 가능 시간(3분)이 만료되었습니다.");
-          closeSelfCheckinModal();
-          return;
-        }
-
-        const sec = Math.floor(remainMs / 1000);
-        const m = Math.floor(sec / 60);
-        const s = sec % 60;
-        document.getElementById("selfTimerCountdown").innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
-      };
-
-      updateTimer();
-      selfTimerInterval = setInterval(updateTimer, 1000);
-    }
-
-    function closeSelfCheckinModal() {
-      if (selfTimerInterval) clearInterval(selfTimerInterval);
-      document.getElementById("selfCheckinModal").style.display = "none";
-      history.replaceState(null, "", window.location.pathname);
-      window.refreshAuctionFloatingButton();
-    }
-
-    async function submitSelfCheckin() {
-      const inputPin = document.getElementById("selfMemberPin").value.trim();
-
-      if (!inputPin) return alert("개인 비밀번호를 입력해주세요.");
-      if (inputPin.length < 4) return alert("비밀번호는 숫자 4자리 이상이어야 합니다.");
-
-      const matchedMembers = (window.cachedSelfMembers || []).filter(m => {
-        const p = (m.pin || "").trim();
-        return p !== "" && p === inputPin;
-      });
-
-      if (matchedMembers.length === 0) {
-        return alert("❌ 등록된 비밀번호와 일치하는 길드원을 찾을 수 없습니다.\n비밀번호를 다시 확인해주세요.");
+      const pinInput = document.getElementById("inputSelfCheckinPin").value.trim();
+      if (!pinInput || pinInput.length < 4) {
+        return alert("개인 비밀번호(PIN)를 정확히 입력해주세요.");
       }
 
-      if (matchedMembers.length > 1) {
-        return alert("⚠️ 동일한 비밀번호를 사용하는 길드원이 둘 이상 존재합니다.\n관리자에게 문의하여 비밀번호를 재설정해주세요.");
-      }
-
-      const identifiedMember = matchedMembers[0];
-      const memberName = identifiedMember.name;
-
-      const btn = document.getElementById("btnSubmitSelfCheckinAction");
-      if (btn) {
-        btn.disabled = true;
-        btn.innerText = "등록 중...";
-      }
+      const btn = document.getElementById("btnSubmitSelfCheckin");
+      btn.disabled = true;
+      btn.innerText = "비밀번호 확인 및 등록 중...";
 
       try {
-        const latestRaid = await apiRequest(`boss_participations?id=eq.${targetSelfRaidData.id}&select=id,members,raid_time,boss_name`);
-        if (!latestRaid || latestRaid.length === 0) {
-          throw new Error("토벌 기록을 찾을 수 없습니다.");
-        }
-
-        const freshMembers = Array.isArray(latestRaid[0].members) ? latestRaid[0].members : [];
-
-        if (freshMembers.includes(memberName)) {
-          showSuccessConfirmCard(memberName, true);
-          return;
-        }
-
-        const updatedMembers = freshMembers.concat([memberName]);
-        await apiRequest(`boss_participations?id=eq.${targetSelfRaidData.id}`, "PATCH", {
-          members: updatedMembers,
-          member_count: updatedMembers.length
+        const res = await apiRequest("rpc/append_raid_self_checkin", "POST", {
+          p_raid_id: Number(raidId),
+          p_member_pin: pinInput
         });
 
-        targetSelfRaidData.members = updatedMembers;
-        showSuccessConfirmCard(memberName, false);
-
-      } catch (err) {
-        alert("추가 실패: " + err.message);
-      } finally {
-        if (btn) {
+        if (!res || !res.success) {
           btn.disabled = false;
-          btn.innerText = "추가하기";
+          btn.innerHTML = `<i class="fa-solid fa-user-plus me-1"></i> 내 닉네임 참여 명단에 추가하기`;
+          alert(res?.already_exists ? `ℹ️ ${res.message}` : `❌ ${res?.message || "등록에 실패했습니다."}`);
+          if (res?.already_exists) {
+            goHome();
+          }
+          return;
+        }
+
+        alert(`🎉 [${res.member_name}] 님!\n[${res.boss_name}] 토벌 참여 명단(총 ${res.member_count}명)에 정상적으로 추가되었습니다!`);
+        goHome();
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-user-plus me-1"></i> 내 닉네임 참여 명단에 추가하기`;
+        alert("등록 실패: " + err.message);
+      }
+    }
+
+    async function openModule(pageName) {
+      if (typeof window.__currentModuleCleanup === "function") {
+        try { window.__currentModuleCleanup(); } catch (e) {}
+        window.__currentModuleCleanup = null;
+      }
+
+      const adminRequiredModules = ["PageRegister", "PageWish", "PageSettle", "PageFinance", "PageSettings"];
+      
+      if (adminRequiredModules.includes(pageName)) {
+        if (!isAdminLoggedIn()) {
+          alert("⚠️ 이 메뉴는 관리자 로그인 후 이용할 수 있습니다.\n우측 상단의 [관리자 로그인]을 먼저 진행해주세요.");
+          handleAdminAuthToggle();
+          return;
+        }
+
+        const isSuper = (sessionStorage.getItem("admin_role") === "super");
+        if (!isSuper) {
+          const permMap = {
+            "PageRegister": { key: "perm_boss_register", label: "보스참여등록" },
+            "PageWish": { key: "perm_wish_distribute", label: "분배희망신청" },
+            "PageSettle": { key: "perm_settle_fund_dist", label: "정산내역 자금분배" },
+            "PageFinance": { key: "perm_finance_input", label: "길드비용현황 입력" }
+          };
+
+          if (permMap[pageName]) {
+            try {
+              const pRow = await apiRequest(`guild_settings?key=eq.${permMap[pageName].key}`);
+              if (pRow && pRow.length > 0 && pRow[0].value === 'false') {
+                alert(`⚠️ 일반 관리자에게는 [${permMap[pageName].label}] 권한이 비활성화되어 있습니다.\n슈퍼관리자에게 문의하세요.`);
+                return;
+              }
+            } catch (e) {}
+          }
         }
       }
+
+      document.getElementById("mainDashboard").style.display = "none";
+      document.getElementById("selfCheckinContainer").style.display = "none";
+      const container = document.getElementById("moduleContainer");
+      container.style.display = "block";
+      document.getElementById("btnBackHome").style.display = "inline-block";
+
+      container.innerHTML = `
+        <div class="text-center py-5">
+          <div class="spinner-border text-info" role="status"></div>
+          <div class="small text-secondary mt-2">모듈을 불러오는 중입니다...</div>
+        </div>
+      `;
+
+      try {
+        const res = await fetch(`pages/${pageName}.html?v=${Date.now()}`);
+        if (!res.ok) throw new Error("페이지 파일을 찾을 수 없습니다.");
+        const html = await res.text();
+        container.innerHTML = html;
+
+        const scripts = container.querySelectorAll("script");
+        scripts.forEach(oldScript => {
+          const newScript = document.createElement("script");
+          Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+          newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+          oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
     }
 
-    function showSuccessConfirmCard(memberName, isAlready) {
-      if (selfTimerInterval) clearInterval(selfTimerInterval);
-
-      document.getElementById("selfCheckinInputCard").style.display = "none";
-      const successCard = document.getElementById("selfCheckinSuccessCard");
-      const titleElem = document.getElementById("selfSuccessTitle");
-      const subElem = document.getElementById("selfSuccessSubText");
-
-      const dateTimeStr = (targetSelfRaidData.raid_time || "").replace("T", " ").slice(0, 16);
-      const bossStr = targetSelfRaidData.boss_name || "보스";
-
-      if (isAlready) {
-        titleElem.innerText = `이미 등록되어 있습니다.`;
-        subElem.innerHTML = `<strong>${dateTimeStr} [${bossStr}]</strong>에<br><strong>[${memberName}]</strong> 님은 이미 포함되어 있습니다.<br><br>확인 버튼을 누르면 창이 닫힙니다.`;
-      } else {
-        titleElem.innerText = `추가 등록 완료`;
-        subElem.innerHTML = `<strong>${dateTimeStr} [${bossStr}]</strong>에<br><strong>[${memberName}]</strong> 님이 추가 등록 완료되었습니다.<br><br>확인 버튼을 누르면 창이 닫힙니다.`;
+    function goHome() {
+      if (typeof window.__currentModuleCleanup === "function") {
+        try { window.__currentModuleCleanup(); } catch (e) {}
+        window.__currentModuleCleanup = null;
       }
 
-      successCard.style.display = "block";
-    }
-
-    function terminateSelfCheckinWindow() {
-      if (selfTimerInterval) clearInterval(selfTimerInterval);
-      document.getElementById("selfCheckinModal").style.display = "none";
-      history.replaceState(null, "", window.location.pathname);
-
-      window.location.href = "kakaotalk://inappbrowser/close";
-      window.open('', '_self', '');
-      window.close();
-
-      setTimeout(() => {
-        document.body.innerHTML = `
-          <div style="min-height: 100vh; background: #060a14; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;">
-            <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 16px;">
-              ✅
-            </div>
-            <h5 style="font-weight: 800; margin-bottom: 8px;">토벌 참여 등록 완료</h5>
-            <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 20px;">
-              성공적으로 명단에 등록되었습니다.<br>이 탭을 닫고 카카오톡으로 돌아가셔도 좋습니다.
-            </p>
-            <button onclick="window.close()" style="background: #1e293b; border: 1px solid #334155; color: #cbd5e1; font-size: 0.82rem; font-weight: 700; padding: 8px 20px; border-radius: 10px; cursor: pointer;">
-              창 닫기
-            </button>
-          </div>
-        `;
-      }, 300);
-    }
-
-    window.addEventListener("popstate", (event) => {
-      if (event.state && event.state.page) {
-        openModule(event.state.page, false);
-      } else {
-        goHome(false);
+      if (window.location.hash.startsWith("#SelfCheckin")) {
+        history.replaceState(null, null, window.location.pathname + window.location.search);
       }
+      document.getElementById("moduleContainer").style.display = "none";
+      document.getElementById("moduleContainer").innerHTML = "";
+      document.getElementById("selfCheckinContainer").style.display = "none";
+      document.getElementById("mainDashboard").style.display = "block";
+      document.getElementById("btnBackHome").style.display = "none";
+      checkNewNoticesBadge();
+      refreshAuctionFloatingButton();
+    }
+
+    window.addEventListener("hashchange", () => {
+      checkHashSelfCheckinMode();
     });
 
-    window.addEventListener("DOMContentLoaded", () => {
-      initSystemSettings();
+    (async function bootstrapApp() {
       updateAdminAuthUI();
+      if (authTimerInterval) clearInterval(authTimerInterval);
+      authTimerInterval = setInterval(updateAdminAuthUI, 30000);
 
-      setInterval(checkAdminSessionExpiry, 10000);
-
-      if (window.location.hash.includes("SelfCheckin")) {
-        checkSelfCheckinUrlHash();
-      } else {
-        const hash = window.location.hash.replace("#", "");
-        if (hash) openModule(hash, false);
+      await initSystemSettings();
+      const isSelfCheckin = await checkHashSelfCheckinMode();
+      if (!isSelfCheckin) {
+        await trackAndFetchDailyVisitors();
+        await checkNewNoticesBadge();
       }
-    });
+    })();
   </script>
 </body>
 </html>
