@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 익명 경매장 모듈 (2열 그리드 + 실시간 스마트 갱신)
+     [ECLIPSE 길드관리] 길드 익명 경매장 모듈 (정산 미리보기 및 연합 창고 연동)
      경로: pages/PageAuction.html
      연동 테이블: guild_auctions, guild_auction_bids
      ========================================== -->
@@ -85,6 +85,24 @@
   .btn-preset-mini:hover {
     background: rgba(56, 189, 248, 0.22);
     color: #ffffff;
+  }
+
+  .auc-tax-toggle-btn {
+    background: #111a2e;
+    border: 1px solid #233554;
+    color: #94a3b8;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 7px 8px;
+    border-radius: 8px;
+    transition: all 0.15s;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .auc-tax-toggle-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    color: #38bdf8;
   }
 
   .auc-filter-tabs {
@@ -427,6 +445,11 @@
       </div>
     </div>
 
+    <div class="mb-2" id="aucCreateGuildWrap" style="display: none;">
+      <label class="small text-info fw-bold mb-1" style="font-size: 0.72rem;"><i class="fa-solid fa-warehouse me-1"></i>보관 창고 (귀속 길드 금고)</label>
+      <select id="aucNewGuildId" class="form-select input-custom-auc"></select>
+    </div>
+
     <div class="mb-2">
       <label class="small text-secondary mb-1" style="font-size: 0.72rem;">경매 진행 방식</label>
       <select id="aucNewMode" class="form-select input-custom-auc">
@@ -489,7 +512,7 @@
   </div>
 </div>
 
-<!-- 🎯 경매 아이템 상세 & 입찰 팝업 모달 (입력칸 보호형 실시간 부분 갱신) -->
+<!-- 경매 아이템 상세 & 입찰 팝업 모달 -->
 <div id="modalAuctionDetail" class="auc-modal-backdrop" style="display: none;" onclick="if(event.target===this) window.closeAuctionDetailModal()">
   <div class="auc-modal-box">
     <div class="d-flex justify-content-between align-items-start gap-2 mb-2 pb-2 border-bottom border-secondary border-opacity-25">
@@ -503,7 +526,7 @@
       </div>
     </div>
 
-    <!-- 현재가 배너 (실시간 갱신) -->
+    <!-- 현재가 배너 -->
     <div class="auc-price-banner">
       <div>
         <div class="text-secondary" style="font-size: 0.7rem;" id="detailAucPriceLabel">현재 최고 입찰가</div>
@@ -548,7 +571,7 @@
   </div>
 </div>
 
-<!-- [관리자 전용] 경매 낙찰 결과 N/1 정산 & 금고 반영 모달 -->
+<!-- [관리자 전용] 경매 낙찰 결과 N/1 정산 & 금고 반영 모달 (세율 5% + 길드적립 + 실시간 미리보기) -->
 <div id="modalAuctionSettle" class="auc-modal-backdrop" style="display: none; z-index: 1000005;">
   <div class="auc-modal-box" style="border-color: #38bdf8;">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
@@ -557,25 +580,59 @@
     </div>
 
     <input type="hidden" id="settleAucId">
-    <div class="p-2 rounded mb-3" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.78rem; line-height: 1.5;" id="settleAucSummaryText"></div>
+    <div class="p-2 rounded mb-3" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.78rem; line-height: 1.55;" id="settleAucSummaryText"></div>
 
-    <div class="row g-2 mb-3">
-      <div class="col-6">
-        <label class="small text-secondary mb-1" style="font-size: 0.72rem;">게임 경매 수수료(5%)</label>
-        <select id="settleAucTaxMode" class="form-select input-custom-auc">
-          <option value="true" selected>5% 세율 차감 (기본)</option>
-          <option value="false">세율 미적용 (0%)</option>
-        </select>
+    <!-- 연합관리 ON 시 입금 대상 길드 창고 선택 -->
+    <div class="mb-2" id="settleAucGuildSelectWrap" style="display: none;">
+      <label class="small text-info fw-bold mb-1" style="font-size: 0.72rem;"><i class="fa-solid fa-landmark me-1"></i>정산 반영 길드 금고</label>
+      <select id="settleAucGuildId" class="form-select input-custom-auc"></select>
+    </div>
+
+    <!-- 게임 경매 수수료 (5%) 토글 -->
+    <div class="mb-2 p-2 rounded" style="background: #080d1a; border: 1px solid #1e2c47;">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <label class="small text-secondary mb-0" style="font-size: 0.72rem;">⚖️ 게임 경매 수수료 (5%)</label>
+        <span class="text-info small" style="font-size: 0.7rem;" id="settleAucTaxBadge">세율 5% 차감 적용</span>
       </div>
-      <div class="col-6">
-        <label class="small text-secondary mb-1" style="font-size: 0.72rem;">길드 금고 적립 비율</label>
-        <select id="settleAucGuildFee" class="form-select input-custom-auc">
-          <option value="0" selected>0% (전액 N/1 분배)</option>
-          <option value="5">5% 금고 적립</option>
-          <option value="10">10% 금고 적립</option>
-          <option value="15">15% 금고 적립</option>
-          <option value="20">20% 금고 적립</option>
-        </select>
+      <div class="d-flex gap-2">
+        <button type="button" class="auc-tax-toggle-btn active flex-fill" id="btnSettleAucTaxOn" onclick="window.setAuctionSettleTaxMode(true)">
+          <i class="fa-solid fa-percent me-1"></i>세율 5% 차감 (기본)
+        </button>
+        <button type="button" class="auc-tax-toggle-btn flex-fill" id="btnSettleAucTaxOff" onclick="window.setAuctionSettleTaxMode(false)">
+          <i class="fa-solid fa-ban me-1"></i>세율 미적용 (0%)
+        </button>
+      </div>
+    </div>
+
+    <!-- 길드비용 적립 비율 -->
+    <div class="mb-3">
+      <label class="small text-secondary mb-1" style="font-size: 0.72rem;">🏛️ 길드비용 적립 비율</label>
+      <select id="settleAucGuildFee" class="form-select input-custom-auc" onchange="window.updateAuctionSettlePreview()">
+        <option value="0" selected>0% (전액 N/1 분배)</option>
+        <option value="5">5% 적립</option>
+        <option value="10">10% 적립</option>
+        <option value="15">15% 적립</option>
+        <option value="20">20% 적립</option>
+      </select>
+    </div>
+
+    <!-- 실시간 계산 미리보기 박스 -->
+    <div class="p-3 rounded mb-3" style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);">
+      <div class="small text-secondary d-flex justify-content-between">
+        <span>게임 경매 수수료 (5%):</span>
+        <strong id="settlePreviewTaxText" class="text-danger">-0 다이아</strong>
+      </div>
+      <div class="small text-secondary d-flex justify-content-between mt-1">
+        <span>길드 금고 실입금액 (세후):</span>
+        <strong id="settlePreviewNetText" class="text-white">0 다이아</strong>
+      </div>
+      <div class="small text-secondary d-flex justify-content-between mt-1">
+        <span>길드 금고 순적립액:</span>
+        <strong id="settlePreviewFeeText" class="text-warning">0 다이아 (0%)</strong>
+      </div>
+      <div class="small text-secondary d-flex justify-content-between mt-2 pt-2 border-top border-secondary border-opacity-25 align-items-center">
+        <span class="text-white fw-bold">참여자 1인당 최종 배당금:</span>
+        <strong id="settlePreviewShareText" class="text-info fs-6 fw-bold">0 다이아</strong>
       </div>
     </div>
 
@@ -602,6 +659,18 @@
   window.aucToastTimer = null;
   window.aucDefaultMinInc = 10;
   window.aucGuildName = "불편한사람들";
+  window.aucUseAllianceMode = false;
+  window.aucAllianceGuilds = [{ id: "G1", name: "불편한사람들" }];
+  window.isAucSettleTaxApplied = true;
+
+  function escapeAucHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
   window.onAucVisibilityChange = function() {
     if (!document.hidden && document.getElementById("auctionListContainer")) {
@@ -651,18 +720,63 @@
     return true;
   };
 
+  window.detectGuildIdFromItemText = function(itemText) {
+    const m = String(itemText || "").match(/^\[([^\]]+)\]/);
+    if (m && m[1]) {
+      const tagName = m[1].trim();
+      const found = window.aucAllianceGuilds.find(g => g.name === tagName);
+      if (found) return found.id;
+    }
+    return "G1";
+  };
+
+  window.getAucGuildNameById = function(gid) {
+    const found = window.aucAllianceGuilds.find(g => g.id === gid);
+    return found ? found.name : (window.aucAllianceGuilds[0]?.name || window.aucGuildName);
+  };
+
   window.loadAuctionMetaSettings = async function() {
     try {
-      const rows = await apiRequest("guild_settings?key=in.(guild_name,auction_min_increment)");
-      (rows || []).forEach(r => {
-        if (r.key === "guild_name" && r.value) window.aucGuildName = r.value;
-        if (r.key === "auction_min_increment" && r.value) {
-          const parsed = parseInt(r.value, 10);
-          window.aucDefaultMinInc = (!isNaN(parsed) && parsed >= 10) ? parsed : 10;
-          const incInput = document.getElementById("aucNewMinInc");
-          if (incInput) incInput.value = window.aucDefaultMinInc;
+      const rows = await apiRequest("guild_settings?key=in.(guild_name,auction_min_increment,use_alliance_mode,alliance_guild_count,alliance_guilds)");
+      const map = {};
+      (rows || []).forEach(r => { map[r.key] = r.value; });
+
+      if (map["guild_name"]) window.aucGuildName = map["guild_name"];
+      if (map["auction_min_increment"]) {
+        const parsed = parseInt(map["auction_min_increment"], 10);
+        window.aucDefaultMinInc = (!isNaN(parsed) && parsed >= 10) ? parsed : 10;
+        const incInput = document.getElementById("aucNewMinInc");
+        if (incInput) incInput.value = window.aucDefaultMinInc;
+      }
+
+      window.aucUseAllianceMode = (map["use_alliance_mode"] === "true");
+      const count = Math.min(10, Math.max(2, parseInt(map["alliance_guild_count"], 10) || 2));
+      let parsedGuilds = [];
+      try {
+        parsedGuilds = JSON.parse(map["alliance_guilds"] || "[]");
+      } catch (e) {}
+
+      if (window.aucUseAllianceMode && Array.isArray(parsedGuilds) && parsedGuilds.length > 0) {
+        window.aucAllianceGuilds = parsedGuilds.slice(0, count).map((g, i) => ({
+          id: g.id || `G${i + 1}`,
+          name: g.name || (i === 0 ? window.aucGuildName : `${i + 1}길드`)
+        }));
+      } else {
+        window.aucAllianceGuilds = [{ id: "G1", name: window.aucGuildName }];
+      }
+
+      const createWrap = document.getElementById("aucCreateGuildWrap");
+      const createSel = document.getElementById("aucNewGuildId");
+      if (createWrap && createSel) {
+        if (window.aucUseAllianceMode) {
+          createWrap.style.display = "block";
+          createSel.innerHTML = window.aucAllianceGuilds.map((g, i) =>
+            `<option value="${escapeAucHtml(g.id)}">${i + 1}길드: ${escapeAucHtml(g.name)}</option>`
+          ).join("");
+        } else {
+          createWrap.style.display = "none";
         }
-      });
+      }
     } catch (e) {}
   };
 
@@ -674,7 +788,7 @@
       const [settledRows, raidsRows, openAucRows] = await Promise.all([
         apiRequest("item_distributions?select=item_key").catch(() => []),
         apiRequest("boss_participations?select=*&order=id.desc&limit=80").catch(() => []),
-        apiRequest("guild_auctions?select=source_item_key&status=in.(open,closed,pending_approval,approved)").catch(() => [])
+        apiRequest("guild_auctions?select=source_item_key&status=in.(open,closed,pending_approval,approved,settled)").catch(() => [])
       ]);
 
       const settledSet = new Set((settledRows || []).map(s => s.item_key));
@@ -694,6 +808,7 @@
               raidId: r.id,
               bossName: r.boss_name || "보스",
               itemName,
+              guildId: window.detectGuildIdFromItemText(itemName),
               members: mems
             });
           }
@@ -701,7 +816,7 @@
       });
 
       sel.innerHTML = '<option value="">직접 입력 (또는 미정산 보스 드랍템 선택)...</option>' +
-        window.aucUnsettledDrops.map((d, i) => `<option value="${i}">[${d.bossName}] ${d.itemName} (참여 ${d.members.length}명)</option>`).join('');
+        window.aucUnsettledDrops.map((d, i) => `<option value="${i}">[${escapeAucHtml(d.bossName)}] ${escapeAucHtml(d.itemName)} (참여 ${d.members.length}명)</option>`).join('');
     } catch (e) {}
   };
 
@@ -714,6 +829,10 @@
 
     document.getElementById("aucNewItemName").value = item.itemName;
     document.getElementById("aucNewBossName").value = item.bossName;
+    const guildSel = document.getElementById("aucNewGuildId");
+    if (guildSel && item.guildId) {
+      guildSel.value = item.guildId;
+    }
   };
 
   window.setAuctionEndPreset = function(minutes) {
@@ -768,6 +887,9 @@
 
     const dropIdx = document.getElementById("aucUnsettledDropSelect").value;
     const linkedDrop = (dropIdx !== "") ? window.aucUnsettledDrops[parseInt(dropIdx, 10)] : null;
+    const guildId = window.aucUseAllianceMode
+      ? (document.getElementById("aucNewGuildId")?.value || linkedDrop?.guildId || "G1")
+      : "G1";
 
     const btn = document.getElementById("btnSubmitCreateAuction");
     btn.disabled = true;
@@ -786,7 +908,8 @@
         current_price: startPrice,
         bid_count: 0,
         status: "open",
-        end_time: endDate.toISOString()
+        end_time: endDate.toISOString(),
+        guild_id: guildId
       }]);
 
       document.getElementById("aucNewItemName").value = "";
@@ -831,18 +954,25 @@
     if (createBtn) createBtn.style.display = canManage ? "inline-block" : "none";
 
     try {
-      const data = await apiRequest("rpc/get_guild_auctions_safe", "POST", {
-        p_is_admin: canManage
-      });
-      const list = Array.isArray(data) ? data : [];
+      const [data, guildMetaRows] = await Promise.all([
+        apiRequest("rpc/get_guild_auctions_safe", "POST", { p_is_admin: canManage }),
+        apiRequest("guild_auctions?select=id,guild_id").catch(() => [])
+      ]);
+
+      const guildIdMap = {};
+      (guildMetaRows || []).forEach(r => { guildIdMap[r.id] = r.guild_id || "G1"; });
+
+      const list = (Array.isArray(data) ? data : []).map(item => ({
+        ...item,
+        guild_id: item.guild_id || guildIdMap[item.id] || window.detectGuildIdFromItemText(item.item_name)
+      }));
+
       const newSig = window.computeAuctionsSignature(list, canManage);
 
-      // 변경된 입찰이나 상태가 없으면 DOM을 건드리지 않아 버벅거림/깜빡임 제로
       if (isSilentAuto && newSig === window.aucLastDataSignature) {
         return;
       }
 
-      // 열려 있는 팝업의 입찰가 상승 알림
       if (isSilentAuto && window.aucActiveModalId) {
         const prevModalItem = window.aucListCache.find(x => x.id === window.aucActiveModalId);
         const nextModalItem = list.find(x => x.id === window.aucActiveModalId);
@@ -902,7 +1032,7 @@
         : `<span class="auc-badge-mode-open">📢 공개</span>`;
 
       const bossBadge = a.boss_name
-        ? `<span class="badge bg-dark text-info border border-info border-opacity-25 text-truncate" style="font-size:0.62rem; max-width:74px;">${a.boss_name}</span>`
+        ? `<span class="badge bg-dark text-info border border-info border-opacity-25 text-truncate" style="font-size:0.62rem; max-width:74px;">${escapeAucHtml(a.boss_name)}</span>`
         : "";
 
       let priceLabel = a.bid_count === 0 ? "시작가 (대기)" : (isApproved ? "최종 낙찰가" : "현재 최고가");
@@ -928,10 +1058,10 @@
           actionBarText = "⏳ 낙찰 승인 대기";
         } else if (isApproved) {
           pillClass = "ended";
-          pillText = "✅ 확정";
+          pillText = a.status === "settled" ? "✅ 정산완료" : "✅ 확정";
           cardClass = "is-closed";
           actionBarClass = "approved";
-          actionBarText = `🏆 ${a.winner_name || '낙찰 확정'}`;
+          actionBarText = `🏆 ${escapeAucHtml(a.winner_name || '낙찰 확정')}`;
         } else {
           pillClass = "nobid";
           pillText = "유찰";
@@ -942,18 +1072,18 @@
       }
 
       return `
-        <div class="auc-grid-card ${cardClass}" onclick="window.openAuctionDetailModal(${a.id})">
+        <div class="auc-grid-card ${cardClass}" onclick="window.openAuctionDetailModal(${Number(a.id)})">
           <div>
             <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
               <div class="d-flex align-items-center gap-1" style="min-width:0; overflow:hidden;">
                 ${modeBadge}
                 ${bossBadge}
               </div>
-              <span class="auc-timer-pill ${pillClass}" id="aucTimer_${a.id}" data-end="${a.end_time}" data-closed="${isOpen ? '0' : '1'}">
+              <span class="auc-timer-pill ${pillClass}" id="aucTimer_${Number(a.id)}" data-end="${escapeAucHtml(a.end_time)}" data-closed="${isOpen ? '0' : '1'}">
                 ${pillText}
               </span>
             </div>
-            <div class="auc-grid-title" title="${a.item_name}">${a.item_name}</div>
+            <div class="auc-grid-title" title="${escapeAucHtml(a.item_name)}">${escapeAucHtml(a.item_name)}</div>
           </div>
 
           <div>
@@ -1005,10 +1135,13 @@
       ? `<span class="auc-badge-mode-blind">🙈 비공개 블라인드</span>`
       : `<span class="auc-badge-mode-open">📢 공개 호가</span>`;
     const bossBadge = a.boss_name
-      ? `<span class="badge bg-dark text-info border border-info border-opacity-25" style="font-size:0.66rem;">${a.boss_name}</span>`
+      ? `<span class="badge bg-dark text-info border border-info border-opacity-25" style="font-size:0.66rem;">${escapeAucHtml(a.boss_name)}</span>`
+      : "";
+    const guildBadge = window.aucUseAllianceMode
+      ? `<span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-30" style="font-size:0.66rem;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
       : "";
 
-    document.getElementById("detailAucBadges").innerHTML = `${modeBadge} ${bossBadge}`;
+    document.getElementById("detailAucBadges").innerHTML = `${modeBadge} ${bossBadge} ${guildBadge}`;
     document.getElementById("detailAucTitle").innerText = a.item_name;
 
     const timerPill = document.getElementById("detailAucTimerPill");
@@ -1021,7 +1154,7 @@
         timerPill.innerText = "⏳ 낙찰 승인 대기";
       } else if (isApproved) {
         timerPill.classList.add("ended");
-        timerPill.innerText = "✅ 낙찰 확정";
+        timerPill.innerText = a.status === "settled" ? "✅ 정산 완료" : "✅ 낙찰 확정";
       } else {
         timerPill.classList.add("nobid");
         timerPill.innerText = "유찰 마감";
@@ -1083,10 +1216,10 @@
         statusSection.innerHTML = `
           <div class="p-2 rounded mt-2 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45); font-size: 0.78rem;">
             <span class="text-warning fw-bold">
-              ⏳ 입찰 마감 — ${isAdmin ? `최고 입찰자: <span class="text-info">${a.winner_name}</span> (${Number(a.current_price).toLocaleString()} D)` : '관리자 낙찰 승인 대기중'}
+              ⏳ 입찰 마감 — ${isAdmin ? `최고 입찰자: <span class="text-info">${escapeAucHtml(a.winner_name)}</span> (${Number(a.current_price).toLocaleString()} D)` : '관리자 낙찰 승인 대기중'}
             </span>
             ${isAdmin ? `
-              <button type="button" class="btn btn-success btn-sm py-1 px-2 fw-bold" style="font-size: 0.74rem; white-space: nowrap;" onclick="window.approveAuctionWinner(${a.id})">
+              <button type="button" class="btn btn-success btn-sm py-1 px-2 fw-bold" style="font-size: 0.74rem; white-space: nowrap;" onclick="window.approveAuctionWinner(${Number(a.id)})">
                 ✅ 낙찰 승인
               </button>
             ` : ''}
@@ -1096,7 +1229,7 @@
         statusSection.innerHTML = `
           <div class="p-2 rounded mt-2 d-flex justify-content-between align-items-center flex-wrap gap-1" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); font-size: 0.78rem;">
             <span class="text-success fw-bold">
-              🏆 최종 낙찰 확정: ${a.winner_name || '익명 낙찰자'} (${Number(a.current_price).toLocaleString()} D)
+              🏆 최종 낙찰 확정: ${escapeAucHtml(a.winner_name || '익명 낙찰자')} (${Number(a.current_price).toLocaleString()} D)
             </span>
             ${a.status === 'settled' ? '<span class="badge bg-info text-dark">정산/금고 반영완료</span>' : ''}
           </div>
@@ -1117,7 +1250,7 @@
         ${bids.map((b, i) => `
           <div class="auc-bid-row">
             <span class="${i === 0 ? 'text-warning fw-bold' : 'text-secondary'}">
-              ${i === 0 ? '👑 ' : ''}${b.bidder_name}
+              ${i === 0 ? '👑 ' : ''}${escapeAucHtml(b.bidder_name)}
             </span>
             <span class="${i === 0 ? 'text-warning fw-bold' : 'text-light'}">
               ${Number(b.bid_amount).toLocaleString()} D
@@ -1131,11 +1264,11 @@
 
     document.getElementById("detailAucAdminToolsSection").innerHTML = isAdmin ? `
       <div class="mt-2 pt-2 border-top border-secondary border-opacity-25 d-flex justify-content-end gap-1 flex-wrap">
-        ${isOpen ? `<button type="button" class="btn btn-outline-warning btn-xs py-1 px-2" style="font-size:0.7rem;" onclick="window.closeAuctionEarly(${a.id})">입찰 즉시 마감</button>` : ''}
+        ${isOpen ? `<button type="button" class="btn btn-outline-warning btn-xs py-1 px-2" style="font-size:0.7rem;" onclick="window.closeAuctionEarly(${Number(a.id)})">입찰 즉시 마감</button>` : ''}
         ${(a.status === 'approved' && a.bid_count > 0 && Array.isArray(a.participants) && a.participants.length > 0)
-          ? `<button type="button" class="btn btn-outline-info btn-xs py-1 px-2 fw-bold" style="font-size:0.7rem;" onclick="window.openAuctionSettleModal(${a.id})">🎁 N/1 정산 & 금고 반영</button>`
+          ? `<button type="button" class="btn btn-outline-info btn-xs py-1 px-2 fw-bold" style="font-size:0.7rem;" onclick="window.openAuctionSettleModal(${Number(a.id)})">🎁 N/1 정산 & 금고 반영</button>`
           : ''}
-        <button type="button" class="btn btn-outline-danger btn-xs py-1 px-2" style="font-size:0.7rem;" onclick="window.deleteAuctionItem(${a.id})">삭제</button>
+        <button type="button" class="btn btn-outline-danger btn-xs py-1 px-2" style="font-size:0.7rem;" onclick="window.deleteAuctionItem(${Number(a.id)})">삭제</button>
       </div>
     ` : "";
 
@@ -1304,18 +1437,84 @@
     }
   };
 
+  /* ==========================================
+     경매 낙찰 정산 모달 (세율 5% + 길드적립 + 실시간 미리보기 + 창고 금고 연동)
+     ========================================== */
+  window.setAuctionSettleTaxMode = function(isApplied) {
+    window.isAucSettleTaxApplied = isApplied;
+    const btnOn = document.getElementById("btnSettleAucTaxOn");
+    const btnOff = document.getElementById("btnSettleAucTaxOff");
+    const badge = document.getElementById("settleAucTaxBadge");
+
+    if (btnOn && btnOff && badge) {
+      if (isApplied) {
+        btnOn.classList.add("active");
+        btnOff.classList.remove("active");
+        badge.innerText = "세율 5% 차감 적용";
+        badge.className = "text-info small";
+      } else {
+        btnOn.classList.remove("active");
+        btnOff.classList.add("active");
+        badge.innerText = "세율 미적용 (0%)";
+        badge.className = "text-secondary small";
+      }
+    }
+    window.updateAuctionSettlePreview();
+  };
+
+  window.updateAuctionSettlePreview = function() {
+    const aucId = parseInt(document.getElementById("settleAucId")?.value || "0", 10);
+    const auc = window.aucListCache.find(a => a.id === aucId);
+    if (!auc) return;
+
+    const price = Number(auc.current_price) || 0;
+    const mems = Array.isArray(auc.participants) ? auc.participants : [];
+    const feeRate = parseInt(document.getElementById("settleAucGuildFee")?.value || "0", 10) || 0;
+
+    const gameTax = window.isAucSettleTaxApplied ? Math.floor(price * 0.05) : 0;
+    const netAuctionPrice = price - gameTax;
+    const guildFee = Math.floor(netAuctionPrice * (feeRate / 100));
+    const pool = netAuctionPrice - guildFee;
+    const perShare = mems.length > 0 ? Math.floor(pool / mems.length) : 0;
+
+    document.getElementById("settlePreviewTaxText").innerText = window.isAucSettleTaxApplied
+      ? `-${gameTax.toLocaleString()} 다이아 (5%)`
+      : `0 다이아 (미적용)`;
+    document.getElementById("settlePreviewNetText").innerText = `${netAuctionPrice.toLocaleString()} 다이아`;
+    document.getElementById("settlePreviewFeeText").innerText = `${guildFee.toLocaleString()} 다이아 (${feeRate}%)`;
+    document.getElementById("settlePreviewShareText").innerText = `${perShare.toLocaleString()} 다이아 (총 ${mems.length}명)`;
+  };
+
   window.openAuctionSettleModal = function(aucId) {
     const auc = window.aucListCache.find(a => a.id === aucId);
     if (!auc) return;
 
     document.getElementById("settleAucId").value = auc.id;
     const mems = Array.isArray(auc.participants) ? auc.participants : [];
+    const targetGuildId = auc.guild_id || window.detectGuildIdFromItemText(auc.item_name) || "G1";
+
+    const guildWrap = document.getElementById("settleAucGuildSelectWrap");
+    const guildSel = document.getElementById("settleAucGuildId");
+    if (guildWrap && guildSel) {
+      if (window.aucUseAllianceMode) {
+        guildWrap.style.display = "block";
+        guildSel.innerHTML = window.aucAllianceGuilds.map((g, i) =>
+          `<option value="${escapeAucHtml(g.id)}" ${g.id === targetGuildId ? 'selected' : ''}>${i + 1}길드: ${escapeAucHtml(g.name)} 금고</option>`
+        ).join("");
+      } else {
+        guildWrap.style.display = "none";
+      }
+    }
+
     document.getElementById("settleAucSummaryText").innerHTML = `
-      <div>• <strong>아이템:</strong> [${auc.boss_name || '보스'}] ${auc.item_name}</div>
-      <div>• <strong>최종 낙찰자:</strong> <span class="text-info fw-bold">${auc.winner_name}</span></div>
+      <div>• <strong>아이템:</strong> [${escapeAucHtml(auc.boss_name || '보스')}] ${escapeAucHtml(auc.item_name)}</div>
+      <div>• <strong>최종 낙찰자:</strong> <span class="text-info fw-bold">${escapeAucHtml(auc.winner_name)}</span></div>
       <div>• <strong>낙찰 금액:</strong> <span class="text-warning fw-bold">${Number(auc.current_price).toLocaleString()} 다이아</span></div>
       <div>• <strong>N/1 분배 대상:</strong> 참여자 ${mems.length}명</div>
     `;
+
+    document.getElementById("settleAucGuildFee").value = "0";
+    window.setAuctionSettleTaxMode(true);
     document.getElementById("modalAuctionSettle").style.display = "flex";
   };
 
@@ -1328,7 +1527,6 @@
     const auc = window.aucListCache.find(a => a.id === aucId);
     if (!auc) return;
 
-    const taxApplied = document.getElementById("settleAucTaxMode").value === "true";
     const feeRate = parseInt(document.getElementById("settleAucGuildFee").value, 10) || 0;
     const price = Number(auc.current_price) || 0;
     const mems = Array.isArray(auc.participants) ? auc.participants : [];
@@ -1337,7 +1535,11 @@
       return window.showAucToast("분배 대상 참여자 명단이 없습니다.", "⚠️");
     }
 
-    const gameTax = taxApplied ? Math.floor(price * 0.05) : 0;
+    const targetGuildId = window.aucUseAllianceMode
+      ? (document.getElementById("settleAucGuildId")?.value || auc.guild_id || "G1")
+      : "G1";
+
+    const gameTax = window.isAucSettleTaxApplied ? Math.floor(price * 0.05) : 0;
     const netAuctionPrice = price - gameTax;
     const guildFee = Math.floor(netAuctionPrice * (feeRate / 100));
     const pool = netAuctionPrice - guildFee;
@@ -1359,14 +1561,18 @@
         p_net_auction_price: netAuctionPrice,
         p_distribution_pool: pool,
         p_member_count: mems.length,
-        p_created_at: new Date().toISOString()
+        p_created_at: new Date().toISOString(),
+        p_guild_id: targetGuildId
       });
 
       if (!res || !res.success) {
         throw new Error(res?.error || "정산 반영 중 오류 발생");
       }
 
-      await apiRequest(`guild_auctions?id=eq.${auc.id}`, "PATCH", { status: "settled" });
+      await apiRequest(`guild_auctions?id=eq.${auc.id}`, "PATCH", {
+        status: "settled",
+        guild_id: targetGuildId
+      });
 
       window.closeAuctionSettleModal();
       window.showAucToast(`🎉 낙찰 정산 완료! (1인당 ${perShare.toLocaleString()} D)`, "🎉");
@@ -1402,7 +1608,6 @@
     if (window.aucCountdownTimer) clearInterval(window.aucCountdownTimer);
     window.aucCountdownTimer = setInterval(window.updateAuctionCountdowns, 1000);
 
-    // 4초 간격 스마트 자동 갱신 (화면 비활성화/백그라운드 시 자동 일시정지)
     if (window.aucAutoSyncTimer) clearInterval(window.aucAutoSyncTimer);
     window.aucAutoSyncTimer = setInterval(() => {
       if (document.hidden) return;
