@@ -389,10 +389,10 @@
   <!-- [탭 2] 보안 탭 -->
   <div id="tabSettingsAuth" style="display: none;">
     <div class="settings-section-box">
-      <div class="fw-bold text-info small mb-2"><i class="fa-solid fa-flag me-1"></i> 길드 기본 정보</div>
+      <div class="fw-bold text-info small mb-2" id="guildBasicInfoHeader"><i class="fa-solid fa-flag me-1"></i> 길드 기본 정보</div>
       <div class="mb-1">
-        <label class="small text-secondary mb-1">메인 길드명 (1길드)</label>
-        <input type="text" id="cfgGuildName" class="form-control input-custom-set" placeholder="예: 불편한사람들, 이클립스" oninput="syncMainGuildNameToG1(this.value)">
+        <label class="small text-secondary mb-1" id="cfgGuildNameLabel">길드명</label>
+        <input type="text" id="cfgGuildName" class="form-control input-custom-set" placeholder="예: 불편한사람들, 이클립스">
       </div>
       <div class="text-secondary mt-1" style="font-size: 0.68rem;">* 저장 즉시 상단 헤더 타이틀 및 브라우저 탭 이름에 반영됩니다.</div>
     </div>
@@ -531,7 +531,7 @@
           <div class="text-white fw-bold small" style="font-size: 0.8rem;">
             <i class="fa-solid fa-lock text-danger me-1"></i>설정창 보안 탭 접근 권한
           </div>
-          <div class="text-secondary" style="font-size: 0.68rem;">길드명, 연합설정, 추가링크 토글, 비밀번호, API 키 관리 탭 진입 허용</div>
+          <div class="text-secondary" style="font-size: 0.68rem;">연합명/길드명, 연합설정, 추가링크 토글, 비밀번호, API 키 관리 탭 진입 허용</div>
         </div>
         <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
           <input class="form-check-input ms-0" type="checkbox" id="permSettingsSecurity" role="switch">
@@ -886,25 +886,27 @@
   function toggleAllianceConfigArea() {
     const isChecked = document.getElementById('cfgUseAllianceMode')?.checked;
     const box = document.getElementById('allianceConfigDetailsBox');
+    const headerEl = document.getElementById('guildBasicInfoHeader');
+    const labelEl = document.getElementById('cfgGuildNameLabel');
+    const inputEl = document.getElementById('cfgGuildName');
+
+    if (headerEl) {
+      headerEl.innerHTML = isChecked
+        ? `<i class="fa-solid fa-flag me-1"></i> 연합 기본 정보`
+        : `<i class="fa-solid fa-flag me-1"></i> 길드 기본 정보`;
+    }
+    if (labelEl) {
+      labelEl.innerText = isChecked ? '연합명' : '길드명';
+    }
+    if (inputEl) {
+      inputEl.placeholder = isChecked ? '예: 불편한연합, 이클립스 연합' : '예: 불편한사람들, 이클립스';
+    }
+
     if (box) {
       box.style.display = isChecked ? 'block' : 'none';
     }
     if (isChecked) {
       renderAllianceGuildInputs();
-    }
-  }
-
-  function syncMainGuildNameToG1(val) {
-    const g1Input = document.getElementById('allianceGuildInput_1');
-    if (g1Input) {
-      g1Input.value = val;
-    }
-  }
-
-  function syncG1ToMainGuildName(val) {
-    const mainInput = document.getElementById('cfgGuildName');
-    if (mainInput) {
-      mainInput.value = val;
     }
   }
 
@@ -929,17 +931,12 @@
 
     const count = Math.min(10, Math.max(2, parseInt(countSel.value, 10) || 2));
     const draftMap = captureCurrentAllianceDrafts();
-    const mainGuildName = (document.getElementById('cfgGuildName')?.value || '불편한사람들').trim();
 
     let html = '';
     for (let i = 1; i <= count; i++) {
       const gid = `G${i}`;
-      let defaultVal = draftMap[gid] !== undefined ? draftMap[gid] : '';
-      if (i === 1 && !defaultVal) defaultVal = mainGuildName;
-
-      const isMain = (i === 1);
-      const badgeLabel = isMain ? `1길드 (메인 본진)` : `${i}길드`;
-      const onInputAttr = isMain ? `oninput="syncG1ToMainGuildName(this.value)"` : '';
+      const defaultVal = draftMap[gid] !== undefined ? draftMap[gid] : '';
+      const badgeLabel = i === 1 ? `1길드 (메인 본진)` : `${i}길드`;
 
       html += `
         <div class="alliance-guild-item">
@@ -950,8 +947,7 @@
           <input type="text" id="allianceGuildInput_${i}" class="form-control input-custom-set"
                  style="height: 36px; font-size: 0.82rem !important;"
                  value="${escapeHtmlAttr(defaultVal)}"
-                 placeholder="${i}길드 인게임 명칭 입력"
-                 ${onInputAttr}>
+                 placeholder="${i}길드 인게임 명칭 입력">
         </div>
       `;
     }
@@ -1096,12 +1092,14 @@
     const use_alliance_mode = document.getElementById('cfgUseAllianceMode').checked ? 'true' : 'false';
     const alliance_guild_count = Math.min(10, Math.max(2, parseInt(document.getElementById('cfgAllianceGuildCount').value, 10) || 2));
 
-    if (!guild_name) return showToast("메인 길드명을 입력하세요!", "⚠️");
+    if (!guild_name) {
+      return showToast(use_alliance_mode === 'true' ? "연합명을 입력하세요!" : "길드명을 입력하세요!", "⚠️");
+    }
 
     const allianceGuilds = [];
     for (let i = 1; i <= alliance_guild_count; i++) {
       const inputEl = document.getElementById(`allianceGuildInput_${i}`);
-      const gNameVal = inputEl ? inputEl.value.trim() : (i === 1 ? guild_name : `${i}길드`);
+      const gNameVal = inputEl ? inputEl.value.trim() : `${i}길드`;
 
       if (use_alliance_mode === 'true' && !gNameVal) {
         showToast(`${i}길드 이름을 입력해주세요!`, "⚠️");
@@ -1111,7 +1109,7 @@
 
       allianceGuilds.push({
         id: `G${i}`,
-        name: i === 1 ? guild_name : (gNameVal || `${i}길드`)
+        name: gNameVal || `${i}길드`
       });
     }
 
