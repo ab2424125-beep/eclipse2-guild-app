@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 시스템 설정 제어 모듈
+     [ECLIPSE 길드관리] 시스템 설정 제어 모듈 (연합관리 지원)
      경로: pages/PageSettings.html
      ========================================== -->
 <style>
@@ -212,6 +212,29 @@
     gap: 8px;
   }
 
+  /* 연합 길드 입력 그리드 */
+  .alliance-guild-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .alliance-guild-item {
+    background: #080d1a;
+    border: 1px solid #1e2c47;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .alliance-guild-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #38bdf8;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
   .boss-grid-container {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -264,6 +287,7 @@
     .settings-card { padding: 14px 12px; }
     .settings-section-box { padding: 12px 10px; }
     .boss-grid-container { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .alliance-guild-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
     .settings-nav-btn { font-size: 0.7rem; padding: 7px 4px; }
   }
 </style>
@@ -368,10 +392,53 @@
     <div class="settings-section-box">
       <div class="fw-bold text-info small mb-2"><i class="fa-solid fa-flag me-1"></i> 길드 기본 정보</div>
       <div class="mb-1">
-        <label class="small text-secondary mb-1">길드명</label>
-        <input type="text" id="cfgGuildName" class="form-control input-custom-set" placeholder="예: 불편한사람들, 이클립스">
+        <label class="small text-secondary mb-1">메인 길드명 (1길드)</label>
+        <input type="text" id="cfgGuildName" class="form-control input-custom-set" placeholder="예: 불편한사람들, 이클립스" oninput="syncMainGuildNameToG1(this.value)">
       </div>
       <div class="text-secondary mt-1" style="font-size: 0.68rem;">* 저장 즉시 상단 헤더 타이틀 및 브라우저 탭 이름에 반영됩니다.</div>
+    </div>
+
+    <!-- 🎯 신규 추가: 다중 길드 연합관리 모드 ON/OFF 및 최대 10개 길드 설정 -->
+    <div class="settings-section-box" style="border-color: rgba(56, 189, 248, 0.45); background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, #0d1527 100%);">
+      <div class="d-flex justify-content-between align-items-center gap-2">
+        <div style="min-width:0; flex:1;">
+          <div class="fw-bold text-info small mb-1">
+            <i class="fa-solid fa-network-wired me-1 text-warning"></i> 연합관리 모드 (다중 길드 통합 운용)
+          </div>
+          <div class="text-secondary" style="font-size: 0.72rem; line-height: 1.4; word-break: keep-all;">
+            활성화 시 최대 <strong>10개 길드</strong>의 인원·금고·창고·정산·AI OCR을 하나로 통합 관리합니다.
+          </div>
+        </div>
+        <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
+          <input class="form-check-input ms-0" type="checkbox" id="cfgUseAllianceMode" role="switch" onchange="toggleAllianceConfigArea()">
+        </div>
+      </div>
+
+      <!-- 연합관리 ON일 때 펼쳐지는 길드 갯수 & 길드명 설정 패널 -->
+      <div id="allianceConfigDetailsBox" style="display: none;" class="mt-3 pt-3 border-top border-secondary border-opacity-25">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+          <label class="small fw-bold text-white m-0" style="font-size: 0.78rem;">
+            <i class="fa-solid fa-layer-group text-info me-1"></i>운용 연합 길드 개수 (최대 10개)
+          </label>
+          <select id="cfgAllianceGuildCount" class="form-select input-custom-set" style="width: 130px; height: 36px; padding: 4px 10px !important;" onchange="renderAllianceGuildInputs()">
+            <option value="2">2개 길드</option>
+            <option value="3">3개 길드</option>
+            <option value="4">4개 길드</option>
+            <option value="5">5개 길드</option>
+            <option value="6">6개 길드</option>
+            <option value="7">7개 길드</option>
+            <option value="8">8개 길드</option>
+            <option value="9">9개 길드</option>
+            <option value="10">10개 길드</option>
+          </select>
+        </div>
+
+        <div class="text-secondary" style="font-size: 0.68rem; line-height: 1.4;">
+          * 인게임 길드명을 정확히 입력하면 보스 스샷 AI OCR 판독 시 모든 연합 길드원을 자동으로 인식합니다.
+        </div>
+
+        <div id="allianceGuildInputsContainer" class="alliance-guild-grid"></div>
+      </div>
     </div>
 
     <div class="settings-section-box">
@@ -381,7 +448,7 @@
             <i class="fa-solid fa-link me-1"></i> 개인별 추가등록 링크 발송 활성화
           </div>
           <div class="text-secondary" style="font-size: 0.72rem; line-height: 1.4; word-break: keep-all;">
-            활성화 시 토벌 완료 카톡 메시지에 <strong>3분 자가 추가 링크</strong>가 포함됩니다.<br>
+            활성화 시 토벌 완료 카톡 메시지에 <strong>5분 자가 추가 링크</strong>가 포함됩니다.<br>
             비활성화 시 기존 방식의 기본 토벌 보고서만 발송됩니다.
           </div>
         </div>
@@ -446,7 +513,7 @@
     </div>
 
     <button type="button" class="btn-action-main w-100" onclick="saveSecuritySettings()">
-      <i class="fa-solid fa-floppy-disk me-1"></i> 기본 보안 및 길드 설정 저장
+      <i class="fa-solid fa-floppy-disk me-1"></i> 기본 보안 및 길드·연합 설정 저장
     </button>
   </div>
 
@@ -466,7 +533,7 @@
           <div class="text-white fw-bold small" style="font-size: 0.8rem;">
             <i class="fa-solid fa-lock text-danger me-1"></i>설정창 보안 탭 접근 권한
           </div>
-          <div class="text-secondary" style="font-size: 0.68rem;">길드명, 추가링크 토글, 비밀번호, API 키 관리 탭 진입 허용</div>
+          <div class="text-secondary" style="font-size: 0.68rem;">길드명, 연합설정, 추가링크 토글, 비밀번호, API 키 관리 탭 진입 허용</div>
         </div>
         <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
           <input class="form-check-input ms-0" type="checkbox" id="permSettingsSecurity" role="switch">
@@ -654,7 +721,6 @@
         </div>
       </div>
 
-      <!-- 신규 추가: 경매 참여자 닉네임 공개 여부 ON/OFF -->
       <div class="perm-switch-item">
         <div style="min-width:0; flex:1;">
           <div class="text-white fw-bold small" style="font-size: 0.8rem;">
@@ -712,7 +778,17 @@
   window.currentSettingsMap = window.currentSettingsMap || {};
   window.cachedBosses = window.cachedBosses || [];
   window.cachedGuildMembersForReset = window.cachedGuildMembersForReset || [];
+  window.savedAllianceGuildsList = [];
   window.toastTimer = null;
+
+  function escapeHtmlAttr(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
   function showToast(message, icon = "✅") {
     const toast = document.getElementById("appToastBox");
@@ -809,22 +885,119 @@
     }
   }
 
+  /* ==========================================
+     연합관리 모드 UI 및 데이터 제어 함수
+     ========================================== */
+  function toggleAllianceConfigArea() {
+    const isChecked = document.getElementById('cfgUseAllianceMode')?.checked;
+    const box = document.getElementById('allianceConfigDetailsBox');
+    if (box) {
+      box.style.display = isChecked ? 'block' : 'none';
+    }
+    if (isChecked) {
+      renderAllianceGuildInputs();
+    }
+  }
+
+  function syncMainGuildNameToG1(val) {
+    const g1Input = document.getElementById('allianceGuildInput_1');
+    if (g1Input) {
+      g1Input.value = val;
+    }
+  }
+
+  function syncG1ToMainGuildName(val) {
+    const mainInput = document.getElementById('cfgGuildName');
+    if (mainInput) {
+      mainInput.value = val;
+    }
+  }
+
+  function captureCurrentAllianceDrafts() {
+    const map = {};
+    window.savedAllianceGuildsList.forEach(g => {
+      if (g && g.id) map[g.id] = g.name || "";
+    });
+    for (let i = 1; i <= 10; i++) {
+      const el = document.getElementById(`allianceGuildInput_${i}`);
+      if (el) {
+        map[`G${i}`] = el.value;
+      }
+    }
+    return map;
+  }
+
+  function renderAllianceGuildInputs() {
+    const container = document.getElementById('allianceGuildInputsContainer');
+    const countSel = document.getElementById('cfgAllianceGuildCount');
+    if (!container || !countSel) return;
+
+    const count = Math.min(10, Math.max(2, parseInt(countSel.value, 10) || 2));
+    const draftMap = captureCurrentAllianceDrafts();
+    const mainGuildName = (document.getElementById('cfgGuildName')?.value || '불편한사람들').trim();
+
+    let html = '';
+    for (let i = 1; i <= count; i++) {
+      const gid = `G${i}`;
+      let defaultVal = draftMap[gid] !== undefined ? draftMap[gid] : '';
+      if (i === 1 && !defaultVal) defaultVal = mainGuildName;
+
+      const isMain = (i === 1);
+      const badgeLabel = isMain ? `1길드 (메인 본진)` : `${i}길드`;
+      const onInputAttr = isMain ? `oninput="syncG1ToMainGuildName(this.value)"` : '';
+
+      html += `
+        <div class="alliance-guild-item">
+          <div class="alliance-guild-badge">
+            <span><i class="fa-solid fa-shield me-1"></i>${badgeLabel}</span>
+            <span class="text-secondary" style="font-size:0.64rem;">ID: ${gid}</span>
+          </div>
+          <input type="text" id="allianceGuildInput_${i}" class="form-control input-custom-set"
+                 style="height: 36px; font-size: 0.82rem !important;"
+                 value="${escapeHtmlAttr(defaultVal)}"
+                 placeholder="${i}길드 인게임 명칭 입력"
+                 ${onInputAttr}>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
   async function loadCurrentSettingsToForm() {
     try {
-      const [data, aucRows] = await Promise.all([
+      const [data, extraRows] = await Promise.all([
         apiRequest("rpc/get_safe_guild_settings", "POST").catch(() => []),
-        apiRequest("guild_settings?key=in.(use_guild_auction,auction_reveal_bidders,auction_reveal_winner,perm_settings_auction,auction_min_increment,auction_anti_snipe_min,auction_float_position)").catch(() => [])
+        apiRequest("guild_settings?key=in.(use_guild_auction,auction_reveal_bidders,auction_reveal_winner,perm_settings_auction,auction_min_increment,auction_anti_snipe_min,auction_float_position,use_alliance_mode,alliance_guild_count,alliance_guilds)").catch(() => [])
       ]);
 
       window.currentSettingsMap = {};
       (data || []).forEach(item => window.currentSettingsMap[item.key] = item.value);
-      (aucRows || []).forEach(item => window.currentSettingsMap[item.key] = item.value);
+      (extraRows || []).forEach(item => window.currentSettingsMap[item.key] = item.value);
 
       document.getElementById('cfgScoreBase').value = window.currentSettingsMap['score_base'] || '1';
       document.getElementById('cfgScoreInternal').value = window.currentSettingsMap['score_war_internal'] || '1';
       document.getElementById('cfgScoreInter').value = window.currentSettingsMap['score_war_inter'] || '2';
 
-      document.getElementById('cfgGuildName').value = window.currentSettingsMap['guild_name'] || '불편한사람들';
+      const mainGuildName = window.currentSettingsMap['guild_name'] || '불편한사람들';
+      document.getElementById('cfgGuildName').value = mainGuildName;
+
+      // 연합관리 모드 설정 바인딩
+      const useAlliance = (window.currentSettingsMap['use_alliance_mode'] === 'true');
+      const allianceCount = Math.min(10, Math.max(2, parseInt(window.currentSettingsMap['alliance_guild_count'], 10) || 2));
+      try {
+        const parsedGuilds = JSON.parse(window.currentSettingsMap['alliance_guilds'] || '[]');
+        window.savedAllianceGuildsList = Array.isArray(parsedGuilds) ? parsedGuilds : [];
+      } catch (e) {
+        window.savedAllianceGuildsList = [];
+      }
+      if (window.savedAllianceGuildsList.length === 0) {
+        window.savedAllianceGuildsList = [{ id: 'G1', name: mainGuildName }];
+      }
+
+      document.getElementById('cfgUseAllianceMode').checked = useAlliance;
+      document.getElementById('cfgAllianceGuildCount').value = String(allianceCount);
+      toggleAllianceConfigArea();
+
       const useSelf = window.currentSettingsMap['use_self_checkin'];
       document.getElementById('cfgUseSelfCheckin').checked = (useSelf !== 'false');
 
@@ -907,9 +1080,13 @@
     const score_war_inter = document.getElementById('cfgScoreInter').value.trim() || '2';
 
     try {
-      await apiRequest("guild_settings?key=eq.score_base", "PATCH", { value: score_base });
-      await apiRequest("guild_settings?key=eq.score_war_internal", "PATCH", { value: score_war_internal });
-      await apiRequest("guild_settings?key=eq.score_war_inter", "PATCH", { value: score_war_inter });
+      await apiRequest("rpc/bulk_upsert_guild_settings", "POST", {
+        p_settings: [
+          { key: "score_base", value: score_base },
+          { key: "score_war_internal", value: score_war_internal },
+          { key: "score_war_inter", value: score_war_inter }
+        ]
+      });
       showToast("배점 규정이 성공적으로 저장되었습니다!");
     } catch (err) {
       showToast("배점 저장 실패: " + err.message, "❌");
@@ -922,19 +1099,59 @@
 
     const guild_name = document.getElementById('cfgGuildName').value.trim();
     const use_self_checkin = document.getElementById('cfgUseSelfCheckin').checked ? 'true' : 'false';
+    const use_alliance_mode = document.getElementById('cfgUseAllianceMode').checked ? 'true' : 'false';
+    const alliance_guild_count = Math.min(10, Math.max(2, parseInt(document.getElementById('cfgAllianceGuildCount').value, 10) || 2));
 
-    if (!guild_name) return showToast("길드명을 입력하세요!", "⚠️");
+    if (!guild_name) return showToast("메인 길드명을 입력하세요!", "⚠️");
+
+    const allianceGuilds = [];
+    for (let i = 1; i <= alliance_guild_count; i++) {
+      const inputEl = document.getElementById(`allianceGuildInput_${i}`);
+      const gNameVal = inputEl ? inputEl.value.trim() : (i === 1 ? guild_name : `${i}길드`);
+
+      if (use_alliance_mode === 'true' && !gNameVal) {
+        showToast(`${i}길드 이름을 입력해주세요!`, "⚠️");
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      allianceGuilds.push({
+        id: `G${i}`,
+        name: i === 1 ? guild_name : (gNameVal || `${i}길드`)
+      });
+    }
 
     try {
-      await apiRequest("guild_settings?key=eq.guild_name", "PATCH", { value: guild_name });
-      await upsertGuildSettingKey("use_self_checkin", use_self_checkin);
+      const allianceJson = JSON.stringify(allianceGuilds);
+      await apiRequest("rpc/bulk_upsert_guild_settings", "POST", {
+        p_settings: [
+          { key: "guild_name", value: guild_name },
+          { key: "use_self_checkin", value: use_self_checkin },
+          { key: "use_alliance_mode", value: use_alliance_mode },
+          { key: "alliance_guild_count", value: String(alliance_guild_count) },
+          { key: "alliance_guilds", value: allianceJson }
+        ]
+      });
+
+      window.savedAllianceGuildsList = allianceGuilds;
+      window.currentSettingsMap['guild_name'] = guild_name;
+      window.currentSettingsMap['use_self_checkin'] = use_self_checkin;
+      window.currentSettingsMap['use_alliance_mode'] = use_alliance_mode;
+      window.currentSettingsMap['alliance_guild_count'] = String(alliance_guild_count);
+      window.currentSettingsMap['alliance_guilds'] = allianceJson;
 
       sessionStorage.setItem("guild_name", guild_name);
       const topTitle = document.getElementById("topHeaderTitle");
-      if (topTitle) topTitle.innerText = `${guild_name} 길드관리`;
+      if (topTitle) {
+        topTitle.innerText = use_alliance_mode === 'true'
+          ? `${guild_name} 연합관리 (${alliance_guild_count}개 길드)`
+          : `${guild_name} 길드관리`;
+      }
       document.title = `ECLIPSE ${guild_name} 길드관리`;
 
-      showToast("보안 및 길드 설정이 저장되었습니다!");
+      showToast(use_alliance_mode === 'true'
+        ? `연합관리 모드(${alliance_guild_count}개 길드) 및 보안 설정이 저장되었습니다!`
+        : "보안 및 길드 설정이 저장되었습니다!");
     } catch (err) {
       showToast("보안 설정 저장 실패: " + err.message, "❌");
     }
@@ -957,12 +1174,16 @@
     const antiSnipe = String(Math.max(0, parseInt(document.getElementById('cfgAuctionAntiSnipe').value, 10) || 0));
 
     try {
-      await upsertGuildSettingKey("use_guild_auction", useAuction);
-      await upsertGuildSettingKey("auction_float_position", floatPos);
-      await upsertGuildSettingKey("auction_reveal_bidders", revealBidders);
-      await upsertGuildSettingKey("auction_reveal_winner", revealWinner);
-      await upsertGuildSettingKey("auction_min_increment", minInc);
-      await upsertGuildSettingKey("auction_anti_snipe_min", antiSnipe);
+      await apiRequest("rpc/bulk_upsert_guild_settings", "POST", {
+        p_settings: [
+          { key: "use_guild_auction", value: useAuction },
+          { key: "auction_float_position", value: floatPos },
+          { key: "auction_reveal_bidders", value: revealBidders },
+          { key: "auction_reveal_winner", value: revealWinner },
+          { key: "auction_min_increment", value: minInc },
+          { key: "auction_anti_snipe_min", value: antiSnipe }
+        ]
+      });
 
       if (typeof window.refreshAuctionFloatingButton === "function") {
         await window.refreshAuctionFloatingButton();
@@ -994,26 +1215,25 @@
     const isSuper = (sessionStorage.getItem("admin_role") === "super");
     if (!isSuper) return showToast("슈퍼관리자만 권한 정책을 저장할 수 있습니다.", "⚠️");
 
-    const permissions = {
-      perm_settings_security: document.getElementById('permSettingsSecurity').checked ? 'true' : 'false',
-      perm_settings_boss_ground: document.getElementById('permSettingsBossGround').checked ? 'true' : 'false',
-      perm_settings_auction: document.getElementById('permSettingsAuction').checked ? 'true' : 'false',
-      perm_events_manage: document.getElementById('permEventsManage').checked ? 'true' : 'false',
-      perm_boss_register: document.getElementById('permBossRegister').checked ? 'true' : 'false',
-      perm_boss_records_edit: document.getElementById('permBossRecordsEdit').checked ? 'true' : 'false',
-      perm_member_pin_reset: document.getElementById('permMemberPinReset').checked ? 'true' : 'false',
-      perm_wish_distribute: document.getElementById('permWishDistribute').checked ? 'true' : 'false',
-      perm_settle_fund_dist: document.getElementById('permSettleFundDist').checked ? 'true' : 'false',
-      perm_finance_input: document.getElementById('permFinanceInput').checked ? 'true' : 'false',
-      perm_notice_write: document.getElementById('permNoticeWrite').checked ? 'true' : 'false'
-    };
+    const settingsPayload = [
+      { key: "perm_settings_security", value: document.getElementById('permSettingsSecurity').checked ? 'true' : 'false' },
+      { key: "perm_settings_boss_ground", value: document.getElementById('permSettingsBossGround').checked ? 'true' : 'false' },
+      { key: "perm_settings_auction", value: document.getElementById('permSettingsAuction').checked ? 'true' : 'false' },
+      { key: "perm_events_manage", value: document.getElementById('permEventsManage').checked ? 'true' : 'false' },
+      { key: "perm_boss_register", value: document.getElementById('permBossRegister').checked ? 'true' : 'false' },
+      { key: "perm_boss_records_edit", value: document.getElementById('permBossRecordsEdit').checked ? 'true' : 'false' },
+      { key: "perm_member_pin_reset", value: document.getElementById('permMemberPinReset').checked ? 'true' : 'false' },
+      { key: "perm_wish_distribute", value: document.getElementById('permWishDistribute').checked ? 'true' : 'false' },
+      { key: "perm_settle_fund_dist", value: document.getElementById('permSettleFundDist').checked ? 'true' : 'false' },
+      { key: "perm_finance_input", value: document.getElementById('permFinanceInput').checked ? 'true' : 'false' },
+      { key: "perm_notice_write", value: document.getElementById('permNoticeWrite').checked ? 'true' : 'false' }
+    ];
 
     try {
-      for (let [k, v] of Object.entries(permissions)) {
-        await upsertGuildSettingKey(k, v);
-      }
+      await apiRequest("rpc/bulk_upsert_guild_settings", "POST", { p_settings: settingsPayload });
+      settingsPayload.forEach(item => { window.currentSettingsMap[item.key] = item.value; });
       applyMemberPinResetUI();
-      showToast("👑 관리자 권한 정책이 성공적으로 반영되었습니다!");
+      showToast("👑 관리자 권한 정책이 일괄 반영되었습니다!");
     } catch (err) {
       showToast("권한 정책 저장 실패: " + err.message, "❌");
     }
@@ -1062,10 +1282,10 @@
     const select = document.getElementById("resetMemberPinSelect");
     if (!select) return;
     try {
-      const data = await apiRequest("guild_members?select=id,name&order=name.asc");
+      const data = await apiRequest("guild_members?select=id,name,guild_id&order=name.asc");
       window.cachedGuildMembersForReset = data || [];
       select.innerHTML = '<option value="">길드원 선택...</option>' +
-        window.cachedGuildMembersForReset.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+        window.cachedGuildMembersForReset.map(m => `<option value="${escapeHtmlAttr(m.id)}">${escapeHtmlAttr(m.name)}</option>`).join('');
     } catch (e) {}
   }
 
@@ -1144,8 +1364,11 @@
     }
   }
 
-  async function deleteBossItem(id, name) {
+  async function deleteBossItemFromBtn(btnEl) {
     if (!checkBossGroundPermission()) return;
+    const id = btnEl?.getAttribute('data-id');
+    const name = btnEl?.getAttribute('data-name') || '';
+    if (!id) return;
     if (!confirm(`[${name}] 보스를 삭제하시겠습니까?`)) return;
 
     try {
@@ -1169,10 +1392,10 @@
       return `
         <div class="boss-item-card">
           <div class="text-truncate">
-            <span class="fw-bold small text-white">${b.boss_name}</span>
-            <span class="text-info" style="font-size:0.7rem;">(${sub})</span>
+            <span class="fw-bold small text-white">${escapeHtmlAttr(b.boss_name)}</span>
+            <span class="text-info" style="font-size:0.7rem;">(${escapeHtmlAttr(sub)})</span>
           </div>
-          <i class="fa-solid fa-xmark boss-item-del" onclick="deleteBossItem(${b.id}, '${b.boss_name}')"></i>
+          <i class="fa-solid fa-xmark boss-item-del" data-id="${escapeHtmlAttr(b.id)}" data-name="${escapeHtmlAttr(b.boss_name)}" onclick="deleteBossItemFromBtn(this)"></i>
         </div>
       `;
     }).join('');
