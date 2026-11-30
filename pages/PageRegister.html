@@ -808,16 +808,14 @@
       const isSel = window.selectedMemberSet.has(m.name);
       const roleStr = String(m.role || '').trim();
       const gid = m.guild_id || "G1";
-      const gNum = gid.replace("G", "");
       const gName = getRegGuildNameById(gid);
-      const prefixTag = window.useAllianceModeReg ? `<span style="opacity:0.65; font-size:0.62rem; margin-right:2px;">[${gNum}]</span>` : "";
 
       return `
         <div class="member-grid-cell-btn ${isSel ? 'selected' : ''}" 
              data-name="${escapeRegAttr(m.name)}"
              title="${escapeRegAttr(m.name)} (${escapeRegAttr(gName)} / ${escapeRegAttr(roleStr || '일반')})" 
              onclick="toggleMemberSelectFromEl(this)">
-          ${prefixTag}${escapeRegAttr(m.name)}
+          ${escapeRegAttr(m.name)}
         </div>
       `;
     }).join('');
