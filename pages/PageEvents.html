@@ -493,6 +493,23 @@
     color: #ffffff;
   }
 
+  .btn-zero-instant-start {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    border: none;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 9px 12px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-zero-instant-start:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+  }
+
   .ev-stepper-wrap {
     display: flex;
     align-items: center;
@@ -768,7 +785,7 @@
     <div class="event-settings-bar" onclick="window.openEventSubView('settings')">
       <i class="fa-solid fa-sliders text-info" style="font-size: 1.05rem;"></i>
       <span class="fw-bold text-info" style="font-size: 0.9rem;">이벤트 설정</span>
-      <span class="text-secondary small" style="font-size: 0.73rem;">(관리자 전용 · 오픈/마감 · 목표설정 · 초기화)</span>
+      <span class="text-secondary small" style="font-size: 0.73rem;">(관리자 전용 · 0/0/0 즉시시작 · 목표설정 · 초기화)</span>
     </div>
   </div>
 
@@ -809,7 +826,7 @@
           <i class="fa-solid fa-key me-1"></i>개인 전적 등록/갱신 (PIN)
         </button>
       </div>
-      <div class="text-secondary mt-1" style="font-size: 0.68rem;">
+      <div class="text-secondary mt-1" style="font-size: 0.68rem;" id="pvpSecuritySubNote">
         * 🔒 부정방지 보안: 개인이 등록한 [시작 전적]은 최초 1회 저장 즉시 자동 잠금되어 종료 시점에 임의로 조작할 수 없습니다.
       </div>
     </div>
@@ -1255,17 +1272,28 @@
         </div>
       </div>
 
-      <!-- 진행 단계 선택 -->
+      <!-- 진행 단계 선택 + 시즌 초기화(0/0/0) 원클릭 즉시 시작 버튼 -->
       <div class="mb-3">
-        <label class="small text-secondary mb-1" style="font-size: 0.72rem;">📌 현재 전적 등록 단계 선택 (클릭)</label>
+        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+          <label class="small text-secondary m-0" style="font-size: 0.72rem;">📌 시작 방식 및 현재 등록 단계 선택</label>
+          <span id="pvpZeroBaseStatusBadge" class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50" style="display: none; font-size: 0.66rem;">
+            ✅ 0/0/0 기준점 자동적용 중
+          </span>
+        </div>
+
+        <!-- 인게임 PVP 시즌 초기화 직후 원클릭 즉시 시작 버튼 -->
+        <button type="button" class="btn-zero-instant-start w-100 mb-2" onclick="window.startPvpZeroBaselineImmediately()">
+          <i class="fa-solid fa-rocket me-1"></i> 전원 0/0/0 즉시 이벤트 시작 (초기화 직후용 · 시작입력 생략)
+        </button>
+
         <div class="phase-selector-grid">
           <div class="btn-phase-mode active" id="btnPvpPhase_start" onclick="window.selectPvpPhase('start')">
             <div class="fw-bold text-info" style="font-size: 0.78rem;">1단계: 시작 전적 등록 기간</div>
-            <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.3;">길드원이 최초 1회 시작 전적을 등록합니다. (1회 저장 즉시 시작 전적은 자동 잠금됨)</div>
+            <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.3;">시즌 중간 시작 시 길드원이 현재 킬·어시·데스를 기준점으로 먼저 등록합니다.</div>
           </div>
           <div class="btn-phase-mode" id="btnPvpPhase_end" onclick="window.selectPvpPhase('end')">
             <div class="fw-bold text-warning" style="font-size: 0.78rem;">2단계: 종료 전적 등록 (시작고정)</div>
-            <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.3;">시작 전적은 절대 바꿀 수 없으며, 종료(현재) 전적만 입력하여 최종 점수를 계산합니다.</div>
+            <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.3;">시작 전적은 고정되며, 종료(현재) 전적만 입력하여 최종 점수를 계산합니다.</div>
           </div>
         </div>
       </div>
@@ -1452,7 +1480,7 @@
             기준점
           </div>
         </div>
-        <div class="text-secondary mt-1" style="font-size: 0.68rem;">
+        <div class="text-secondary mt-1" style="font-size: 0.68rem;" id="pinStartModalGuideText">
           * 시작 전적은 최초 1회 저장 즉시 자동 잠금되어 이후 수정할 수 없습니다. (오타 시 관리자 문의)
         </div>
       </div>
@@ -1505,7 +1533,8 @@
   window.evSelectedSettingTab = "pvp";
   window.evCurrentOpenMode = "open";
   window.evSelectedPvpPhase = "start";
-  window.evSelectedPvpRankingMode = "score"; // 'score' | 'goal_race'
+  window.evSelectedPvpRankingMode = "score";
+  window.evSelectedZeroBaseMode = false;
   window.evGuildTitleName = "불편한사람들";
   window.evToastTimer = null;
 
@@ -1527,7 +1556,8 @@
       start_time: "",
       end_time: "",
       options: {
-        rankingMode: "score", // 'score' | 'goal_race'
+        rankingMode: "score",
+        zeroBaseMode: false,
         targetKill: 0,
         targetAssist: 0,
         targetMode: "AND",
@@ -1661,7 +1691,6 @@
     return opts.prizeDesc || "길드 공지 참고";
   };
 
-  // 목표 킬/어시 달성 판정 헬퍼
   window.checkPvpGoalReached = function(dK, dA, opts) {
     const tKill = Math.max(0, parseInt(opts.targetKill, 10) || 0);
     const tAssist = Math.max(0, parseInt(opts.targetAssist, 10) || 0);
@@ -1684,7 +1713,6 @@
     return { hasGoal: true, reached, tKill, tAssist, tMode };
   };
 
-  // PVP 개인 점수, 어뷰징 방지, 목표 달성 여부 정밀 계산 함수
   window.calculateMemberPvpScore = function(rec) {
     const opts = window.evConfigsMap.pvp?.options || {};
     const killW = Number(opts.killWeight ?? 3);
@@ -1731,7 +1759,6 @@
     };
   };
 
-  // DB에서 전체 이벤트 설정 및 참여 기록 불러오기
   window.loadAllEventsFromDB = async function() {
     try {
       const [cfgRows, entryRows, membersRows, raidsRows, guildSettingRows] = await Promise.all([
@@ -1854,7 +1881,7 @@
   };
 
   /* ==========================================
-     1. PVP 랭킹 이벤트 로직 (일반 랭킹전 + 목표 달성 선착순 레이스 지원)
+     1. PVP 랭킹 이벤트 로직 (0/0/0 즉시 시작 + 중간 시작 전적 지원)
      ========================================== */
   window.toggleAdminPvpSheet = function() {
     window.isPvpAdminSheetOpen = !window.isPvpAdminSheetOpen;
@@ -1883,19 +1910,21 @@
     const rowMap = {};
     pvpRows.forEach(r => { rowMap[r.member_name] = r; });
 
+    const isZeroBase = !!(window.evConfigsMap.pvp?.options?.zeroBaseMode);
+
     window.evGuildMembers.forEach(m => {
       const existing = rowMap[m.name]?.record_data || {};
       const hasSaved = rowMap[m.name] !== undefined;
       window.evAdminDraftMap[m.name] = {
         hasSaved,
         rowId: rowMap[m.name]?.id || null,
-        startK: existing.startK !== undefined ? existing.startK : "",
-        startA: existing.startA !== undefined ? existing.startA : "",
-        startD: existing.startD !== undefined ? existing.startD : "",
+        startK: existing.startK !== undefined ? existing.startK : (isZeroBase ? 0 : ""),
+        startA: existing.startA !== undefined ? existing.startA : (isZeroBase ? 0 : ""),
+        startD: existing.startD !== undefined ? existing.startD : (isZeroBase ? 0 : ""),
         endK: existing.endK !== undefined ? existing.endK : "",
         endA: existing.endA !== undefined ? existing.endA : "",
         endD: existing.endD !== undefined ? existing.endD : "",
-        startLocked: existing.startLocked !== undefined ? !!existing.startLocked : hasSaved,
+        startLocked: existing.startLocked !== undefined ? !!existing.startLocked : (hasSaved || isZeroBase),
         achievedAt: existing.achievedAt || "",
         dirty: false
       };
@@ -2030,7 +2059,6 @@
     window.showEvToast(`[${name}] 시작 전적 ${d.startLocked ? '🔒 잠금' : '🔓 잠금해제'} 상태로 변경됨 ([일괄 저장]을 누르면 확정)`, "ℹ️");
   };
 
-  // 일괄 저장 RPC(bulk_upsert_pvp_entries) 단일 호출 + 목표 최초 달성 시각 보존
   window.saveAdminBulkPvpSheet = async function() {
     const dirtyNames = Object.keys(window.evAdminDraftMap).filter(n => window.evAdminDraftMap[n].dirty);
     if (dirtyNames.length === 0) {
@@ -2126,6 +2154,7 @@
     const cfg = window.evConfigsMap.pvp;
     const opts = cfg.options || {};
     const rankingMode = opts.rankingMode || "score";
+    const isZeroBase = !!opts.zeroBaseMode;
     const tKill = Math.max(0, parseInt(opts.targetKill, 10) || 0);
     const tAssist = Math.max(0, parseInt(opts.targetAssist, 10) || 0);
     const tMode = opts.targetMode || "AND";
@@ -2139,12 +2168,22 @@
     }
 
     const phaseBadge = document.getElementById("pvpCurrentPhaseBadge");
-    if (opts.phase === "end") {
+    if (isZeroBase) {
+      phaseBadge.className = "badge bg-success text-white fw-bold";
+      phaseBadge.innerText = "🚀 0/0/0 기준 즉시 진행중 (현재 전적 바로 입력)";
+    } else if (opts.phase === "end") {
       phaseBadge.className = "badge bg-warning text-dark fw-bold";
       phaseBadge.innerText = "🔥 2단계: 종료 전적 등록 기간 (시작전적 잠금)";
     } else {
       phaseBadge.className = "badge bg-info text-dark fw-bold";
       phaseBadge.innerText = "📌 1단계: 시작 전적 등록 기간";
+    }
+
+    const secNoteEl = document.getElementById("pvpSecuritySubNote");
+    if (secNoteEl) {
+      secNoteEl.innerText = isZeroBase
+        ? "* 🚀 시즌 초기화 직후 모드로 모든 길드원의 시작 전적이 [0 / 0 / 0]으로 자동 고정되어 있습니다. 현재 킬·어시·데스만 입력하세요."
+        : "* 🔒 부정방지 보안: 개인이 등록한 [시작 전적]은 최초 1회 저장 즉시 자동 잠금되어 종료 시점에 임의로 조작할 수 없습니다.";
     }
 
     document.getElementById("pvpFormulaDisplayText").innerText =
@@ -2174,7 +2213,11 @@
 
     if (isAdmin) {
       window.initAdminPvpDraftMap();
-      window.renderAdminPvpBulkSheet();
+      if (isZeroBase || opts.phase === "end") {
+        window.setAdminPvpSheetMode("end");
+      } else {
+        window.renderAdminPvpBulkSheet();
+      }
     }
 
     const pvpRows = window.evEntriesByKey.pvp || [];
@@ -2187,7 +2230,6 @@
       }, window.calculateMemberPvpScore(rec));
     });
 
-    // 정렬 로직 분기: goal_race(목표 달성 선착순 레이스) vs score(일반 점수 랭킹전)
     if (rankingMode === "goal_race") {
       list.sort((a, b) => {
         if (a.goalEval.reached !== b.goalEval.reached) {
@@ -2339,12 +2381,16 @@
     const memberName = targetMember.name;
     window.evVerifiedMemberName = memberName;
 
+    const opts = window.evConfigsMap.pvp?.options || {};
+    const isZeroBase = !!opts.zeroBaseMode;
     const existingRow = (window.evEntriesByKey.pvp || []).find(r => r.member_name === memberName);
     const existing = existingRow ? (existingRow.record_data || {}) : {};
     const hasStartRecorded = (existingRow !== undefined) && (existing.startK !== undefined && existing.startK !== "");
 
-    const isEndPhase = (window.evConfigsMap.pvp?.options?.phase === "end");
-    const isStartLocked = (existing.startLocked !== undefined ? !!existing.startLocked : hasStartRecorded) || (isEndPhase && hasStartRecorded);
+    const isEndPhase = (opts.phase === "end");
+    const isStartLocked = isZeroBase
+      || (existing.startLocked !== undefined ? !!existing.startLocked : hasStartRecorded)
+      || (isEndPhase && hasStartRecorded);
 
     document.getElementById("pvpVerifiedMemberNameText").innerText = `⚔️ [${memberName}] 님 전적 등록/갱신`;
 
@@ -2352,9 +2398,19 @@
     const sA = document.getElementById("pinStartAssist");
     const sD = document.getElementById("pinStartDeath");
 
-    sK.value = existing.startK !== undefined ? existing.startK : "";
-    sA.value = existing.startA !== undefined ? existing.startA : "";
-    sD.value = existing.startD !== undefined ? existing.startD : "";
+    if (hasStartRecorded) {
+      sK.value = existing.startK;
+      sA.value = existing.startA;
+      sD.value = existing.startD;
+    } else if (isZeroBase) {
+      sK.value = 0;
+      sA.value = 0;
+      sD.value = 0;
+    } else {
+      sK.value = "";
+      sA.value = "";
+      sD.value = "";
+    }
 
     sK.disabled = isStartLocked;
     sA.disabled = isStartLocked;
@@ -2362,11 +2418,25 @@
 
     const lockNoticeEl = document.getElementById("pvpStartLockNotice");
     const baseTagEl = document.getElementById("pinStartBaseTag");
-    if (isStartLocked) {
+    const guideEl = document.getElementById("pinStartModalGuideText");
+
+    if (isZeroBase && !hasStartRecorded) {
+      lockNoticeEl.innerText = "🚀 시즌 초기화 0/0/0 자동 고정";
+      if (baseTagEl) {
+        baseTagEl.innerText = "0/0/0 기준";
+        baseTagEl.className = "p-2 rounded text-center fw-bold text-success";
+      }
+      if (guideEl) {
+        guideEl.innerText = "* 시즌 초기화 직후 시작된 이벤트로 기준점이 0/0/0 자동 고정되었습니다. 아래 현재 전적만 입력하세요.";
+      }
+    } else if (isStartLocked) {
       lockNoticeEl.innerText = "🔒 최초 등록 완료 (수정 불가)";
       if (baseTagEl) {
         baseTagEl.innerText = "🔒 잠금됨";
         baseTagEl.className = "p-2 rounded text-center fw-bold text-danger";
+      }
+      if (guideEl) {
+        guideEl.innerText = "* 시작 전적은 최초 1회 저장 즉시 자동 잠금되어 이후 수정할 수 없습니다. (오타 시 관리자 문의)";
       }
     } else {
       lockNoticeEl.innerText = "✏️ 최초 1회 입력 가능";
@@ -2374,11 +2444,14 @@
         baseTagEl.innerText = "기준점";
         baseTagEl.className = "p-2 rounded text-center fw-bold text-secondary";
       }
+      if (guideEl) {
+        guideEl.innerText = "* 시작 전적은 최초 1회 저장 즉시 자동 잠금되어 이후 수정할 수 없습니다. (오타 시 관리자 문의)";
+      }
     }
 
-    document.getElementById("pinEndKill").value = existing.endK !== undefined ? existing.endK : (existing.startK ?? "");
-    document.getElementById("pinEndAssist").value = existing.endA !== undefined ? existing.endA : (existing.startA ?? "");
-    document.getElementById("pinEndDeath").value = existing.endD !== undefined ? existing.endD : (existing.startD ?? "");
+    document.getElementById("pinEndKill").value = existing.endK !== undefined ? existing.endK : (hasStartRecorded ? existing.startK : "");
+    document.getElementById("pinEndAssist").value = existing.endA !== undefined ? existing.endA : (hasStartRecorded ? existing.startA : "");
+    document.getElementById("pinEndDeath").value = existing.endD !== undefined ? existing.endD : (hasStartRecorded ? existing.startD : "");
 
     document.getElementById("pvpPinStep1").style.display = "none";
     document.getElementById("pvpPinStep2").style.display = "block";
@@ -2442,14 +2515,22 @@
   window.submitMemberPvpStats = async function() {
     if (!window.evVerifiedMemberName) return;
 
+    const opts = window.evConfigsMap.pvp?.options || {};
+    const isZeroBase = !!opts.zeroBaseMode;
     const existingRow = (window.evEntriesByKey.pvp || []).find(r => r.member_name === window.evVerifiedMemberName);
     const existing = existingRow ? (existingRow.record_data || {}) : {};
     const hasStartRecorded = (existingRow !== undefined) && (existing.startK !== undefined && existing.startK !== "");
-    const isStartLocked = (existing.startLocked !== undefined ? !!existing.startLocked : hasStartRecorded);
+    const isStartLocked = isZeroBase || (existing.startLocked !== undefined ? !!existing.startLocked : hasStartRecorded);
 
-    const sK = isStartLocked ? (Number(existing.startK) || 0) : (parseInt(document.getElementById("pinStartKill").value, 10) || 0);
-    const sA = isStartLocked ? (Number(existing.startA) || 0) : (parseInt(document.getElementById("pinStartAssist").value, 10) || 0);
-    const sD = isStartLocked ? (Number(existing.startD) || 0) : (parseInt(document.getElementById("pinStartDeath").value, 10) || 0);
+    const sK = hasStartRecorded
+      ? (Number(existing.startK) || 0)
+      : (isZeroBase ? 0 : (parseInt(document.getElementById("pinStartKill").value, 10) || 0));
+    const sA = hasStartRecorded
+      ? (Number(existing.startA) || 0)
+      : (isZeroBase ? 0 : (parseInt(document.getElementById("pinStartAssist").value, 10) || 0));
+    const sD = hasStartRecorded
+      ? (Number(existing.startD) || 0)
+      : (isZeroBase ? 0 : (parseInt(document.getElementById("pinStartDeath").value, 10) || 0));
 
     const rawEK = document.getElementById("pinEndKill").value;
     const rawEA = document.getElementById("pinEndAssist").value;
@@ -2471,7 +2552,6 @@
     const nowIso = new Date().toISOString();
     const evalCalc = window.calculateMemberPvpScore({ startK: sK, startA: sA, startD: sD, endK: eK, endA: eA, endD: eD });
 
-    // 최초 목표 달성 시각 보존 (이미 달성했다면 기존 시각 유지, 이번에 새로 달성했다면 현재 시각 기록)
     let achievedAt = existing.achievedAt || "";
     if (evalCalc.goalEval.reached) {
       if (!achievedAt) achievedAt = nowIso;
@@ -2687,7 +2767,7 @@
   };
 
   /* ==========================================
-     3. MVP 투표 이벤트 로직 (본인 선택 + PIN 이중 식별)
+     3. MVP 투표 이벤트 로직
      ========================================== */
   window.renderMvpView = function() {
     const prizeText = window.evConfigsMap.mvp?.options?.prizeDesc || "";
@@ -2782,7 +2862,7 @@
   };
 
   /* ==========================================
-     4. 주사위 하이로우 로직 (본인 선택 + PIN 이중 식별)
+     4. 주사위 하이로우 로직
      ========================================== */
   window.renderDiceView = function() {
     const prizeText = window.evConfigsMap.dice?.options?.prizeDesc || "";
@@ -2849,7 +2929,7 @@
   };
 
   /* ==========================================
-     5. 선착순 깜짝응모 로직 (본인 선택 + PIN 이중 식별)
+     5. 선착순 깜짝응모 로직
      ========================================== */
   window.renderFcfsView = function() {
     const opts = window.evConfigsMap.fcfs?.options || {};
@@ -2995,7 +3075,7 @@
   };
 
   /* ==========================================
-     7. 직관적 이벤트 설정 (탭 분리 + 목표 레이스 & 등수별 포상 설정)
+     7. 직관적 이벤트 설정 (0/0/0 즉시 시작 + 중간 시작 전적 모두 지원)
      ========================================== */
   window.stepEvVal = function(id, delta, minVal) {
     const el = document.getElementById(id);
@@ -3010,6 +3090,47 @@
     const btnRace = document.getElementById("btnPvpRankingMode_goal_race");
     if (btnScore) btnScore.className = "btn-phase-mode" + (mode === "score" ? " active" : "");
     if (btnRace) btnRace.className = "btn-phase-mode" + (mode === "goal_race" ? " active-race" : "");
+  };
+
+  window.updateZeroBaseBadgeUI = function() {
+    const badge = document.getElementById("pvpZeroBaseStatusBadge");
+    if (badge) {
+      badge.style.display = window.evSelectedZeroBaseMode ? "inline-block" : "none";
+    }
+  };
+
+  // 시즌 초기화(0/0/0) 직후 원클릭 즉시 이벤트 시작
+  window.startPvpZeroBaselineImmediately = async function() {
+    if (!(await window.verifyEventManagePermission())) return;
+
+    const tKill = Math.max(0, parseInt(document.getElementById("setPvpTargetKill").value, 10) || 0);
+    const tAssist = Math.max(0, parseInt(document.getElementById("setPvpTargetAssist").value, 10) || 0);
+
+    if (window.evSelectedPvpRankingMode === "goal_race" && tKill === 0 && tAssist === 0) {
+      return alert("⚠️ [목표 달성 선착순 레이스] 모드를 사용하려면 먼저 목표 킬 수 또는 목표 어시 수를 1 이상 입력해주세요!");
+    }
+
+    const ok = confirm(
+      `🚀 [전원 0/0/0 즉시 이벤트 시작]\n\n` +
+      `• 기존 PVP 전적 기록을 모두 초기화하고,\n` +
+      `• 모든 길드원의 시작 기준점을 [0킬 / 0어시 / 0데스]로 자동 고정한 채 이벤트를 즉시 오픈합니다.\n` +
+      `• 길드원들은 별도 시작 입력 없이 바로 현재(종료) 킬·어시·데스만 등록하면 됩니다.\n\n` +
+      `지금 바로 시작하시겠습니까?`
+    );
+    if (!ok) return;
+
+    window.setEventOpenMode("open");
+    window.evSelectedZeroBaseMode = true;
+    window.selectPvpPhase("end", true);
+    window.updateZeroBaseBadgeUI();
+
+    try {
+      await apiRequest("guild_event_entries?event_key=eq.pvp", "DELETE");
+      await window.saveCurrentTabEventConfig(true);
+      window.showEvToast("🚀 전원 0/0/0 기준으로 PVP 이벤트가 즉시 시작되었습니다!", "🎉");
+    } catch (err) {
+      window.showEvToast("즉시 시작 오류: " + err.message, "❌");
+    }
   };
 
   window.selectEventSettingTab = function(key) {
@@ -3047,7 +3168,10 @@
       document.getElementById("setPvpTargetAssist").value = opts.targetAssist ?? 0;
       document.getElementById("setPvpTargetMode").value = opts.targetMode || "AND";
 
-      window.selectPvpPhase(opts.phase || "start");
+      window.evSelectedZeroBaseMode = !!opts.zeroBaseMode;
+      window.selectPvpPhase(opts.phase || "start", true);
+      window.updateZeroBaseBadgeUI();
+
       document.getElementById("setPvpKillWeight").value = opts.killWeight ?? 3;
       document.getElementById("setPvpAssistWeight").value = opts.assistWeight ?? 2;
       document.getElementById("setPvpDeathWeight").value = opts.deathWeight ?? 1;
@@ -3093,8 +3217,12 @@
     document.getElementById("cfgEndTimeInput").value = fmt(end);
   };
 
-  window.selectPvpPhase = function(phase) {
+  window.selectPvpPhase = function(phase, preserveZeroFlag = false) {
     window.evSelectedPvpPhase = phase;
+    if (!preserveZeroFlag && phase === "start") {
+      window.evSelectedZeroBaseMode = false;
+      window.updateZeroBaseBadgeUI();
+    }
     document.getElementById("btnPvpPhase_start").classList.toggle("active", phase === "start");
     document.getElementById("btnPvpPhase_end").classList.toggle("active", phase === "end");
   };
@@ -3112,7 +3240,7 @@
     exBox.innerHTML = `💡 <strong>작동 예시</strong>: 기간 동안 올린 (킬+어시) 합계가 <strong>20회</strong>라면, 가만히 서서 데스를 100번 했더라도 최대 <strong>${allowed}데스</strong>까지만 점수로 인정됩니다. (킬+어시가 0이면 데스 점수도 0점)`;
   };
 
-  window.saveCurrentTabEventConfig = async function() {
+  window.saveCurrentTabEventConfig = async function(silentToast = false) {
     if (!(await window.verifyEventManagePermission())) return;
 
     const key = window.evSelectedSettingTab;
@@ -3150,6 +3278,7 @@
 
       const tempOpts = {
         rankingMode: window.evSelectedPvpRankingMode,
+        zeroBaseMode: !!window.evSelectedZeroBaseMode,
         targetKill: tKill,
         targetAssist: tAssist,
         targetMode: document.getElementById("setPvpTargetMode").value || "AND",
@@ -3199,7 +3328,9 @@
       }
 
       await window.loadAllEventsFromDB();
-      window.showEvToast(`[${cfg.title}] 설정이 저장되었습니다!`, "✅");
+      if (!silentToast) {
+        window.showEvToast(`[${cfg.title}] 설정이 저장되었습니다!`, "✅");
+      }
     } catch (err) {
       window.showEvToast("설정 저장 실패: " + err.message, "❌");
     }
