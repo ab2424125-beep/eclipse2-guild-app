@@ -1,6 +1,6 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 비용 및 금고 현황
-     경로: pages/PageFinances.html
+     [ECLIPSE 길드관리] 길드 비용 및 금고 현황 (연합 금고 그리드 및 자금이동 지원)
+     경로: pages/PageFinance.html
      ========================================== -->
 <style>
   .finance-card {
@@ -51,13 +51,68 @@
     border-radius: 16px;
     padding: 18px;
     text-align: center;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
   .vault-amount {
     font-size: 1.8rem;
     font-weight: 900;
     color: #fbbf24;
     text-shadow: 0 0 15px rgba(251, 191, 36, 0.3);
+  }
+
+  /* 연합관리 ON 시 [총금액] · [길드별금액] 그리드 스타일 */
+  .alliance-vault-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+    text-align: left;
+  }
+  .alliance-vault-cell {
+    background: rgba(8, 13, 26, 0.88);
+    border: 1px solid #233554;
+    border-radius: 11px;
+    padding: 9px 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .alliance-vault-cell:hover {
+    border-color: #38bdf8;
+    background: #101c36;
+  }
+  .alliance-vault-cell.active-filter {
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.14);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+  }
+  .alliance-vault-gname {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .alliance-vault-gbal {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #38bdf8;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .guild-badge-mini {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #38bdf8;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-right: 4px;
+    vertical-align: middle;
+    white-space: nowrap;
   }
 
   .quick-filter-btn {
@@ -150,7 +205,6 @@
   #financeLogsList::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
   #financeLogsList { scrollbar-width: thin; scrollbar-color: #1e2d4a #080d1a; }
 
-  /* 수정/삭제 모달 팝업 스타일 */
   .fin-modal-bg {
     position: fixed;
     top: 0; left: 0; width: 100vw; height: 100vh;
@@ -192,32 +246,104 @@
     white-space: nowrap;
   }
   .custom-fin-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 480px) {
+    .finance-card { padding: 14px 12px; }
+    .finance-box { padding: 12px 10px; }
+  }
 </style>
 
 <div class="finance-card mb-4">
-  <div class="d-flex align-items-center justify-content-between mb-3">
+  <div class="d-flex align-items-center justify-content-between mb-3 gap-2 flex-wrap">
     <div class="d-flex align-items-center gap-2">
       <span style="font-size: 1.3rem;">🏛️</span>
-      <h6 class="fw-bold mb-0 text-white">길드 비용 및 금고 현황</h6>
+      <h6 class="fw-bold mb-0 text-white" id="financeMainHeaderTitle">길드 비용 및 금고 현황</h6>
     </div>
-    <div class="d-flex gap-1">
-      <button class="btn btn-outline-warning btn-xs py-1 px-2" style="font-size: 0.75rem;" onclick="window.togglePayoutCalcModal()">
+    <div class="d-flex gap-1 flex-wrap">
+      <button type="button" class="btn btn-outline-success btn-xs py-1 px-2 fw-bold" id="btnToggleFundTransfer" style="display: none; font-size: 0.74rem; white-space: nowrap;" onclick="window.toggleFundTransferBox()">
+        <i class="fa-solid fa-right-left me-1"></i>자금이동
+      </button>
+      <button type="button" class="btn btn-outline-warning btn-xs py-1 px-2" style="font-size: 0.74rem; white-space: nowrap;" onclick="window.togglePayoutCalcModal()">
         <i class="fa-solid fa-calculator me-1"></i>지급계산기
       </button>
-      <button class="btn btn-outline-info btn-xs py-1 px-2" style="font-size: 0.75rem;" onclick="window.copyFinanceReportForKakao()">
+      <button type="button" class="btn btn-outline-info btn-xs py-1 px-2" style="font-size: 0.74rem; white-space: nowrap;" onclick="window.copyFinanceReportForKakao()">
         <i class="fa-solid fa-share-nodes me-1"></i>카톡 복사
       </button>
     </div>
   </div>
 
-  <!-- 1. 길드 금고 총 잔액 배너 -->
+  <!-- 1. 길드 금고 총 잔액 배너 + (연합관리 ON 시) 길드별 잔액 그리드 -->
   <div class="vault-banner">
-    <div class="text-secondary small fw-bold mb-1">현재 길드 금고 보유액</div>
+    <div class="text-secondary small fw-bold mb-1" id="vaultBannerTitle">현재 길드 금고 보유액</div>
     <div class="vault-amount"><span id="vaultBalanceText">0</span> <small class="fs-6 text-light">다이아</small></div>
     <div class="d-flex justify-content-center gap-3 mt-2 text-secondary" style="font-size: 0.75rem;">
       <span>누적 적립: <strong class="text-success" id="vaultIncomeText">+0</strong></span>
       <span>누적 지출: <strong class="text-danger" id="vaultExpenseText">-0</strong></span>
     </div>
+
+    <!-- 연합관리 ON 시 표시되는 [길드별 금액] 그리드 -->
+    <div id="allianceVaultGridContainer" class="alliance-vault-grid" style="display: none;"></div>
+  </div>
+
+  <!-- [연합관리 전용] 길드 간 자금이동 패널 (세율 설정 및 세후 실수령액 자동 계산) -->
+  <div class="finance-box border-success border-opacity-50" id="fundTransferBox" style="display: none; background: #091622;">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small fw-bold text-success"><i class="fa-solid fa-right-left me-1"></i> 연합 길드 간 자금 이동 (세율 자동 차감)</span>
+      <button type="button" class="btn-close btn-close-white" style="font-size: 0.7rem;" onclick="window.toggleFundTransferBox()"></button>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-6">
+        <label class="form-label small text-secondary mb-1" style="font-size: 0.72rem;">보내는 길드 (출금)</label>
+        <select id="transferFromGuild" class="form-select input-custom-finance" onchange="window.updateFundTransferPreview()"></select>
+      </div>
+      <div class="col-6">
+        <label class="form-label small text-secondary mb-1" style="font-size: 0.72rem;">받는 길드 (입금)</label>
+        <select id="transferToGuild" class="form-select input-custom-finance" onchange="window.updateFundTransferPreview()"></select>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-7">
+        <label class="form-label small text-secondary mb-1" style="font-size: 0.72rem;">이동 보낼 금액 (다이아)</label>
+        <input type="text" id="transferSendAmount" class="form-control input-custom-finance" placeholder="예: 10,000" onkeyup="window.formatCommaInput(this); window.updateFundTransferPreview();">
+      </div>
+      <div class="col-5">
+        <label class="form-label small text-warning fw-bold mb-1" style="font-size: 0.72rem;">적용 세율 (%)</label>
+        <select id="transferTaxRate" class="form-select input-custom-finance" onchange="window.updateFundTransferPreview()">
+          <option value="5" selected>5% (거래소 기본)</option>
+          <option value="0">0% (무세율)</option>
+          <option value="3">3%</option>
+          <option value="10">10%</option>
+          <option value="15">15%</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label small text-secondary mb-1" style="font-size: 0.72rem;">이동 사유 / 비고 (선택)</label>
+      <input type="text" id="transferMemoInput" class="form-control input-custom-finance" placeholder="예: 1길드 ➔ 2길드 분배 지원금 이동">
+    </div>
+
+    <!-- 자금이동 세율 계산 미리보기 -->
+    <div class="diff-calc-info mb-2">
+      <div class="d-flex justify-content-between small text-secondary">
+        <span>보내는 길드 출금액:</span>
+        <strong class="text-danger" id="tfPreviewSendText">-0 D</strong>
+      </div>
+      <div class="d-flex justify-content-between small text-secondary mt-1">
+        <span>거래/송금 세금 차감 (<strong id="tfPreviewRateText" class="text-warning">5%</strong>):</span>
+        <strong class="text-warning" id="tfPreviewTaxText">-0 D</strong>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top border-secondary border-opacity-25">
+        <span class="text-white small fw-bold">👉 받는 길드 실수령 입금액:</span>
+        <strong class="fs-6 fw-bold text-success" id="tfPreviewReceiveText">+0 다이아</strong>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-success btn-sm w-100 fw-bold py-2" id="btnExecuteFundTransfer" onclick="window.executeGuildFundTransfer()">
+      <i class="fa-solid fa-paper-plane me-1"></i> 세율 적용 자금이동 실행
+    </button>
   </div>
 
   <!-- 유동적 지급계산기 (40%~100% 지원) -->
@@ -227,7 +353,6 @@
       <button class="btn-close btn-close-white" style="font-size: 0.7rem;" onclick="window.togglePayoutCalcModal()"></button>
     </div>
 
-    <!-- 계산기 전용 날짜 퀵 필터 -->
     <div class="mb-2">
       <div class="d-flex gap-1 mb-1">
         <button class="quick-filter-btn active flex-fill" id="cBtnThisWeek" onclick="window.setCalcQuickRange('thisWeek')">이번 주</button>
@@ -246,7 +371,6 @@
       </div>
     </div>
 
-    <!-- 기준 수익 원금 입력 -->
     <div class="mb-2">
       <div class="d-flex justify-content-between text-secondary mb-1" style="font-size: 0.72rem;">
         <span>선택 기간 총 수익 원금:</span>
@@ -255,7 +379,6 @@
       <input type="text" id="calcBaseAmount" class="form-control input-custom-finance" placeholder="수익금 자동 집계 중..." onkeyup="window.formatCommaInput(this); window.runPayoutSimulation();">
     </div>
 
-    <!-- 40% ~ 100% 분배율 선택 버튼 -->
     <div class="mb-2">
       <label class="form-label text-secondary mb-1" style="font-size: 0.72rem;">총 분배 지급 비율 선택:</label>
       <div class="d-flex flex-wrap gap-1">
@@ -269,7 +392,6 @@
       </div>
     </div>
 
-    <!-- 시트 관리비(10%) 추가/제외 토글 버튼 -->
     <div class="mb-2">
       <div class="d-flex justify-content-between align-items-center mb-1">
         <label class="form-label text-secondary mb-0" style="font-size: 0.72rem;">시트 관리비 수고비 (분배금의 10%):</label>
@@ -284,7 +406,6 @@
       </div>
     </div>
 
-    <!-- 시뮬레이션 결과 표 -->
     <div class="p-2 rounded mb-2" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(251, 191, 36, 0.25);">
       <div class="d-flex justify-content-between text-secondary mb-1" style="font-size: 0.72rem;">
         <span>💰 총 분배 집행액 (<strong id="calcTotalDistRateText" class="text-warning">70%</strong>):</span>
@@ -304,7 +425,6 @@
       </div>
     </div>
 
-    <!-- 계산기 결과 카톡 공유 버튼 -->
     <button type="button" class="btn btn-outline-warning btn-sm w-100 fw-bold py-1" onclick="window.copyCalcResultForKakao()">
       <i class="fa-solid fa-share-nodes me-1"></i> 분배 계산 결과 카톡 복사
     </button>
@@ -353,6 +473,12 @@
 
     <!-- 기타 수입(입금) -->
     <div id="formIncomeArea">
+      <!-- 연합관리 ON 시 입금 대상 길드 선택 -->
+      <div class="mb-2" id="incomeTargetGuildWrap" style="display: none;">
+        <label class="form-label small text-info fw-bold mb-1"><i class="fa-solid fa-landmark me-1"></i>입금 대상 길드 금고</label>
+        <select id="incomeTargetGuildId" class="form-select input-custom-finance" onchange="window.calculateIncomeDiff()"></select>
+      </div>
+
       <div class="d-flex gap-1 mb-3">
         <div class="income-mode-pill active" id="pillModeTotal" onclick="window.setIncomeCalcMode('total')">
           <i class="fa-solid fa-calculator me-1"></i>게임 금고 총액 입력
@@ -375,7 +501,7 @@
         <div class="col-12" id="boxIncomeDiffCalc">
           <div class="diff-calc-info">
             <div class="d-flex justify-content-between align-items-center small text-secondary">
-              <span>현재 장부 기준 잔액: <strong class="text-light" id="diffPrevBalanceText">0 D</strong></span>
+              <span>해당 길드 장부 잔액: <strong class="text-light" id="diffPrevBalanceText">0 D</strong></span>
               <span>입력 총액: <strong class="text-info" id="diffInputTotalText">0 D</strong></span>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top border-secondary border-opacity-25">
@@ -403,6 +529,11 @@
 
     <!-- 길드 지출(출금) -->
     <div id="formExpenseArea" style="display: none;">
+      <div class="mb-2" id="expenseTargetGuildWrap" style="display: none;">
+        <label class="form-label small text-info fw-bold mb-1"><i class="fa-solid fa-landmark me-1"></i>출금 대상 길드 금고</label>
+        <select id="expenseTargetGuildId" class="form-select input-custom-finance"></select>
+      </div>
+
       <div class="row g-2 mb-2">
         <div class="col-6">
           <label class="form-label small text-secondary mb-1">지출 일자</label>
@@ -431,8 +562,10 @@
 
   <!-- 4. 금고 입출금 전체 히스토리 -->
   <div class="finance-box mb-0">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <span class="small fw-bold text-secondary">📜 금고 입출금 내역 <small class="text-info fw-normal">(클릭 시 수정/삭제)</small></span>
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="small fw-bold text-secondary">
+        📜 금고 입출금 내역 <small class="text-info fw-normal" id="finLogFilterBadge">(클릭 시 수정/삭제)</small>
+      </span>
       <button class="btn btn-outline-secondary btn-xs py-0 px-2" style="font-size: 0.72rem;" onclick="window.loadFinanceData()">
         <i class="fa-solid fa-arrows-rotate me-1"></i>새로고침
       </button>
@@ -452,6 +585,11 @@
     </div>
     <div class="p-3">
       <input type="hidden" id="modalEditId">
+
+      <div class="mb-2" id="modalEditGuildWrap" style="display: none;">
+        <label class="form-label text-info fw-bold mb-1" style="font-size: 0.75rem;">소속 길드 금고:</label>
+        <select id="modalEditGuildId" class="form-control input-custom-finance"></select>
+      </div>
       
       <div class="mb-2">
         <label class="form-label text-secondary mb-1" style="font-size: 0.75rem;">기준 일자:</label>
@@ -505,7 +643,9 @@
 <script>
   window.lastFinanceData = { 
     logs: [], 
-    currentBalance: 0, 
+    currentBalance: 0,
+    balanceByGuild: {},
+    auctionIncomeByGuild: {},
     totalAuctionIncome: 0, 
     filteredIncome: 0, 
     totalIncome: 0, 
@@ -516,7 +656,19 @@
   window.currentIncomeMode = 'total';
   window.calculatedNetIncome = 0;
   window.activeGuildName = "ECLIPSE";
+  window.finUseAllianceMode = false;
+  window.finAllianceGuilds = [{ id: "G1", name: "불편한사람들" }];
+  window.finSelectedGuildFilter = "ALL";
   window.finToastTimer = null;
+
+  function escapeFinHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
   window.showFinToast = function(msg, icon = "✅") {
     const toast = document.getElementById("finToastBox");
@@ -532,22 +684,193 @@
     window.finToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
   };
 
-  async function loadConfiguredGuildName() {
+  window.getFinGuildNameById = function(gid) {
+    const found = window.finAllianceGuilds.find(g => g.id === gid);
+    return found ? found.name : (window.finAllianceGuilds[0]?.name || window.activeGuildName);
+  };
+
+  async function loadConfiguredGuildSettingsForFinance() {
     try {
-      const cached = sessionStorage.getItem("guild_name");
-      if (cached) {
-        window.activeGuildName = cached;
-        return;
+      const res = await apiRequest("guild_settings?key=in.(guild_name,use_alliance_mode,alliance_guild_count,alliance_guilds)");
+      const map = {};
+      (res || []).forEach(r => { map[r.key] = r.value; });
+
+      if (map["guild_name"]) {
+        window.activeGuildName = map["guild_name"];
+        sessionStorage.setItem("guild_name", map["guild_name"]);
       }
-      const res = await apiRequest("guild_settings?key=eq.guild_name");
-      if (res && res.length > 0 && res[0].value) {
-        window.activeGuildName = res[0].value;
-        sessionStorage.setItem("guild_name", res[0].value);
+
+      window.finUseAllianceMode = (map["use_alliance_mode"] === "true");
+      const count = Math.min(10, Math.max(2, parseInt(map["alliance_guild_count"], 10) || 2));
+      let parsed = [];
+      try {
+        parsed = JSON.parse(map["alliance_guilds"] || "[]");
+      } catch (e) {}
+
+      if (window.finUseAllianceMode && Array.isArray(parsed) && parsed.length > 0) {
+        window.finAllianceGuilds = parsed.slice(0, count).map((g, idx) => ({
+          id: g.id || `G${idx + 1}`,
+          name: g.name || (idx === 0 ? window.activeGuildName : `${idx + 1}길드`)
+        }));
+      } else {
+        window.finAllianceGuilds = [{ id: "G1", name: window.activeGuildName }];
       }
-    } catch (e) {
-      window.activeGuildName = "ECLIPSE";
-    }
+
+      const transferBtn = document.getElementById("btnToggleFundTransfer");
+      const incWrap = document.getElementById("incomeTargetGuildWrap");
+      const expWrap = document.getElementById("expenseTargetGuildWrap");
+      const editWrap = document.getElementById("modalEditGuildWrap");
+      const bannerTitle = document.getElementById("vaultBannerTitle");
+
+      if (window.finUseAllianceMode) {
+        if (transferBtn) transferBtn.style.display = "inline-block";
+        if (incWrap) incWrap.style.display = "block";
+        if (expWrap) expWrap.style.display = "block";
+        if (editWrap) editWrap.style.display = "block";
+        if (bannerTitle) bannerTitle.innerText = "현재 연합 총 금고 보유액";
+
+        const optionsHtml = window.finAllianceGuilds.map((g, i) =>
+          `<option value="${escapeFinHtml(g.id)}">${i + 1}길드: ${escapeFinHtml(g.name)}</option>`
+        ).join("");
+
+        ["incomeTargetGuildId", "expenseTargetGuildId", "modalEditGuildId", "transferFromGuild", "transferToGuild"].forEach(selId => {
+          const el = document.getElementById(selId);
+          if (el) el.innerHTML = optionsHtml;
+        });
+
+        const toSel = document.getElementById("transferToGuild");
+        if (toSel && window.finAllianceGuilds.length >= 2) {
+          toSel.value = window.finAllianceGuilds[1].id;
+        }
+      } else {
+        if (transferBtn) transferBtn.style.display = "none";
+        if (incWrap) incWrap.style.display = "none";
+        if (expWrap) expWrap.style.display = "none";
+        if (editWrap) editWrap.style.display = "none";
+        if (bannerTitle) bannerTitle.innerText = "현재 길드 금고 보유액";
+      }
+    } catch (e) {}
   }
+
+  window.renderAllianceVaultGrid = function() {
+    const grid = document.getElementById("allianceVaultGridContainer");
+    if (!grid) return;
+
+    if (!window.finUseAllianceMode) {
+      grid.style.display = "none";
+      return;
+    }
+
+    grid.style.display = "grid";
+    const balMap = window.lastFinanceData.balanceByGuild || {};
+
+    grid.innerHTML = window.finAllianceGuilds.map((g, i) => {
+      const bal = balMap[g.id] || 0;
+      const isSelected = (window.finSelectedGuildFilter === g.id);
+      return `
+        <div class="alliance-vault-cell ${isSelected ? 'active-filter' : ''}" data-gid="${escapeFinHtml(g.id)}" onclick="window.toggleFinanceGuildFilter(this)">
+          <div class="alliance-vault-gname">${i + 1}길드 · ${escapeFinHtml(g.name)}</div>
+          <div class="alliance-vault-gbal">${bal.toLocaleString()} <small style="font-size:0.7rem; color:#cbd5e1;">D</small></div>
+        </div>
+      `;
+    }).join("");
+  };
+
+  window.toggleFinanceGuildFilter = function(el) {
+    const gid = el?.getAttribute("data-gid") || "ALL";
+    window.finSelectedGuildFilter = (window.finSelectedGuildFilter === gid) ? "ALL" : gid;
+    window.renderAllianceVaultGrid();
+    window.renderFinanceLogs(window.lastFinanceData.logs);
+
+    const badge = document.getElementById("finLogFilterBadge");
+    if (badge) {
+      badge.innerText = window.finSelectedGuildFilter === "ALL"
+        ? "(클릭 시 수정/삭제)"
+        : `(${window.getFinGuildNameById(window.finSelectedGuildFilter)} 필터중 · 재클릭 시 전체)`;
+    }
+  };
+
+  /* ==========================================
+     길드 간 자금이동 기능
+     ========================================== */
+  window.toggleFundTransferBox = function() {
+    const box = document.getElementById("fundTransferBox");
+    if (!box) return;
+    const isOpening = (box.style.display === "none" || !box.style.display);
+    box.style.display = isOpening ? "block" : "none";
+    if (isOpening) {
+      document.getElementById("transferSendAmount").value = "";
+      document.getElementById("transferMemoInput").value = "";
+      window.updateFundTransferPreview();
+    }
+  };
+
+  window.updateFundTransferPreview = function() {
+    const rawVal = String(document.getElementById("transferSendAmount")?.value || "").replace(/[^0-9]/g, "");
+    const sendAmt = parseInt(rawVal, 10) || 0;
+    const rate = parseFloat(document.getElementById("transferTaxRate")?.value || "5") || 0;
+
+    const taxAmt = Math.floor(sendAmt * (rate / 100));
+    const netReceive = Math.max(0, sendAmt - taxAmt);
+
+    document.getElementById("tfPreviewSendText").innerText = `-${sendAmt.toLocaleString()} D`;
+    document.getElementById("tfPreviewRateText").innerText = `${rate}%`;
+    document.getElementById("tfPreviewTaxText").innerText = `-${taxAmt.toLocaleString()} D`;
+    document.getElementById("tfPreviewReceiveText").innerText = `+${netReceive.toLocaleString()} 다이아`;
+  };
+
+  window.executeGuildFundTransfer = async function() {
+    const fromId = document.getElementById("transferFromGuild").value;
+    const toId = document.getElementById("transferToGuild").value;
+    const rawVal = String(document.getElementById("transferSendAmount").value || "").replace(/[^0-9]/g, "");
+    const sendAmt = parseInt(rawVal, 10) || 0;
+    const taxRate = parseFloat(document.getElementById("transferTaxRate").value || "5") || 0;
+    const memo = document.getElementById("transferMemoInput").value.trim();
+
+    if (fromId === toId) return window.showFinToast("보내는 길드와 받는 길드가 서로 달라야 합니다!", "⚠️");
+    if (sendAmt <= 0) return window.showFinToast("이동 보낼 다이아 금액을 입력해주세요!", "⚠️");
+
+    const fromName = window.getFinGuildNameById(fromId);
+    const toName = window.getFinGuildNameById(toId);
+    const taxAmt = Math.floor(sendAmt * (taxRate / 100));
+    const netReceive = sendAmt - taxAmt;
+
+    const ok = confirm(
+      `[🔄 길드 간 자금 이동 실행]\n` +
+      `• 보내는 길드: ${fromName} (-${sendAmt.toLocaleString()} D)\n` +
+      `• 적용 세율(${taxRate}%): -${taxAmt.toLocaleString()} D\n` +
+      `• 받는 길드: ${toName} (+${netReceive.toLocaleString()} D 실수령)\n\n` +
+      `양쪽 금고 장부에 동시 반영하시겠습니까?`
+    );
+    if (!ok) return;
+
+    const btn = document.getElementById("btnExecuteFundTransfer");
+    btn.disabled = true;
+
+    try {
+      const res = await apiRequest("rpc/transfer_guild_funds", "POST", {
+        p_from_guild_id: fromId,
+        p_from_guild_name: fromName,
+        p_to_guild_id: toId,
+        p_to_guild_name: toName,
+        p_send_amount: sendAmt,
+        p_tax_rate: taxRate,
+        p_memo: memo
+      });
+
+      if (!res || !res.success) {
+        throw new Error(res?.error || "자금이동 처리 실패");
+      }
+
+      window.showFinToast(`✅ 자금이동 완료! (${fromName} → ${toName} +${netReceive.toLocaleString()}D)`, "🎉");
+      document.getElementById("fundTransferBox").style.display = "none";
+      await window.loadFinanceData();
+    } catch (err) {
+      window.showFinToast("자금이동 실패: " + err.message, "❌");
+    } finally {
+      btn.disabled = false;
+    }
+  };
 
   window.formatDateToYYYYMMDD = function(d) {
     const year = d.getFullYear();
@@ -576,7 +899,7 @@
     if (mode === 'total') {
       pillTotal.classList.add('active');
       pillDirect.classList.remove('active');
-      label.innerText = "금고 총 보유액(다이아)";
+      label.innerText = "인게임 금고 총 보유액 (다이아)";
       input.placeholder = "금고 총액 입력";
       diffBox.style.display = 'block';
     } else {
@@ -589,10 +912,19 @@
     window.calculateIncomeDiff();
   };
 
-  // 🎯 공식 적용: 이번주 입금액 = 인게임총액(inputVal) - 현재잔액(currentBalance) - 경매낙찰금(auctionIncome)
+  // 공식 적용: 이번주 입금액 = 인게임총액 - 해당 길드 장부 잔액 - 해당 길드 경매낙찰금
   window.calculateIncomeDiff = function() {
-    const currentBalance = window.lastFinanceData.currentBalance || 0;
-    const auctionIncome = window.lastFinanceData.totalAuctionIncome || 0;
+    const targetGid = window.finUseAllianceMode
+      ? (document.getElementById('incomeTargetGuildId')?.value || 'G1')
+      : 'G1';
+
+    const currentBalance = window.finUseAllianceMode
+      ? (window.lastFinanceData.balanceByGuild?.[targetGid] || 0)
+      : (window.lastFinanceData.currentBalance || 0);
+
+    const auctionIncome = window.finUseAllianceMode
+      ? (window.lastFinanceData.auctionIncomeByGuild?.[targetGid] || 0)
+      : (window.lastFinanceData.totalAuctionIncome || 0);
     
     document.getElementById('diffPrevBalanceText').innerText = currentBalance.toLocaleString() + ' D';
 
@@ -856,6 +1188,7 @@
         const inFilter = (!start || dStr >= start) && (!end || dStr <= end);
         return {
           id: r.id,
+          guildId: r.guild_id || 'G1',
           type: typeStr,
           category: r.category || '',
           amount: Number(r.amount) || 0,
@@ -869,21 +1202,36 @@
       let totalIncome = 0;
       let totalExpense = 0;
       let filteredIncome = 0;
-      let totalAuctionIncome = 0; // 경매낙찰금 총액
+      let totalAuctionIncome = 0;
+
+      const balanceByGuild = {};
+      const auctionIncomeByGuild = {};
+      window.finAllianceGuilds.forEach(g => {
+        balanceByGuild[g.id] = 0;
+        auctionIncomeByGuild[g.id] = 0;
+      });
 
       logs.forEach(l => {
+        const gid = l.guildId || 'G1';
+        if (balanceByGuild[gid] === undefined) balanceByGuild[gid] = 0;
+        if (auctionIncomeByGuild[gid] === undefined) auctionIncomeByGuild[gid] = 0;
+
         if (l.type === '입금') {
           totalIncome += l.amount;
+          balanceByGuild[gid] += l.amount;
+
           if (l.inFilter) {
             filteredIncome += l.amount;
             const cat = String(l.category || '');
             const rsn = String(l.reason || '');
             if (cat.includes('경매') || cat.includes('아이템경매') || rsn.includes('경매') || rsn.includes('낙찰')) {
               totalAuctionIncome += l.amount;
+              auctionIncomeByGuild[gid] += l.amount;
             }
           }
         } else if (l.type === '출금') {
           totalExpense += l.amount;
+          balanceByGuild[gid] -= l.amount;
           if (l.inFilter) filteredIncome -= l.amount;
         }
       });
@@ -893,6 +1241,8 @@
       window.lastFinanceData = {
         logs: logs,
         currentBalance: currentBalance,
+        balanceByGuild: balanceByGuild,
+        auctionIncomeByGuild: auctionIncomeByGuild,
         totalAuctionIncome: totalAuctionIncome,
         totalIncome: totalIncome,
         totalExpense: totalExpense,
@@ -904,6 +1254,7 @@
       document.getElementById('vaultExpenseText').innerText = '-' + totalExpense.toLocaleString();
       document.getElementById('filteredIncomeText').innerText = filteredIncome.toLocaleString();
 
+      window.renderAllianceVaultGrid();
       window.renderFinanceLogs(logs);
       window.calculateIncomeDiff();
 
@@ -922,22 +1273,30 @@
     const container = document.getElementById('financeLogsList');
     if (!container) return;
 
-    if (!logs || logs.length === 0) {
+    let displayLogs = logs || [];
+    if (window.finUseAllianceMode && window.finSelectedGuildFilter !== "ALL") {
+      displayLogs = displayLogs.filter(l => (l.guildId || 'G1') === window.finSelectedGuildFilter);
+    }
+
+    if (displayLogs.length === 0) {
       container.innerHTML = '<div class="text-secondary small text-center py-3">입출금 기록이 없습니다.</div>';
       return;
     }
 
-    container.innerHTML = logs.map(l => {
+    container.innerHTML = displayLogs.map(l => {
       const isIncome = (l.type === '입금');
       const badgeClass = isIncome ? 'text-success' : 'text-danger';
       const sign = isIncome ? '+' : '-';
       const bgStyle = l.inFilter ? 'background: #0d1a33;' : 'background: #090e1c; opacity: 0.8;';
+      const guildTag = window.finUseAllianceMode
+        ? `<span class="guild-badge-mini">${escapeFinHtml(window.getFinGuildNameById(l.guildId))}</span>`
+        : '';
 
       return `
-        <div class="finance-log-item" style="${bgStyle}" onclick="window.openEditFinanceModal(${l.id})" title="클릭하여 수정 또는 삭제">
+        <div class="finance-log-item" style="${bgStyle}" onclick="window.openEditFinanceModal(${Number(l.id)})" title="클릭하여 수정 또는 삭제">
           <div style="flex: 1; min-width: 0; padding-right: 10px;">
-            <div class="fw-bold text-white small" style="word-break: break-all; line-height: 1.35;">${l.reason}</div>
-            <div class="text-secondary mt-1" style="font-size: 0.72rem;">${l.dateTime} • ${l.note ? l.note + ' • ' : ''}${l.type}</div>
+            <div class="fw-bold text-white small" style="word-break: break-all; line-height: 1.35;">${guildTag}${escapeFinHtml(l.reason)}</div>
+            <div class="text-secondary mt-1" style="font-size: 0.72rem;">${escapeFinHtml(l.dateTime)} • ${l.note ? escapeFinHtml(l.note) + ' • ' : ''}${escapeFinHtml(l.type)}</div>
           </div>
           <div class="text-end" style="white-space: nowrap; flex-shrink: 0;">
             <span class="fw-bold fs-6 ${badgeClass}">${sign}${Number(l.amount).toLocaleString()} <small style="font-size: 0.7rem; color: #cbd5e1;">다이아</small></span>
@@ -958,6 +1317,11 @@
     document.getElementById('modalEditCategory').value = item.category || '';
     document.getElementById('modalEditReason').value = item.reason || '';
 
+    if (window.finUseAllianceMode) {
+      const editGuildSel = document.getElementById('modalEditGuildId');
+      if (editGuildSel) editGuildSel.value = item.guildId || 'G1';
+    }
+
     document.getElementById('financeEditModal').style.display = 'flex';
   };
 
@@ -972,6 +1336,9 @@
     const rawAmt = document.getElementById('modalEditAmount').value.replace(/[^0-9]/g, '');
     const category = document.getElementById('modalEditCategory').value.trim();
     const reason = document.getElementById('modalEditReason').value.trim();
+    const guildId = window.finUseAllianceMode
+      ? (document.getElementById('modalEditGuildId')?.value || 'G1')
+      : 'G1';
 
     if (!rawAmt || parseInt(rawAmt, 10) <= 0) return window.showFinToast("금액을 올바르게 입력해주세요.", "⚠️");
     if (!date) return window.showFinToast("일자를 선택해주세요.", "⚠️");
@@ -986,7 +1353,8 @@
         amount: parseInt(rawAmt, 10),
         category: category,
         reason: reason || `${date} ${type}`,
-        created_at: customCreatedAt
+        created_at: customCreatedAt,
+        guild_id: guildId
       });
 
       window.showFinToast("✅ 내역이 성공적으로 수정되었습니다.", "🎉");
@@ -1023,6 +1391,9 @@
     const reason = document.getElementById('incomeReason').value.trim();
     const rawInputVal = document.getElementById('incomeAmount').value.replace(/[^0-9]/g, '');
     const note = document.getElementById('incomeNote').value.trim();
+    const targetGuildId = window.finUseAllianceMode
+      ? (document.getElementById('incomeTargetGuildId')?.value || 'G1')
+      : 'G1';
 
     if (!reason || !rawInputVal) return window.showFinToast("수익 내역과 금액을 모두 입력해주세요!", "⚠️");
 
@@ -1031,10 +1402,13 @@
 
     if (window.currentIncomeMode === 'total') {
       const inputTotal = parseInt(rawInputVal, 10);
-      const currentBalance = window.lastFinanceData.currentBalance || 0;
-      const auctionIncome = window.lastFinanceData.totalAuctionIncome || 0;
+      const currentBalance = window.finUseAllianceMode
+        ? (window.lastFinanceData.balanceByGuild?.[targetGuildId] || 0)
+        : (window.lastFinanceData.currentBalance || 0);
+      const auctionIncome = window.finUseAllianceMode
+        ? (window.lastFinanceData.auctionIncomeByGuild?.[targetGuildId] || 0)
+        : (window.lastFinanceData.totalAuctionIncome || 0);
       
-      // 공식: 이번주 입금액 = 인게임총액 - 현재잔액 - 경매낙찰금
       finalDepositAmount = inputTotal - currentBalance - auctionIncome;
 
       if (finalDepositAmount <= 0) {
@@ -1062,10 +1436,12 @@
         category: '수익금입금',
         amount: finalDepositAmount,
         reason: fullReason,
-        created_at: customCreatedAt
+        created_at: customCreatedAt,
+        guild_id: targetGuildId
       }]);
 
-      window.showFinToast(`✅ ${finalDepositAmount.toLocaleString()} 다이아가 금고에 입금 처리되었습니다.`, "🎉");
+      const guildPrefix = window.finUseAllianceMode ? `[${window.getFinGuildNameById(targetGuildId)}] ` : '';
+      window.showFinToast(`✅ ${guildPrefix}${finalDepositAmount.toLocaleString()} 다이아가 금고에 입금 처리되었습니다.`, "🎉");
       document.getElementById('incomeReason').value = '';
       document.getElementById('incomeAmount').value = '';
       document.getElementById('incomeNote').value = '';
@@ -1082,6 +1458,9 @@
     const reason = document.getElementById('expenseReason').value.trim();
     const amountVal = document.getElementById('expenseAmount').value.replace(/[^0-9]/g, '');
     const note = document.getElementById('expenseNote').value.trim();
+    const targetGuildId = window.finUseAllianceMode
+      ? (document.getElementById('expenseTargetGuildId')?.value || 'G1')
+      : 'G1';
 
     if (!reason || !amountVal) return window.showFinToast("지출 사유와 금액을 모두 입력해주세요!", "⚠️");
 
@@ -1099,7 +1478,8 @@
         category: '길드지출',
         amount: amount,
         reason: fullReason,
-        created_at: customCreatedAt
+        created_at: customCreatedAt,
+        guild_id: targetGuildId
       }]);
 
       window.showFinToast("✅ 지출 등록이 완료되었습니다.", "🎉");
@@ -1119,13 +1499,24 @@
 
     if (incomeLogs.length === 0) return window.showFinToast("선택된 기간에 공유할 순수익 내역이 없습니다.", "⚠️");
 
-    let logLines = incomeLogs.map(l => `• [${l.dateTime}] ${l.reason}: +${Number(l.amount).toLocaleString()} 다이아`).join('\n');
+    let logLines = incomeLogs.map(l => {
+      const gTag = window.finUseAllianceMode ? `[${window.getFinGuildNameById(l.guildId)}] ` : '';
+      return `• [${l.dateTime}] ${gTag}${l.reason}: +${Number(l.amount).toLocaleString()} 다이아`;
+    }).join('\n');
     const gName = window.activeGuildName || "길드";
 
-    const shareText = `[🏛️ ${gName} 길드 주간 순수익 보고]\n` +
+    let guildBalanceSection = '';
+    if (window.finUseAllianceMode) {
+      const balMap = window.lastFinanceData.balanceByGuild || {};
+      const lines = window.finAllianceGuilds.map(g => `  └ ${g.name}: ${(balMap[g.id] || 0).toLocaleString()} 다이아`).join('\n');
+      guildBalanceSection = `\n[길드별 금고 잔액]\n${lines}\n`;
+    }
+
+    const shareText = `[🏛️ ${gName} ${window.finUseAllianceMode ? '연합' : '길드'} 주간 순수익 보고]\n` +
       `• 집계 기간: ${start} ~ ${end}\n` +
       `• 주간 누적 순수익: ${(window.lastFinanceData.filteredIncome || 0).toLocaleString()} 다이아\n` +
-      `• 현재 금고 잔액: ${(window.lastFinanceData.currentBalance || 0).toLocaleString()} 다이아\n\n` +
+      `• 현재 총 금고 잔액: ${(window.lastFinanceData.currentBalance || 0).toLocaleString()} 다이아\n` +
+      `${guildBalanceSection}\n` +
       `[순수익 입금 상세]\n${logLines}\n\n` +
       `※ 해당 순수익금은 주간 정산 규정에 따라 분배됩니다.`;
 
@@ -1136,8 +1527,8 @@
   };
 
   (async function initFinanceModule() {
-    await loadConfiguredGuildName();
-    const today = new Date().toISOString().split('T')[0];
+    await loadConfiguredGuildSettingsForFinance();
+    const today = typeof getKSTDateString === "function" ? getKSTDateString() : new Date().toISOString().split('T')[0];
     document.getElementById('incomeDate').value = today;
     document.getElementById('expenseDate').value = today;
 
