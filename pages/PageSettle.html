@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 정산 및 자금 배분
+     [ECLIPSE 길드관리] 길드 정산 및 자금 배분 (연합 금고별 차감 및 지급현황 복사 지원)
      경로: pages/PageSettle.html
      ========================================== -->
 <style>
@@ -211,6 +211,19 @@
     flex-shrink: 0;
   }
 
+  .badge-guild-settle {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #34d399;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    vertical-align: middle;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .payout-gold {
     font-size: 1.05rem;
     font-weight: 800;
@@ -223,11 +236,25 @@
     border: none;
     color: #fff;
     font-weight: 700;
-    font-size: 0.92rem;
-    padding: 11px;
+    font-size: 0.86rem;
+    padding: 11px 10px;
     border-radius: 12px;
     box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35);
     cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-copy-admin-guild {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+    border: none;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.86rem;
+    padding: 11px 10px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35);
+    cursor: pointer;
+    white-space: nowrap;
   }
 
   .tab-btn-settle {
@@ -350,7 +377,6 @@
   }
   .custom-settle-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* 📱 휴대용 기기별 반응형 미디어 쿼리 */
   @media (max-width: 480px) {
     .settle-card {
       padding: 14px 12px;
@@ -363,6 +389,10 @@
     }
     .payout-gold {
       font-size: 0.95rem;
+    }
+    .btn-copy-settle, .btn-copy-admin-guild {
+      font-size: 0.78rem;
+      padding: 10px 6px;
     }
   }
 </style>
@@ -377,7 +407,6 @@
       <button class="btn btn-outline-warning btn-xs py-1 px-2" style="font-size: 0.75rem; white-space: nowrap;" onclick="window.toggleDirectDistForm()">
         <i class="fa-solid fa-hand-holding-dollar me-1"></i>길드자금 분배
       </button>
-      <!-- 슈퍼관리자 전용 정산 관리/삭제 토글 버튼 -->
       <button class="btn btn-outline-danger btn-xs py-1 px-2" id="btnAdminSettleManage" style="font-size: 0.75rem; display: none; white-space: nowrap;" onclick="window.toggleAdminManageBox()">
         <i class="fa-solid fa-gear me-1"></i>수정/삭제
       </button>
@@ -391,7 +420,6 @@
       <button type="button" class="btn-close btn-close-white flex-shrink-0" style="font-size: 0.7rem;" onclick="window.toggleAdminManageBox()"></button>
     </div>
 
-    <!-- 1. 기간별 일괄 삭제 -->
     <div class="mb-3 p-2 rounded" style="background: #080d1a; border: 1px solid #331526;">
       <label class="form-label text-secondary mb-1 fw-bold" style="font-size: 0.72rem;">📅 기간별 주간 분배 기록 일괄 삭제:</label>
       <div class="d-flex flex-wrap gap-1 mb-1">
@@ -403,7 +431,6 @@
       <div class="text-secondary" style="font-size: 0.68rem; word-break: keep-all;">* 선택 기간의 주간자금정산 배당 및 금고 출금 로그가 삭제됩니다. (개별 보스 아이템 분배는 보존)</div>
     </div>
 
-    <!-- 2. 개인별 기록 삭제 -->
     <div class="p-2 rounded" style="background: #080d1a; border: 1px solid #331526;">
       <label class="form-label text-secondary mb-1 fw-bold" style="font-size: 0.72rem;">👤 특정 길드원 정산 배당 단독 삭제:</label>
       <div class="row g-1 align-items-center">
@@ -437,7 +464,6 @@
       </button>
     </div>
 
-    <!-- 분배 폼 전용 날짜 퀵 필터 -->
     <div class="mb-2">
       <div class="d-flex gap-1 mb-1 flex-wrap">
         <button class="quick-filter-btn flex-fill" id="dBtnThisWeek" onclick="window.setDistQuickRange('thisWeek')">이번 주</button>
@@ -456,7 +482,6 @@
       </div>
     </div>
 
-    <!-- 1. 기준 수익 원금 입력창 -->
     <div class="mb-2">
       <div class="d-flex justify-content-between text-secondary mb-1 gap-2 flex-wrap" style="font-size: 0.72rem;">
         <span>정산 대상 순수익금 (100% 원금):</span>
@@ -465,7 +490,6 @@
       <input type="text" id="weeklyTotalAmount" class="form-control input-custom-settle" placeholder="금액 직접 입력 또는 상단 기간 선택" onkeyup="window.formatCommaInput(this); window.calcWeeklyDistributionPreview();">
     </div>
 
-    <!-- 2. 분배 참여 자격 조건 설정 (드롭다운 UI) -->
     <div id="areaScoreCutConditions" class="mb-2 p-2 rounded" style="background: #080d1a; border: 1px solid #1e293b;">
       <div class="text-secondary small fw-bold mb-1" style="font-size: 0.72rem;">
         🎯 분배 참여 자격 조건 설정 <span class="text-info font-monospace">(조건 미달 시 분배 제외)</span>
@@ -487,7 +511,6 @@
       </div>
     </div>
 
-    <!-- 3. 총 분배율 선택 (40% ~ 100%) -->
     <div class="mb-2">
       <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
         <label class="form-label text-secondary mb-0" style="font-size: 0.72rem;">총 분배 지급 비율:</label>
@@ -504,7 +527,6 @@
       </div>
     </div>
 
-    <!-- 4. 시트 관리원 및 관리비 분배 비율 (5%~35%) -->
     <div class="mb-2 p-2 rounded" style="background: #080d1a; border: 1px solid #1e293b;">
       <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
         <span class="text-secondary small fw-bold" style="font-size: 0.72rem;">
@@ -546,7 +568,6 @@
       </div>
     </div>
 
-    <!-- 5. 임의 분배 대상 선택 (그리드 적용) -->
     <div id="areaCustomMembers" class="mb-2" style="display: none;">
       <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
         <span class="text-secondary small" style="font-size: 0.72rem;">👥 분배 대상 길드원: <strong id="selectedCustomMemberCount" class="text-white">0</strong>명</span>
@@ -557,7 +578,6 @@
       </div>
     </div>
 
-    <!-- 6. 실시간 요약 카드 -->
     <div class="calc-summary-card mb-2">
       <div class="reserve-highlight-box mb-2">
         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
@@ -590,7 +610,6 @@
       </div>
     </div>
 
-    <!-- 분배 실행 버튼 -->
     <button type="button" class="btn btn-warning btn-sm w-100 fw-bold py-2" id="btnSubmitWeeklyDist" onclick="window.submitWeeklyDistribution()">
       <i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행
     </button>
@@ -649,20 +668,24 @@
       <span class="text-secondary small fw-bold" style="word-break: keep-all;">길드원별 최종 합산 수령액 <small class="text-info fw-normal">(활동 점수 순위순 / 클릭 시 상세 내역 확인)</small></span>
     </div>
 
-    <!-- 검색창 영역 -->
     <div class="search-wrapper-settle">
       <i class="fa-solid fa-magnifying-glass"></i>
       <input type="text" id="searchSettleMember" class="search-input-settle" placeholder="길드원 닉네임 검색..." onkeyup="window.filterPayoutMembers()">
     </div>
 
-    <!-- 카드 목록 -->
     <div id="payoutListContainer">
       <div class="text-secondary small text-center py-3">데이터를 집계하는 중...</div>
     </div>
 
-    <button type="button" class="btn btn-copy-settle w-100 mt-3" onclick="window.copySettlementForKakao()">
-      <i class="fa-solid fa-share-nodes me-1"></i> 정산 결과 카톡 공유 복사
-    </button>
+    <!-- 하단 공유 버튼 영역 (일반 공유 버튼 + 관리자 전용 길드별 지급현황 복사 버튼) -->
+    <div class="d-flex gap-2 mt-3" id="settleCopyBtnGroup">
+      <button type="button" class="btn btn-copy-settle flex-fill" onclick="window.copySettlementForKakao()">
+        <i class="fa-solid fa-share-nodes me-1"></i> 정산 결과 카톡 공유 복사
+      </button>
+      <button type="button" class="btn btn-copy-admin-guild flex-fill" id="btnCopyGuildPayoutAdmin" style="display: none;" onclick="window.copyGuildPayoutForAdmin()">
+        <i class="fa-solid fa-building-columns me-1"></i> 길드별 지급현황 복사
+      </button>
+    </div>
   </div>
 
   <!-- 4. 개별 로그 -->
@@ -701,7 +724,6 @@
   </div>
 </div>
 
-<!-- 플로팅 토스트 -->
 <div id="settleToastBox" class="custom-settle-toast">
   <span id="settleToastIcon">✅</span>
   <span id="settleToastMsg">알림</span>
@@ -711,6 +733,9 @@
   window.currentSettlementData = { records: [], memberPayouts: {}, totalPool: 0, memberScores: {} };
   window.currentParticipationStats = { memberStats: {} };
   window.allGuildMembers = [];
+  window.memberGuildMap = {}; // { "닉네임": "G1" }
+  window.settleUseAllianceMode = false;
+  window.settleAllianceGuilds = [{ id: "G1", name: "불편한사람들" }];
   window.selectedManagers = new Set();
   window.selectedCustomMembers = new Set();
   window.currentDistMode = "score";
@@ -720,6 +745,15 @@
   window.isDistributingNow = false;
   window.activeGuildName = "ECLIPSE";
   window.settleToastTimer = null;
+
+  function escapeSettleHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
   window.showSettleToast = function(msg, icon = "✅") {
     const toast = document.getElementById("settleToastBox");
@@ -735,28 +769,54 @@
     window.settleToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
   };
 
+  window.getSettleGuildNameById = function(gid) {
+    const found = window.settleAllianceGuilds.find(g => g.id === gid);
+    return found ? found.name : (window.settleAllianceGuilds[0]?.name || window.activeGuildName);
+  };
+
   async function loadConfiguredGuildName() {
     try {
-      const cached = sessionStorage.getItem("guild_name");
-      if (cached) {
-        window.activeGuildName = cached;
-        return;
+      const res = await apiRequest("guild_settings?key=in.(guild_name,use_alliance_mode,alliance_guild_count,alliance_guilds)");
+      const map = {};
+      (res || []).forEach(r => { map[r.key] = r.value; });
+
+      if (map["guild_name"]) {
+        window.activeGuildName = map["guild_name"];
+        sessionStorage.setItem("guild_name", map["guild_name"]);
       }
-      const res = await apiRequest("guild_settings?key=eq.guild_name");
-      if (res && res.length > 0 && res[0].value) {
-        window.activeGuildName = res[0].value;
-        sessionStorage.setItem("guild_name", res[0].value);
+
+      window.settleUseAllianceMode = (map["use_alliance_mode"] === "true");
+      const count = Math.min(10, Math.max(2, parseInt(map["alliance_guild_count"], 10) || 2));
+      let parsed = [];
+      try {
+        parsed = JSON.parse(map["alliance_guilds"] || "[]");
+      } catch (e) {}
+
+      if (window.settleUseAllianceMode && Array.isArray(parsed) && parsed.length > 0) {
+        window.settleAllianceGuilds = parsed.slice(0, count).map((g, idx) => ({
+          id: g.id || `G${idx + 1}`,
+          name: g.name || (idx === 0 ? window.activeGuildName : `${idx + 1}길드`)
+        }));
+      } else {
+        window.settleAllianceGuilds = [{ id: "G1", name: window.activeGuildName }];
       }
     } catch (e) {
       window.activeGuildName = "ECLIPSE";
     }
   }
 
-  function checkSuperAdminSettleRole() {
+  function checkAdminSettleRole() {
+    const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
     const isSuper = (sessionStorage.getItem("admin_role") === "super");
-    const adminBtn = document.getElementById('btnAdminSettleManage');
-    if (adminBtn) {
-      adminBtn.style.display = isSuper ? 'inline-block' : 'none';
+
+    const adminDelBtn = document.getElementById('btnAdminSettleManage');
+    if (adminDelBtn) {
+      adminDelBtn.style.display = isSuper ? 'inline-block' : 'none';
+    }
+
+    const adminCopyGuildBtn = document.getElementById('btnCopyGuildPayoutAdmin');
+    if (adminCopyGuildBtn) {
+      adminCopyGuildBtn.style.display = isAuth ? 'inline-block' : 'none';
     }
   }
 
@@ -766,6 +826,7 @@
     box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
   };
 
+  // N+1 최적화: id=in.(...) 일괄 삭제 API 호출 1회로 처리
   window.deleteSettlementByPeriod = async function(rangeType) {
     const isSuper = (sessionStorage.getItem("admin_role") === "super");
     if (!isSuper) return window.showSettleToast("슈퍼관리자만 삭제할 수 있습니다.", "⚠️");
@@ -801,35 +862,36 @@
     if (!confirm(confirmMsg)) return;
 
     try {
-      window.showSettleToast("정산 기록 삭제 처리 중...", "⏳");
+      window.showSettleToast("정산 기록 일괄 삭제 처리 중...", "⏳");
 
-      const dists = await apiRequest("item_distributions?select=id,item_key,created_at");
-      const targetIds = [];
+      const [dists, finLogs] = await Promise.all([
+        apiRequest("item_distributions?select=id,item_key,created_at"),
+        apiRequest("guild_finances?category=eq.길드자금분배&select=id,created_at")
+      ]);
 
-      (dists || []).forEach(r => {
-        const k = String(r.item_key || '');
-        if (!k.startsWith('WEEKLY_')) return;
-
+      const targetDistIds = (dists || []).filter(r => {
+        if (!String(r.item_key || '').startsWith('WEEKLY_')) return false;
         const d = (r.created_at || '').slice(0, 10);
-        if (sStr && d < sStr) return;
-        if (eStr && d > eStr) return;
+        if (sStr && d < sStr) return false;
+        if (eStr && d > eStr) return false;
+        return true;
+      }).map(r => r.id);
 
-        targetIds.push(r.id);
-      });
-
-      for (const id of targetIds) {
-        await apiRequest(`item_distributions?id=eq.${id}`, "DELETE");
-      }
-
-      const finLogs = await apiRequest("guild_finances?category=eq.길드자금분배&select=id,created_at");
-      for (const f of (finLogs || [])) {
+      const targetFinIds = (finLogs || []).filter(f => {
         const d = (f.created_at || '').slice(0, 10);
-        if (sStr && d < sStr) continue;
-        if (eStr && d > eStr) continue;
-        await apiRequest(`guild_finances?id=eq.${f.id}`, "DELETE");
+        if (sStr && d < sStr) return false;
+        if (eStr && d > eStr) return false;
+        return true;
+      }).map(f => f.id);
+
+      if (targetDistIds.length > 0) {
+        await apiRequest(`item_distributions?id=in.(${targetDistIds.join(',')})`, "DELETE");
+      }
+      if (targetFinIds.length > 0) {
+        await apiRequest(`guild_finances?id=in.(${targetFinIds.join(',')})`, "DELETE");
       }
 
-      window.showSettleToast(`✅ [${label}] 주간 분배 기록(${targetIds.length}건)이 삭제되었습니다.`, "🎉");
+      window.showSettleToast(`✅ [${label}] 주간 분배 기록(${targetDistIds.length}건)이 일괄 삭제되었습니다.`, "🎉");
       await window.fetchSettlementData();
     } catch (err) {
       window.showSettleToast("삭제 실패: " + err.message, "❌");
@@ -848,23 +910,22 @@
     try {
       window.showSettleToast("개인 정산 기록 삭제 중...", "⏳");
       const dists = await apiRequest("item_distributions?select=id,item_key,winner_name,members");
-      let delCount = 0;
+      const targetIds = [];
 
-      for (const r of (dists || [])) {
-        const k = String(r.item_key || '');
-        if (!k.startsWith('WEEKLY_')) continue;
-
+      (dists || []).forEach(r => {
+        if (!String(r.item_key || '').startsWith('WEEKLY_')) return;
         const isWinner = (r.winner_name === targetName);
         const mems = Array.isArray(r.members) ? r.members : [];
-        const isInMembers = mems.includes(targetName);
-
-        if (isWinner || isInMembers) {
-          await apiRequest(`item_distributions?id=eq.${r.id}`, "DELETE");
-          delCount++;
+        if (isWinner || mems.includes(targetName)) {
+          targetIds.push(r.id);
         }
+      });
+
+      if (targetIds.length > 0) {
+        await apiRequest(`item_distributions?id=in.(${targetIds.join(',')})`, "DELETE");
       }
 
-      window.showSettleToast(`✅ [${targetName}] 정산 기록 ${delCount}건이 삭제되었습니다.`, "🎉");
+      window.showSettleToast(`✅ [${targetName}] 정산 기록 ${targetIds.length}건이 삭제되었습니다.`, "🎉");
       await window.fetchSettlementData();
     } catch (err) {
       window.showSettleToast("삭제 실패: " + err.message, "❌");
@@ -912,7 +973,7 @@
     
     if (!isSuper) {
       try {
-        const permRow = await apiRequest("guild_settings?key=eq.perm_settle_distribute");
+        const permRow = await apiRequest("guild_settings?key=eq.perm_settle_fund_dist");
         const permVal = (permRow && permRow.length > 0) ? permRow[0].value : 'true';
         if (permVal === 'false') {
           return window.showSettleToast("길드자금 분배 권한이 비활성화되어 있습니다.", "⚠️");
@@ -974,8 +1035,16 @@
 
   async function loadMemberListData() {
     try {
-      const list = await apiRequest("guild_members?select=name");
-      const names = (list || []).map(m => m.name).filter(Boolean);
+      const list = await apiRequest("guild_members?select=name,guild_id");
+      window.memberGuildMap = {};
+      const names = [];
+
+      (list || []).forEach(m => {
+        if (!m.name) return;
+        names.push(m.name);
+        window.memberGuildMap[m.name] = m.guild_id || "G1";
+      });
+
       names.sort((a, b) => a.localeCompare(b, 'ko', { numeric: true, sensitivity: 'base' }));
       window.allGuildMembers = names;
       
@@ -988,14 +1057,14 @@
   function populateManagerDropdown() {
     const select = document.getElementById('managerDropdown');
     select.innerHTML = '<option value="">길드원 선택 후 추가...</option>' + 
-      window.allGuildMembers.map(m => `<option value="${m}">${m}</option>`).join('');
+      window.allGuildMembers.map(m => `<option value="${escapeSettleHtml(m)}">${escapeSettleHtml(m)}</option>`).join('');
   }
 
   function populateDeleteMemberDropdown() {
     const select = document.getElementById('selectDeleteMemberTarget');
     if (!select) return;
     select.innerHTML = '<option value="">삭제 대상 길드원 선택...</option>' + 
-      window.allGuildMembers.map(m => `<option value="${m}">${m}</option>`).join('');
+      window.allGuildMembers.map(m => `<option value="${escapeSettleHtml(m)}">${escapeSettleHtml(m)}</option>`).join('');
   }
 
   window.addManagerFromDropdown = function() {
@@ -1024,7 +1093,7 @@
 
     container.innerHTML = Array.from(window.selectedManagers).map(m => `
       <span class="manager-tag">
-        ${m} <i class="fa-solid fa-xmark ms-1" onclick="window.removeManager('${m}')"></i>
+        ${escapeSettleHtml(m)} <i class="fa-solid fa-xmark ms-1" data-name="${escapeSettleHtml(m)}" onclick="window.removeManager(this.getAttribute('data-name'))"></i>
       </span>
     `).join('');
   }
@@ -1070,8 +1139,8 @@
 
     container.innerHTML = window.allGuildMembers.map(m => {
       const isSel = window.selectedCustomMembers.has(m);
-      return `<div class="member-chip-select ${isSel ? 'selected' : ''}" onclick="window.toggleCustomMember('${m}')" title="${m}">
-        ${m}
+      return `<div class="member-chip-select ${isSel ? 'selected' : ''}" data-name="${escapeSettleHtml(m)}" onclick="window.toggleCustomMember(this.getAttribute('data-name'))" title="${escapeSettleHtml(m)}">
+        ${escapeSettleHtml(m)}
       </div>`;
     }).join('');
 
@@ -1251,6 +1320,7 @@
     document.getElementById('previewManagerPerShare').innerText = mgrCount > 0 ? `(1인당: ${perManager.toLocaleString()} D • 총 ${mgrCount}명)` : '(지정 없음)';
   };
 
+  // 길드원 소속 길드(guild_id)별 금고 자동 차감 분배 실행
   window.submitWeeklyDistribution = async function() {
     if (window.isDistributingNow) return;
 
@@ -1283,6 +1353,10 @@
       condText = `• 참여 조건: 활동점수 [${sDesc}] / 인터쟁 [${iDesc}]\n`;
     }
 
+    const allianceNote = window.settleUseAllianceMode
+      ? `• 금고 차감 방식: 각 길드원의 소속 길드 금고에서 자동 분할 차감\n`
+      : '';
+
     const confirmMsg = `[💰 길드 자금 정산 분배 실행]\n` +
       `• 대상 기간: ${start || '전체'} ~ ${end || '현재'}\n` +
       `• 기준 순수익: ${totalVal.toLocaleString()} 다이아\n` +
@@ -1290,6 +1364,7 @@
       `• 금고 잔여 적립금: ${reserve.toLocaleString()} 다이아\n` +
       `• 시트 관리원: ${managerNames.length > 0 ? managerNames.join(', ') + ' (' + managerNames.length + '명, ' + window.currentManagerRate + '%)' : '없음'}\n` +
       `• 분배 방식: ${window.currentDistMode === 'score' ? '🏆 주간 활동 점수 비례 차등 배당' : '👥 선택 길드원 임의 분배'}\n` +
+      allianceNote +
       condText +
       `\n해당 내역으로 정산을 집행하시겠습니까?`;
 
@@ -1366,12 +1441,22 @@
       const nowKey = Date.now().toString();
       const distRecords = [];
 
+      // 길드별 금고 차감 합계 추적 맵 { "G1": { amount: 0, count: 0 }, ... }
+      const guildDeductionMap = {};
+      const addGuildDeduction = (memberName, amt) => {
+        const gid = window.settleUseAllianceMode ? (window.memberGuildMap[memberName] || "G1") : "G1";
+        if (!guildDeductionMap[gid]) guildDeductionMap[gid] = { amount: 0, count: 0 };
+        guildDeductionMap[gid].amount += amt;
+        guildDeductionMap[gid].count += 1;
+      };
+
       if (window.currentDistMode === 'score') {
         const totalScoreSum = targetMembers.reduce((sum, m) => sum + m.score, 0);
 
         targetMembers.forEach((m, idx) => {
           const memberPayout = totalScoreSum > 0 ? Math.floor(memberPool * (m.score / totalScoreSum)) : 0;
           if (memberPayout > 0) {
+            const gid = window.settleUseAllianceMode ? (window.memberGuildMap[m.name] || "G1") : "G1";
             distRecords.push({
               item_key: `WEEKLY_${nowKey}_SCORE_${idx}`,
               boss_name: '주간점수정산',
@@ -1380,8 +1465,10 @@
               price: memberPayout,
               per_share: memberPayout,
               members: [m.name],
-              created_at: recordDate
+              created_at: recordDate,
+              guild_id: gid
             });
+            addGuildDeduction(m.name, memberPayout);
           }
         });
       } else {
@@ -1394,11 +1481,15 @@
           price: memberPool,
           per_share: perMemberShare,
           members: targetMembers.map(m => m.name),
-          created_at: recordDate
+          created_at: recordDate,
+          guild_id: "G1"
+        });
+        targetMembers.forEach(m => {
+          if (perMemberShare > 0) addGuildDeduction(m.name, perMemberShare);
         });
       }
 
-      if (managerShareTotal > 0 && managerNames.length > 0) {
+      if (managerShareTotal > 0 && managerNames.length > 0 && perMgrShare > 0) {
         distRecords.push({
           item_key: `WEEKLY_${nowKey}_MANAGERS`,
           boss_name: '시트관리비',
@@ -1407,25 +1498,55 @@
           price: managerShareTotal,
           per_share: perMgrShare,
           members: managerNames,
-          created_at: recordDate
+          created_at: recordDate,
+          guild_id: "G1"
+        });
+        managerNames.forEach(mgrName => {
+          addGuildDeduction(mgrName, perMgrShare);
         });
       }
 
       await apiRequest("item_distributions", "POST", distRecords);
 
-      await apiRequest("guild_finances", "POST", [{
-        tx_type: '출금',
-        category: '길드자금분배',
-        amount: distAmt,
-        reason: `[길드자금정산] ${targetMembers.length}명 ${window.currentDistMode === 'score' ? '점수차등' : '균등'}분배 집행 (${window.currentDistRate}%)`,
-        created_at: recordDate
-      }]);
+      // 소속 길드별 금고 출금 내역 일괄 생성
+      const financeWithdrawRows = [];
+      const modeLabel = window.currentDistMode === 'score' ? '점수차등' : '균등';
+
+      if (window.settleUseAllianceMode) {
+        Object.keys(guildDeductionMap).forEach(gid => {
+          const info = guildDeductionMap[gid];
+          if (info.amount > 0) {
+            const gName = window.getSettleGuildNameById(gid);
+            financeWithdrawRows.push({
+              tx_type: '출금',
+              category: '길드자금분배',
+              amount: info.amount,
+              reason: `[길드자금정산-${gName}] ${info.count}건 ${modeLabel}분배 차감 (${window.currentDistRate}%)`,
+              created_at: recordDate,
+              guild_id: gid
+            });
+          }
+        });
+      } else {
+        financeWithdrawRows.push({
+          tx_type: '출금',
+          category: '길드자금분배',
+          amount: distAmt,
+          reason: `[길드자금정산] ${targetMembers.length}명 ${modeLabel}분배 집행 (${window.currentDistRate}%)`,
+          created_at: recordDate,
+          guild_id: 'G1'
+        });
+      }
+
+      if (financeWithdrawRows.length > 0) {
+        await apiRequest("guild_finances", "POST", financeWithdrawRows);
+      }
 
       window.isDistributingNow = false;
       btn.disabled = false;
       btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행';
 
-      window.showSettleToast(`✅ 정산 완료! (수령: ${targetMembers.length}명, 점수 차등 적용)`, "🎉");
+      window.showSettleToast(`✅ 정산 완료! (수령: ${targetMembers.length}명, 길드별 금고 반영)`, "🎉");
       document.getElementById('weeklyTotalAmount').value = '';
       document.getElementById('directDistBox').style.display = 'none';
 
@@ -1479,7 +1600,11 @@
     }
 
     try {
-      const raids = await apiRequest("boss_participations?select=*&order=id.desc");
+      const [raids, dists] = await Promise.all([
+        apiRequest("boss_participations?select=*&order=id.desc"),
+        apiRequest("item_distributions?select=*&order=created_at.desc,id.desc")
+      ]);
+
       window.currentParticipationStats = { memberStats: {} };
 
       (window.allGuildMembers || []).forEach(m => {
@@ -1505,7 +1630,6 @@
         });
       });
 
-      const dists = await apiRequest("item_distributions?select=*&order=created_at.desc,id.desc");
       let filteredDists = dists || [];
 
       if (start || end) {
@@ -1544,6 +1668,7 @@
               count: 0,
               score: stats.totalScore || 0,
               interCount: stats.interCount || 0,
+              guildId: window.memberGuildMap[m] || "G1",
               isManager: window.selectedManagers.has(m)
             };
           }
@@ -1608,12 +1733,16 @@
       const isMgr = p.isManager || window.selectedManagers.has(name);
       const score = p.score || 0;
       const interCount = p.interCount || 0;
+      const guildTagHtml = window.settleUseAllianceMode
+        ? `<span class="badge-guild-settle">${escapeSettleHtml(window.getSettleGuildNameById(p.guildId))}</span>`
+        : '';
 
       return `
-        <div class="payout-item-card" data-name="${name.toLowerCase()}" onclick="window.openMemberDetailModal('${name}', ${rankPct}, ${isMgr})">
+        <div class="payout-item-card" data-name="${escapeSettleHtml(name.toLowerCase())}" data-rawname="${escapeSettleHtml(name)}" data-rankpct="${rankPct}" data-ismgr="${isMgr ? '1' : '0'}" onclick="window.openMemberDetailModalFromEl(this)">
           <div style="min-width:0; flex:1; padding-right:6px;">
             <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
-              <span class="fw-bold text-white small text-truncate">${name}</span>
+              ${guildTagHtml}
+              <span class="fw-bold text-white small text-truncate">${escapeSettleHtml(name)}</span>
               ${isMgr ? '<span class="badge-manager">관리자</span>' : ''}
               <span class="badge-rank-pct">점수 상위 ${rankPct}%</span>
             </div>
@@ -1629,12 +1758,22 @@
     }).join('');
   };
 
-  window.openMemberDetailModal = function(memberName, rankPct, isMgr) {
+  window.openMemberDetailModalFromEl = function(el) {
+    const memberName = el?.getAttribute('data-rawname');
+    const rankPct = parseInt(el?.getAttribute('data-rankpct') || '100', 10);
+    const isMgr = el?.getAttribute('data-ismgr') === '1';
+    if (!memberName) return;
+
     const p = window.currentSettlementData.memberPayouts[memberName];
     if (!p) return;
 
     document.getElementById('modalMemberName').innerText = memberName;
+    const guildBadge = window.settleUseAllianceMode
+      ? `<span class="badge-guild-settle me-1">${escapeSettleHtml(window.getSettleGuildNameById(p.guildId))}</span>`
+      : '';
+
     document.getElementById('modalMemberBadges').innerHTML = 
+      guildBadge +
       (isMgr ? '<span class="badge-manager me-1">관리자</span>' : '') +
       `<span class="badge-rank-pct">점수 상위 ${rankPct}%</span>` +
       `<span class="badge bg-secondary ms-1" style="font-size:0.68rem;">활동: ${p.score || 0}점 / 인터: ${p.interCount || 0}회</span>`;
@@ -1662,12 +1801,12 @@
             <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
               <div style="min-width:0; flex:1;">
                 ${typeBadge}
-                <span class="text-white small fw-bold ms-1" style="word-break: break-all;">${r.itemName}</span>
+                <span class="text-white small fw-bold ms-1" style="word-break: break-all;">${escapeSettleHtml(r.itemName)}</span>
               </div>
               <strong class="text-warning small flex-shrink-0" style="white-space:nowrap;">+${(r.perShare || 0).toLocaleString()} D</strong>
             </div>
             <div class="text-secondary" style="font-size: 0.7rem;">
-              <span>출처: [${r.bossName}] • ${r.dateTime}</span>
+              <span>출처: [${escapeSettleHtml(r.bossName)}] • ${escapeSettleHtml(r.dateTime)}</span>
             </div>
           </div>
         `;
@@ -1699,18 +1838,90 @@
     container.innerHTML = records.map(r => `
       <div class="p-2 mb-2 rounded" style="background: #0e172a; border: 1px solid #1e293b;">
         <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
-          <span class="fw-bold text-info small" style="word-break: break-all; flex:1;">[${r.bossName}] ${r.itemName}</span>
+          <span class="fw-bold text-info small" style="word-break: break-all; flex:1;">[${escapeSettleHtml(r.bossName)}] ${escapeSettleHtml(r.itemName)}</span>
           <span class="text-warning fw-bold small flex-shrink-0" style="white-space:nowrap;">${r.totalPrice.toLocaleString()} 다이아</span>
         </div>
         <div class="d-flex justify-content-between align-items-center text-secondary gap-2 flex-wrap" style="font-size: 0.72rem;">
           <span style="white-space:nowrap;">1인 배당: ${r.perShare.toLocaleString()} 다이아 (총 ${r.members.length}명)</span>
-          <span style="white-space:nowrap;">${r.dateTime}</span>
+          <span style="white-space:nowrap;">${escapeSettleHtml(r.dateTime)}</span>
         </div>
         <div class="text-light mt-1" style="font-size: 0.72rem; word-break: keep-all; line-height: 1.4;">
-          <strong>대상자:</strong> ${r.members.join(', ')}
+          <strong>대상자:</strong> ${escapeSettleHtml(r.members.join(', '))}
         </div>
       </div>
     `).join('');
+  };
+
+  // [관리자 전용] 길드별 인게임 직접 지급현황 복사 양식
+  window.copyGuildPayoutForAdmin = function() {
+    const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    if (!isAuth) return window.showSettleToast("관리자 전용 기능입니다.", "🔒");
+
+    const start = document.getElementById('settleStartDate').value || '시작';
+    const end = document.getElementById('settleEndDate').value || '현재';
+    const payouts = window.currentSettlementData.memberPayouts || {};
+    const allPaidNames = Object.keys(payouts).filter(m => (payouts[m].totalAmount || 0) > 0);
+
+    if (allPaidNames.length === 0) {
+      return window.showSettleToast("복사할 지급 대상 데이터가 없습니다!", "⚠️");
+    }
+
+    const groupedByGuild = {};
+    window.settleAllianceGuilds.forEach(g => {
+      groupedByGuild[g.id] = [];
+    });
+
+    allPaidNames.forEach(name => {
+      const p = payouts[name];
+      const gid = p.guildId || window.memberGuildMap[name] || "G1";
+      if (!groupedByGuild[gid]) groupedByGuild[gid] = [];
+      groupedByGuild[gid].push({
+        name: name,
+        totalAmount: p.totalAmount || 0,
+        weeklyDistAmount: p.weeklyDistAmount || 0,
+        itemDistAmount: p.itemDistAmount || 0,
+        score: p.score || 0
+      });
+    });
+
+    let sections = [];
+    let grandTotal = 0;
+
+    Object.keys(groupedByGuild).forEach(gid => {
+      const list = groupedByGuild[gid];
+      if (list.length === 0) return;
+
+      list.sort((a, b) => b.totalAmount - a.totalAmount);
+      const guildSum = list.reduce((acc, cur) => acc + cur.totalAmount, 0);
+      grandTotal += guildSum;
+
+      const gName = window.getSettleGuildNameById(gid);
+      const memberLines = list.map(m => {
+        const subDetail = (m.weeklyDistAmount > 0 && m.itemDistAmount > 0)
+          ? ` (주간 ${m.weeklyDistAmount.toLocaleString()} + 아이템 ${m.itemDistAmount.toLocaleString()})`
+          : '';
+        return `• ${m.name} : ${m.totalAmount.toLocaleString()} D${subDetail}`;
+      }).join('\n');
+
+      sections.push(
+        `▶ [${gName}] 금고 출금 합계: ${guildSum.toLocaleString()} D (${list.length}명)\n${memberLines}`
+      );
+    });
+
+    const gTitle = window.activeGuildName || "길드";
+    const shareText =
+      `[🏦 ${gTitle} 길드별 인게임 지급현황 (관리자용)]\n` +
+      `• 정산 기간: ${start} ~ ${end}\n` +
+      `• 전체 지급 합계: ${grandTotal.toLocaleString()} 다이아 (${allPaidNames.length}명)\n` +
+      `────────────────────\n` +
+      `${sections.join('\n\n')}\n` +
+      `────────────────────\n` +
+      `※ 각 길드 금고에서 인게임 우편/거래소로 지급 시 참고하세요.`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText);
+      window.showSettleToast("📋 관리자용 길드별 지급현황이 복사되었습니다!", "🏦");
+    }
   };
 
   window.copySettlementForKakao = function() {
@@ -1785,7 +1996,7 @@
     }
 
     const gName = window.activeGuildName || "길드";
-    const shareText = `[💰 ${gName} 길드 정산 결과 보고]\n` +
+    const shareText = `[💰 ${gName} ${window.settleUseAllianceMode ? '연합' : '길드'} 정산 결과 보고]\n` +
       `- 정산 기간: ${start} ~ ${end}\n` +
       `- 총 분배 금액: ${window.currentSettlementData.totalPool.toLocaleString()} 다이아\n` +
       `- 주간 정산 수령: ${weeklyPaidMembers.length}명\n\n` +
@@ -1816,7 +2027,7 @@
 
   (async function initSettleModule() {
     await loadConfiguredGuildName();
-    checkSuperAdminSettleRole();
+    checkAdminSettleRole();
     const box = document.getElementById('directDistBox');
     if (box) box.style.display = 'none';
 
