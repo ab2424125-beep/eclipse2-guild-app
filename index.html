@@ -609,13 +609,13 @@
       </div>
 
       <div class="d-flex gap-2">
-        <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155; font-size: 0.82rem;" onclick="closeSelfCheckinModal()">닫기</button>
+        <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155; font-size: 0.82rem;" onclick="terminateSelfCheckinWindow()">닫기</button>
         <button type="button" class="btn btn-sm flex-fill fw-bold py-2" id="btnSubmitSelfCheckinAction" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.82rem;" onclick="submitSelfCheckin()">추가하기</button>
       </div>
     </div>
 
-    <!-- 등록 완료 확인 팝업 -->
-    <div id="selfCheckinSuccessCard" style="display: none;">
+    <!-- 등록 완료/중복 확인 팝업 (.self-checkin-box 스타일 복구) -->
+    <div class="self-checkin-box" id="selfCheckinSuccessCard" style="display: none;">
       <div style="width: 58px; height: 58px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 2px solid #38bdf8; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 14px;">
         🎉
       </div>
@@ -1144,8 +1144,7 @@
 
       if (elapsedMs > expireLimitMs) {
         alert("⚠️ 자가 추가 가능 시간(5분)이 이미 만료되었습니다.\n명단 추가가 필요한 경우 길드 관리자에게 문의하세요.");
-        history.replaceState(null, "", window.location.pathname);
-        window.refreshAuctionFloatingButton();
+        terminateSelfCheckinWindow();
         return;
       }
 
@@ -1154,8 +1153,7 @@
 
         if (!raidData || raidData.length === 0) {
           alert("해당 토벌 기록을 찾을 수 없습니다.");
-          history.replaceState(null, "", window.location.pathname);
-          window.refreshAuctionFloatingButton();
+          terminateSelfCheckinWindow();
           return;
         }
 
@@ -1188,7 +1186,7 @@
           clearInterval(selfTimerInterval);
           document.getElementById("selfTimerCountdown").innerText = "만료됨";
           alert("⚠️ 자가 추가 가능 시간(5분)이 만료되었습니다.");
-          closeSelfCheckinModal();
+          terminateSelfCheckinWindow();
           return;
         }
 
@@ -1214,6 +1212,9 @@
       const inputPin = document.getElementById("selfMemberPin").value.trim();
 
       if (!inputPin) return alert("개인 비밀번호를 입력해주세요.");
+      if (inputPin === "0000") {
+        return alert("⚠️ 초기 비밀번호(0000)는 사용할 수 없습니다.\n길드원목록에서 개인 비밀번호를 6자리 이상으로 변경 후 이용해주세요.");
+      }
       if (inputPin.length < 4) return alert("비밀번호는 숫자 4자리 이상이어야 합니다.");
       if (!targetSelfRaidData || !targetSelfRaidData.id) {
         return alert("토벌 정보를 찾을 수 없습니다.");
@@ -1274,32 +1275,46 @@
       successCard.style.display = "block";
     }
 
+    // 확인 버튼 클릭 시 카카오톡 인앱 창 즉시 종료 및 일반 브라우저 안내 화면 전환
     function terminateSelfCheckinWindow() {
       if (selfTimerInterval) clearInterval(selfTimerInterval);
-      document.getElementById("selfCheckinModal").style.display = "none";
-      history.replaceState(null, "", window.location.pathname);
+      const modal = document.getElementById("selfCheckinModal");
+      if (modal) modal.style.display = "none";
 
-      window.location.href = "kakaotalk://inappbrowser/close";
-      window.open('', '_self', '');
-      window.close();
+      // 1) 카카오톡 인앱 브라우저 전용 닫기 스킴 우선 호출
+      try {
+        window.location.href = "kakaotalk://inappbrowser/close";
+      } catch (e) {}
 
+      // 2) 스킴 처리 시간 확보 후 일반 브라우저 창 닫기 시도 및 완료 안내 화면 전환
       setTimeout(() => {
+        try {
+          window.open('', '_self', '');
+          window.close();
+        } catch (e) {}
+
         document.body.innerHTML = `
           <div style="min-height: 100vh; background: #060a14; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;">
             <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 16px;">
               ✅
             </div>
-            <h5 style="font-weight: 800; margin-bottom: 8px;">토벌 참여 등록 완료</h5>
+            <h5 style="font-weight: 800; margin-bottom: 8px;">토벌 참여 처리 완료</h5>
             <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 20px;">
-              성공적으로 명단에 등록되었습니다.<br>이 탭을 닫고 카카오톡으로 돌아가셔도 좋습니다.
+              이 창을 닫고 카카오톡으로 돌아가셔도 좋습니다.
             </p>
-            <button onclick="window.close()" style="background: #1e293b; border: 1px solid #334155; color: #cbd5e1; font-size: 0.82rem; font-weight: 700; padding: 8px 20px; border-radius: 10px; cursor: pointer;">
+            <button onclick="try{window.location.href='kakaotalk://inappbrowser/close';}catch(e){} setTimeout(()=>window.close(), 150);" style="background: #0284c7; border: none; color: #ffffff; font-size: 0.85rem; font-weight: 700; padding: 10px 24px; border-radius: 10px; cursor: pointer;">
               창 닫기
             </button>
           </div>
         `;
-      }, 300);
+      }, 220);
     }
+
+    window.addEventListener("hashchange", () => {
+      if (window.location.hash.includes("SelfCheckin")) {
+        checkSelfCheckinUrlHash();
+      }
+    });
 
     window.addEventListener("popstate", (event) => {
       if (event.state && event.state.page) {
