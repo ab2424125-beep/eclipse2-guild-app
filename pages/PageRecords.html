@@ -524,6 +524,7 @@
     border-radius: 6px;
     cursor: pointer;
     transition: all 0.12s;
+    user-select: none;
   }
   .modal-member-check-item.is-checked {
     background: rgba(56, 189, 248, 0.15);
@@ -536,12 +537,10 @@
     flex-shrink: 0;
     margin: 0;
   }
-  .modal-member-check-item label {
+  .modal-member-check-item span {
     font-size: 0.68rem;
     color: #e2e8f0;
-    cursor: pointer;
     user-select: none;
-    margin: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -901,7 +900,7 @@
 
     <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25">
       <button type="button" class="btn btn-secondary btn-sm px-3" onclick="closeEditModal()" style="font-size: 0.78rem;">취소</button>
-      <button type="button" class="btn btn-primary btn-sm px-3 fw-bold" onclick="promptSaveRecordMembers()" style="font-size: 0.78rem;">저장</button>
+      <button type="button" class="btn btn-primary btn-sm px-3 fw-bold" id="btnSubmitEditRecord" onclick="promptSaveRecordMembers()" style="font-size: 0.78rem;">저장</button>
     </div>
   </div>
 </div>
@@ -1541,7 +1540,7 @@
       for (const chk of checkboxes) {
         const raidId = parseInt(chk.value, 10);
         const shouldBeIn = chk.checked;
-        const targetRecord = rawStatsData.records.find(r => r.id === raidId);
+        const targetRecord = rawStatsData.records.find(r => Number(r.id) === raidId);
         if (!targetRecord) continue;
 
         let members = targetRecord.members.slice();
@@ -1583,14 +1582,18 @@
     if (!confirmed) return;
 
     try {
-      const targetRecord = rawStatsData.records.find(r => r.id === raidId);
+      const targetRecord = rawStatsData.records.find(r => Number(r.id) === raidId);
       if (!targetRecord) return;
 
       const updatedMembers = targetRecord.members.filter(m => m !== name);
-      await apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", {
+      const res = await apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", {
         members: updatedMembers,
         member_count: updatedMembers.length
       });
+
+      if (!res || res.length === 0) {
+        throw new Error("DB 업데이트가 반영되지 않았습니다. 권한을 확인하세요.");
+      }
 
       showRecordsToast(`[${name}] 님이 해당 토벌에서 제외되었습니다.`, "🗑️");
       await fetchStatsData();
@@ -1683,7 +1686,7 @@
       return;
     }
 
-    container.innerHTML = records.map((r, idx) => {
+    container.innerHTML = records.map(r => {
       let badgeHtml = "";
 
       if (r.isInter || r.isInternal || r.extraBonus > 0) {
@@ -1705,7 +1708,7 @@
             </div>
             <div class="history-tools-area">
               <span class="text-secondary me-1" style="font-size: 0.7rem; white-space: nowrap;">${escapeRecordsHtml(r.dateTime)}</span>
-              <button type="button" class="btn btn-record-action btn-record-edit" onclick="triggerEditRecordModal(${idx})">수정</button>
+              <button type="button" class="btn btn-record-action btn-record-edit" onclick="triggerEditRecordModalById(${Number(r.id)})">수정</button>
               <button type="button" class="btn btn-record-action btn-record-del"
                       data-raidid="${Number(r.id)}" data-bossname="${escapeRecordsHtml(r.bossName)}"
                       onclick="triggerDeleteRecordFromBtn(this)">삭제</button>
@@ -1900,7 +1903,7 @@
   }
 
   function updateEditSelectedCount() {
-    const checkboxes = document.querySelectorAll('.edit-chk');
+    const checkboxes = document.querySelectorAll('#editMemberCheckList .edit-chk');
     let checkedCount = 0;
     checkboxes.forEach(chk => {
       const parentItem = chk.closest('.modal-member-check-item');
@@ -1916,7 +1919,7 @@
   }
 
   function toggleAllEditModalMembers(isSelectAll) {
-    document.querySelectorAll('.edit-chk').forEach(chk => {
+    document.querySelectorAll('#editMemberCheckList .edit-chk').forEach(chk => {
       chk.checked = isSelectAll;
     });
     updateEditSelectedCount();
@@ -1932,7 +1935,7 @@
     const tokens = rawText.split(/[\s,\n\r\t]+/).map(s => s.trim()).filter(Boolean);
     if (tokens.length === 0) return;
 
-    const checkboxes = Array.from(document.querySelectorAll('.edit-chk'));
+    const checkboxes = Array.from(document.querySelectorAll('#editMemberCheckList .edit-chk'));
     let addedCount = 0;
     const unmatchedTokens = [];
 
@@ -1988,11 +1991,22 @@
     }
   }
 
-  async function triggerEditRecordModal(idx) {
+  function toggleEditCheckRow(rowEl, event) {
+    if (event && event.target && event.target.tagName === 'INPUT') return;
+    const chk = rowEl.querySelector('.edit-chk');
+    if (chk) {
+      chk.checked = !chk.checked;
+      updateEditSelectedCount();
+    }
+  }
+
+  async function triggerEditRecordModalById(raidId) {
     if (!(await verifyAdminPermission())) return;
 
-    const record = rawStatsData.records[idx];
-    if (!record) return;
+    const record = (rawStatsData.records || []).find(r => Number(r.id) === Number(raidId));
+    if (!record) {
+      return showRecordsToast("수정할 토벌 기록을 찾을 수 없습니다. 새로고침 후 다시 시도하세요.", "⚠️");
+    }
 
     document.getElementById('editRecordId').value = record.id;
     document.getElementById('editRecordBossName').value = record.bossName;
@@ -2029,12 +2043,12 @@
     if (batchIn) batchIn.value = '';
 
     const container = document.getElementById('editMemberCheckList');
-    container.innerHTML = allGuildMembersList.map((m, i) => {
+    container.innerHTML = allGuildMembersList.map(m => {
       const isChecked = record.members.includes(m.name);
       return `
-        <div class="modal-member-check-item ${isChecked ? 'is-checked' : ''}" onclick="if(event.target.tagName !== 'INPUT' && event.target.tagName !== 'LABEL'){ const c = document.getElementById('echk_${i}'); c.checked = !c.checked; updateEditSelectedCount(); }">
-          <input type="checkbox" class="edit-chk" id="echk_${i}" value="${escapeRecordsHtml(m.name)}" ${isChecked ? 'checked' : ''} onchange="updateEditSelectedCount()">
-          <label for="echk_${i}" title="${escapeRecordsHtml(m.name)}">${escapeRecordsHtml(m.name)}</label>
+        <div class="modal-member-check-item ${isChecked ? 'is-checked' : ''}" onclick="toggleEditCheckRow(this, event)">
+          <input type="checkbox" class="edit-chk" value="${escapeRecordsHtml(m.name)}" ${isChecked ? 'checked' : ''} onchange="updateEditSelectedCount()">
+          <span title="${escapeRecordsHtml(m.name)}">${escapeRecordsHtml(m.name)}</span>
         </div>
       `;
     }).join('');
@@ -2055,9 +2069,9 @@
       addEditDropItem();
     }
 
-    const raidId = document.getElementById('editRecordId').value;
+    const raidId = Number(document.getElementById('editRecordId').value);
     const bossName = document.getElementById('editRecordBossName').value || "보스";
-    const selected = Array.from(document.querySelectorAll('.edit-chk:checked')).map(c => c.value);
+    const selected = Array.from(document.querySelectorAll('#editMemberCheckList .edit-chk:checked')).map(c => c.value);
 
     const isInternal = document.getElementById('editCheckInternalWar').checked;
     const isInter = document.getElementById('editCheckInterWar').checked;
@@ -2110,10 +2124,14 @@
     );
     if (!confirmed) return;
 
-    closeEditModal();
+    const saveBtn = document.getElementById('btnSubmitEditRecord');
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.innerText = '저장중...';
+    }
 
     try {
-      await apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", {
+      const res = await apiRequest(`boss_participations?id=eq.${raidId}`, "PATCH", {
         war_type: newWarType,
         extra_score: newExtraScore,
         members: selected,
@@ -2121,10 +2139,20 @@
         drop_items: formattedItemsList.join(', ')
       });
 
+      if (!res || res.length === 0) {
+        throw new Error("DB 수정이 반영되지 않았습니다. (대상 없음 또는 Supabase UPDATE 권한 제한)");
+      }
+
+      closeEditModal();
       showRecordsToast('토벌 기록(점수·명단·아이템/창고)이 수정되었습니다.', '✅');
       await fetchStatsData();
     } catch (err) {
       showRecordsToast("수정 실패: " + err.message, "❌");
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerText = '저장';
+      }
     }
   }
 
@@ -2143,7 +2171,10 @@
     if (!confirmed) return;
 
     try {
-      await apiRequest(`boss_participations?id=eq.${raidId}`, "DELETE");
+      const res = await apiRequest(`boss_participations?id=eq.${raidId}`, "DELETE");
+      if (!res || res.length === 0) {
+        throw new Error("DB 삭제가 반영되지 않았습니다. (대상 없음 또는 Supabase DELETE 권한 제한)");
+      }
       showRecordsToast('토벌 기록이 삭제되었습니다.', '🗑️');
       await fetchStatsData();
     } catch (err) {
