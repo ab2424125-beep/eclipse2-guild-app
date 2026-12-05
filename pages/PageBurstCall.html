@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 버스트콜(긴급 외치기) & 사망·지원 요청 모듈
+     [ECLIPSE 길드관리] 버스트콜(전체 외치기) & 1:1 사망·기상 호출 모듈
      경로: pages/PageBurstCall.html
      ========================================== -->
 <style>
@@ -63,12 +63,12 @@
     color: #000000;
   }
 
-  /* 사망·긴급 지원 요청 프리셋 버튼 */
+  /* 1:1 사망·기상 호출 프리셋 버튼 */
   .btn-death-preset-card {
     background: #080d1a;
     border: 1px solid #233554;
     color: #e2e8f0;
-    font-size: 0.82rem;
+    font-size: 0.81rem;
     font-weight: 700;
     padding: 10px 12px;
     border-radius: 10px;
@@ -92,7 +92,6 @@
     margin-bottom: 0;
   }
 
-  /* 관리자 단축 문구 칩 */
   .btn-shout-preset-chip {
     background: #111d35;
     border: 1px solid #2b4168;
@@ -127,7 +126,6 @@
     transform: translateY(-1px);
   }
 
-  /* 실시간 호출 히스토리 아이템 */
   .burst-feed-item {
     background: #090e1c;
     border: 1px solid #1b263b;
@@ -200,7 +198,7 @@
   <div class="d-flex align-items-center justify-content-between mb-3 gap-2">
     <div class="d-flex align-items-center gap-2">
       <span style="font-size: 1.3rem;">🚨</span>
-      <h6 class="fw-bold mb-0 text-white">버스트콜 · 긴급 지원 요청</h6>
+      <h6 class="fw-bold mb-0 text-white">버스트콜 · 1:1 사망 기상호출</h6>
     </div>
     <div class="d-flex gap-1 flex-shrink-0">
       <button type="button" class="btn-kakao-burst" onclick="window.copyLatestBurstToKakao()">
@@ -212,43 +210,51 @@
     </div>
   </div>
 
-  <!-- 1. 전 길드원 공용: 사망 · 긴급 지원 요청 영역 -->
+  <!-- 1. 전 길드원 공용: 사망한 길드원 1명 선택 후 기상 알람 발송 -->
   <div class="burst-section-box" style="border-color: rgba(244, 63, 94, 0.35);">
     <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
       <span class="small fw-bold text-danger">
-        <i class="fa-solid fa-heart-crack me-1"></i>길드원 사망 · 긴급 지원 알림 발송
+        <i class="fa-solid fa-skull-crossbones me-1"></i>사망 길드원 1:1 기상 알람 보내기
       </span>
-      <span class="badge bg-dark text-warning border border-warning border-opacity-50" id="burstDeathCooldownBadge" style="font-size: 0.68rem;">
-        전역 쿨타임 10분
+      <span class="badge bg-dark text-info border border-info border-opacity-50" style="font-size: 0.68rem;">
+        대상자 본인 폰에만 울림
       </span>
+    </div>
+
+    <!-- 사망한 대상 길드원 선택 -->
+    <div class="mb-2">
+      <label class="small text-warning fw-bold mb-1" style="font-size: 0.72rem;">👤 사망 · 게임 종료된 길드원 선택 *</label>
+      <select id="burstTargetMemberSelect" class="form-select input-custom-burst">
+        <option value="">사망한 길드원 선택...</option>
+      </select>
     </div>
 
     <div class="row g-2 mb-2">
       <div class="col-5">
-        <input type="text" id="burstDeathLocInput" class="form-control input-custom-burst" placeholder="위치 (예: 4층 입구)" maxlength="20">
+        <input type="text" id="burstDeathLocInput" class="form-control input-custom-burst" placeholder="사망 위치 (예: 4층 입구)" maxlength="20">
       </div>
       <div class="col-7">
-        <input type="text" id="burstDeathMemoInput" class="form-control input-custom-burst" placeholder="추가 상황 메모 (선택 · 예: 적대 1파티)" maxlength="35">
+        <input type="text" id="burstDeathMemoInput" class="form-control input-custom-burst" placeholder="추가 멘트 (선택 · 예: 복귀 후 합류요망)" maxlength="35">
       </div>
     </div>
 
     <div class="mb-2">
-      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathAlert('적대 습격 / 사망 지원')">
-        <span>⚔️ 적대 습격 / 사망 지원 요청</span>
-        <span class="badge bg-danger">즉시 발송</span>
+      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathWakeup('사망 후 게임 종료됨! 어서 일어나서 게임 켜세요!')">
+        <span>💀 사망 후 게임 종료됨! 어서 일어나서 게임 켜세요!</span>
+        <span class="badge bg-danger">1:1 알람</span>
       </button>
-      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathAlert('보스 쟁 / 긴급 집결')">
-        <span>🐉 보스 쟁 / 긴급 집결 요청</span>
-        <span class="badge bg-warning text-dark">즉시 발송</span>
+      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathWakeup('적대 피격 사망 발견! 빠른 재접속 및 복귀 바랍니다!')">
+        <span>⚔️ 적대 피격 사망 발견! 빠른 재접속 바랍니다!</span>
+        <span class="badge bg-warning text-dark">1:1 알람</span>
       </button>
-      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathAlert('길드원 긴급 백업 요청')">
-        <span>🆘 길드원 긴급 백업 요청</span>
-        <span class="badge bg-info text-dark">즉시 발송</span>
+      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathWakeup('자사 캐릭터 사망 확인! 지금 접속해서 복구하세요!')">
+        <span>🆘 자사 캐릭터 사망 확인! 지금 접속해서 복구하세요!</span>
+        <span class="badge bg-info text-dark">1:1 알람</span>
       </button>
     </div>
 
     <div class="text-secondary" style="font-size: 0.69rem; line-height: 1.4;" id="burstMemberSenderGuide">
-      * 오발송 방지를 위해 발신자 실명이 상단 알림에 표시되며, 1회 발송 후 10분간 중복 발송이 제한됩니다.
+      * 전체 길드원이 아닌 선택한 대상자 1명의 스마트폰 상단바에만 알람이 울립니다. (발신자 실명 표기)
     </div>
   </div>
 
@@ -256,14 +262,13 @@
   <div class="burst-section-box" id="burstAdminWriteBox" style="display: none; border-color: rgba(245, 158, 11, 0.45); background: #0b1324;">
     <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
       <span class="small fw-bold text-warning">
-        <i class="fa-solid fa-bullhorn me-1"></i>[운영진 전용] 전체 외치기 (버스트콜)
+        <i class="fa-solid fa-bullhorn me-1"></i>[운영진 전용] 전체 길드원 버스트콜
       </span>
       <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50" style="font-size: 0.66rem;">
-        쿨타임 제한 없음
+        전체 길드원 상단 알림
       </span>
     </div>
 
-    <!-- 빠른 단축 문구 칩 -->
     <div class="d-flex gap-1 flex-wrap mb-2">
       <button type="button" class="btn-shout-preset-chip" onclick="window.applyBurstShoutPreset('🚨 전원 집결! 적대 길드 교전 발생, 즉시 합류 바랍니다!')">🚨 교전 전원집결</button>
       <button type="button" class="btn-shout-preset-chip" onclick="window.applyBurstShoutPreset('🐉 주요 보스 젠 임박! 참여 가능 인원 집결지로 이동!')">🐉 보스 젠 집결</button>
@@ -294,11 +299,11 @@
     </div>
   </div>
 
-  <!-- 3. 실시간 버스트콜 & 사망 호출 히스토리 -->
+  <!-- 3. 실시간 버스트콜 & 1:1 기상 호출 히스토리 -->
   <div class="burst-section-box mb-0">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <span class="small fw-bold text-secondary">
-        <i class="fa-solid fa-clock-rotate-left me-1 text-info"></i>최근 버스트콜 · 지원 요청 내역
+        <i class="fa-solid fa-clock-rotate-left me-1 text-info"></i>최근 버스트콜 · 사망 기상 호출 내역
       </span>
       <span class="text-secondary" style="font-size: 0.68rem;">최근 20건 표시</span>
     </div>
@@ -316,7 +321,7 @@
 <script>
   window.burstToastTimer = null;
   window.cachedBurstHistory = [];
-  window.BURST_GLOBAL_COOLDOWN_MS = 10 * 60 * 1000;
+  window.BURST_TARGET_COOLDOWN_MS = 3 * 60 * 1000; // 동일 대상 중복 호출 3분 제한
 
   function escapeBurstHtml(str) {
     return String(str ?? "")
@@ -345,7 +350,7 @@
     toast.classList.add("show");
 
     if (window.burstToastTimer) clearTimeout(window.burstToastTimer);
-    window.burstToastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+    window.burstToastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
   };
 
   window.getBurstSenderName = function() {
@@ -353,6 +358,20 @@
     if (mName) return mName;
     if (typeof isAdminLoggedIn === "function" && isAdminLoggedIn()) return "운영진";
     return "길드원";
+  };
+
+  window.loadBurstTargetMembers = async function() {
+    const sel = document.getElementById("burstTargetMemberSelect");
+    if (!sel) return;
+
+    const myName = window.getBurstSenderName();
+    try {
+      const members = await apiRequest("guild_members?select=name,role&order=name.asc");
+      const list = (members || []).filter(m => m.name && m.name !== myName);
+
+      sel.innerHTML = '<option value="">사망 · 게임 종료된 길드원 선택...</option>' +
+        list.map(m => `<option value="${escapeBurstHtml(m.name)}">${escapeBurstHtml(m.name)} (${escapeBurstHtml(m.role || '일반')})</option>`).join('');
+    } catch (e) {}
   };
 
   window.applyBurstShoutPreset = function(presetText) {
@@ -367,18 +386,27 @@
     }
   };
 
-  window.sendMemberDeathAlert = async function(situationType) {
+  window.sendMemberDeathWakeup = async function(wakeMessage) {
+    const targetMember = (document.getElementById("burstTargetMemberSelect")?.value || "").trim();
+    if (!targetMember) {
+      window.showBurstToast("먼저 사망한 대상 길드원을 선택해주세요!", "⚠️");
+      document.getElementById("burstTargetMemberSelect")?.focus();
+      return;
+    }
+
     const sender = window.getBurstSenderName();
     const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
 
-    // 전역 10분 쿨타임 검사 (최근 사망 호출 기준)
+    // 동일 대상자에게 3분 이내 연속 도배 방지
     if (!isAdmin && window.cachedBurstHistory.length > 0) {
-      const latestDeath = window.cachedBurstHistory.find(item => item.type === "death");
-      if (latestDeath && latestDeath.created_at) {
-        const elapsed = Date.now() - new Date(latestDeath.created_at).getTime();
-        if (elapsed < window.BURST_GLOBAL_COOLDOWN_MS) {
-          const remMin = Math.ceil((window.BURST_GLOBAL_COOLDOWN_MS - elapsed) / 60000);
-          return window.showBurstToast(`⏳ 오발송 방지 쿨타임 중입니다. (${remMin}분 후 재발송 가능)`, "⚠️");
+      const recentSameTarget = window.cachedBurstHistory.find(
+        item => item.type === "death" && item.target_member === targetMember
+      );
+      if (recentSameTarget && recentSameTarget.created_at) {
+        const elapsed = Date.now() - new Date(recentSameTarget.created_at).getTime();
+        if (elapsed < window.BURST_TARGET_COOLDOWN_MS) {
+          const remMin = Math.ceil((window.BURST_TARGET_COOLDOWN_MS - elapsed) / 60000);
+          return window.showBurstToast(`⏳ [${targetMember}] 님에게 이미 기상 알람이 발송되었습니다. (${remMin}분 후 재호출 가능)`, "⚠️");
         }
       }
     }
@@ -386,23 +414,23 @@
     const loc = (document.getElementById("burstDeathLocInput")?.value || "").trim();
     const memo = (document.getElementById("burstDeathMemoInput")?.value || "").trim();
 
-    const titleText = `[사망/지원] ${sender} - ${situationType}`;
-    let detailParts = [];
+    const titleText = `💀 [${targetMember}] 님 사망 기상호출!`;
+    let detailParts = [wakeMessage];
     if (loc) detailParts.push(`위치: ${loc}`);
-    if (memo) detailParts.push(`상황: ${memo}`);
-    const contentText = detailParts.length > 0
-      ? detailParts.join(" / ")
-      : `${sender} 님이 긴급 지원 및 합류를 요청했습니다.`;
+    if (memo) detailParts.push(`메모: ${memo}`);
+    detailParts.push(`(제보: ${sender})`);
+    const contentText = detailParts.join(" · ");
 
-    if (!confirm(`전체 길드원에게 사망·긴급 지원 알람을 발송하시겠습니까?\n\n• 발신자: ${sender}\n• 내용: ${situationType}${loc ? ' (' + loc + ')' : ''}`)) {
+    if (!confirm(`[${targetMember}] 님의 스마트폰 상단바로 사망 기상 알람을 보내시겠습니까?\n\n• 수신 대상: ${targetMember} 님 전용\n• 알림 내용: ${wakeMessage}${loc ? '\n• 위치: ' + loc : ''}`)) {
       return;
     }
 
     try {
       const payload = {
         type: "death",
-        tag: "사망지원",
+        tag: "사망기상",
         sender: sender,
+        target_member: targetMember,
         title: titleText,
         content: contentText,
         created_at: new Date().toISOString()
@@ -413,12 +441,13 @@
         value: JSON.stringify(payload)
       }]);
 
+      document.getElementById("burstTargetMemberSelect").value = "";
       document.getElementById("burstDeathLocInput").value = "";
       document.getElementById("burstDeathMemoInput").value = "";
-      window.showBurstToast(`🆘 [${sender}] 긴급 지원 알림이 발송되었습니다!`, "🚨");
+      window.showBurstToast(`💀 [${targetMember}] 님에게 사망 기상 알람을 보냈습니다!`, "🚨");
       await window.loadBurstCallHistory();
     } catch (err) {
-      window.showBurstToast("알림 발송 실패: " + err.message, "❌");
+      window.showBurstToast("알람 발송 실패: " + err.message, "❌");
     }
   };
 
@@ -444,8 +473,9 @@
         type: "shout",
         tag: tag,
         sender: sender,
-        title: title,
-        content: content,
+        target_member: "ALL",
+        title: `🚨 [${tag}] ${title}`,
+        content: `${content} (발신: ${sender})`,
         created_at: new Date().toISOString()
       };
 
@@ -508,7 +538,7 @@
     if (!container) return;
 
     if (!list || list.length === 0) {
-      container.innerHTML = '<div class="text-secondary small text-center py-4">최근 발송된 버스트콜이나 지원 요청 내역이 없습니다.</div>';
+      container.innerHTML = '<div class="text-secondary small text-center py-4">최근 발송된 버스트콜이나 사망 기상 호출 내역이 없습니다.</div>';
       return;
     }
 
@@ -522,6 +552,10 @@
         ? new Date(item.created_at).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
         : "";
 
+      const targetBadge = (!isShout && item.target_member)
+        ? `<span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-50" style="font-size:0.65rem;">수신: ${escapeBurstHtml(item.target_member)}</span>`
+        : `<span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50" style="font-size:0.65rem;">전체 길드원</span>`;
+
       const delBtn = isAdmin
         ? `<button type="button" class="btn btn-link btn-xs p-0 text-danger" style="font-size: 0.7rem; text-decoration: none;" onclick="window.deleteBurstLogItem('${escapeBurstHtml(item.settingKey)}')">삭제</button>`
         : "";
@@ -529,8 +563,9 @@
       return `
         <div class="burst-feed-item ${cardClass}">
           <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
-            <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
-              <span class="badge-burst-tag ${badgeClass}">${escapeBurstHtml(item.tag || (isShout ? '외치기' : '사망지원'))}</span>
+            <div class="d-flex align-items-center gap-1 flex-wrap" style="min-width: 0; flex: 1;">
+              <span class="badge-burst-tag ${badgeClass}">${escapeBurstHtml(item.tag || (isShout ? '외치기' : '사망기상'))}</span>
+              ${targetBadge}
               <span class="fw-bold text-white small text-truncate">${escapeBurstHtml(item.title)}</span>
             </div>
             <span class="text-secondary flex-shrink-0" style="font-size: 0.7rem;">${escapeBurstHtml(timeStr)}</span>
@@ -539,7 +574,7 @@
             ${escapeBurstHtml(item.content)}
           </div>
           <div class="d-flex justify-content-between align-items-center pt-1 border-top border-secondary border-opacity-25" style="font-size: 0.69rem;">
-            <span class="text-secondary">발신자: <strong class="text-info">${escapeBurstHtml(item.sender || '길드원')}</strong></span>
+            <span class="text-secondary">제보/발신: <strong class="text-info">${escapeBurstHtml(item.sender || '길드원')}</strong></span>
             ${delBtn}
           </div>
         </div>
@@ -552,14 +587,14 @@
       return window.showBurstToast("복사할 최근 호출 내역이 없습니다.", "⚠️");
     }
     const latest = window.cachedBurstHistory[0];
-    const text = `🚨 [긴급 버스트콜 · ${latest.tag || '알림'}]\n• ${latest.title}\n• 내용: ${latest.content}\n• 발신자: ${latest.sender}\n전원 확인 후 즉시 합류 바랍니다!`;
+    const text = `🚨 [길드 호출 · ${latest.tag || '알림'}]\n• ${latest.title}\n• 내용: ${latest.content}\n• 발신: ${latest.sender}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text);
       window.showBurstToast("최근 호출 내용이 카톡 양식으로 복사되었습니다!", "📋");
     }
   };
 
-  (function initBurstCallModule() {
+  (async function initBurstCallModule() {
     const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
     const adminBox = document.getElementById("burstAdminWriteBox");
     if (adminBox) {
@@ -569,9 +604,10 @@
     const sender = window.getBurstSenderName();
     const guideEl = document.getElementById("burstMemberSenderGuide");
     if (guideEl) {
-      guideEl.innerText = `* 발신자 [${sender}] 실명이 상단 알림에 표시되며, 오발송 방지를 위해 10분 전역 쿨타임이 적용됩니다.`;
+      guideEl.innerText = `* 발신자 [${sender}] 실명으로 기록되며, 선택한 대상 길드원 1명의 스마트폰 상단바에만 알람이 울립니다.`;
     }
 
-    window.loadBurstCallHistory();
+    await window.loadBurstTargetMembers();
+    await window.loadBurstCallHistory();
   })();
 </script>
