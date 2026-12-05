@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 버스트콜(전체 외치기) & 1:1 사망·기상 호출 모듈
+     [ECLIPSE 길드관리] 버스트콜(전체 외치기) & 1:1 사망·기상 호출 모듈 (3일 자동 삭제 적용)
      경로: pages/PageBurstCall.html
      ========================================== -->
 <style>
@@ -305,7 +305,7 @@
       <span class="small fw-bold text-secondary">
         <i class="fa-solid fa-clock-rotate-left me-1 text-info"></i>최근 버스트콜 · 사망 기상 호출 내역
       </span>
-      <span class="text-secondary" style="font-size: 0.68rem;">최근 20건 표시</span>
+      <span class="text-secondary" style="font-size: 0.68rem;">3일 후 자동 삭제</span>
     </div>
     <div id="burstHistoryFeedList" style="max-height: 320px; overflow-y: auto;">
       <div class="text-secondary small text-center py-3">호출 내역을 불러오는 중...</div>
@@ -322,6 +322,7 @@
   window.burstToastTimer = null;
   window.cachedBurstHistory = [];
   window.BURST_TARGET_COOLDOWN_MS = 3 * 60 * 1000; // 동일 대상 중복 호출 3분 제한
+  window.BURST_RETENTION_MS = 3 * 24 * 60 * 60 * 1000; // 3일(72시간) 경과 시 자동 삭제
 
   function escapeBurstHtml(str) {
     return String(str ?? "")
@@ -514,20 +515,38 @@
     if (!container) return;
 
     try {
-      const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=20");
-      const parsedList = [];
+      const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=50");
+      const now = Date.now();
+      const validList = [];
+      const expiredKeys = [];
 
       (rows || []).forEach(r => {
         try {
           const obj = JSON.parse(r.value);
-          if (obj && obj.title) {
-            parsedList.push({ settingKey: r.key, ...obj });
+          if (!obj || !obj.title) return;
+
+          const createdMs = obj.created_at
+            ? new Date(obj.created_at).getTime()
+            : Number(String(r.key).replace("burst_log_", ""));
+
+          if (!isNaN(createdMs) && (now - createdMs >= window.BURST_RETENTION_MS)) {
+            expiredKeys.push(r.key);
+          } else {
+            validList.push({ settingKey: r.key, ...obj });
           }
         } catch (e) {}
       });
 
-      window.cachedBurstHistory = parsedList;
-      window.renderBurstHistoryFeed(parsedList);
+      // 3일(72시간) 경과한 만료 내역 DB 백그라운드 자동 삭제
+      if (expiredKeys.length > 0) {
+        Promise.all(
+          expiredKeys.map(k => apiRequest(`guild_settings?key=eq.${encodeURIComponent(k)}`, "DELETE").catch(() => {}))
+        ).catch(() => {});
+      }
+
+      const displayList = validList.slice(0, 20);
+      window.cachedBurstHistory = displayList;
+      window.renderBurstHistoryFeed(displayList);
     } catch (err) {
       container.innerHTML = `<div class="text-danger small text-center py-3">내역 로드 실패: ${escapeBurstHtml(err.message)}</div>`;
     }
@@ -538,7 +557,7 @@
     if (!container) return;
 
     if (!list || list.length === 0) {
-      container.innerHTML = '<div class="text-secondary small text-center py-4">최근 발송된 버스트콜이나 사망 기상 호출 내역이 없습니다.</div>';
+      container.innerHTML = '<div class="text-secondary small text-center py-4">최근 3일 내 발송된 버스트콜이나 사망 기상 호출 내역이 없습니다.</div>';
       return;
     }
 
