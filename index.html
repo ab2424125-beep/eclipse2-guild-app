@@ -81,24 +81,61 @@
       white-space: nowrap;
     }
     .btn-admin-pill:hover { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: #38bdf8; }
-    .btn-admin-pill.logged-in-admin { background: rgba(160, 185, 129, 0.18); border-color: #10b981; color: #34d399; font-weight: 700; }
+    .btn-admin-pill.logged-in-member { background: rgba(14, 165, 233, 0.15); border-color: rgba(56, 189, 248, 0.45); color: #e2e8f0; font-weight: 700; }
+    .btn-admin-pill.logged-in-admin { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #34d399; font-weight: 700; }
     .btn-admin-pill.logged-in-super { background: rgba(168, 85, 247, 0.22); border-color: #a855f7; color: #facc15; font-weight: 800; box-shadow: 0 0 10px rgba(168, 85, 247, 0.35); }
 
     .app-container { width: 100%; max-width: 520px; margin: 0 auto; padding: 6px 14px 24px 14px; box-sizing: border-box; }
 
+    /* 상단 2분할 바 (좌: 금일 방문 / 우: 버스트콜 버튼) */
+    .top-split-banner-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
     .visit-counter-banner {
       background: #0b1324;
       border: 1px solid var(--card-border);
       border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
+      min-width: 0;
     }
-    .visit-label { color: #38bdf8; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .visit-value { color: #cbd5e1; font-size: 0.8rem; white-space: nowrap; }
-    .visit-value strong { color: #38bdf8; font-size: 0.95rem; font-weight: 800; }
+    .visit-label { color: #38bdf8; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .visit-value { color: #cbd5e1; font-size: 0.78rem; white-space: nowrap; }
+    .visit-value strong { color: #38bdf8; font-size: 0.92rem; font-weight: 800; }
+
+    .btn-burst-call-banner {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.22) 0%, rgba(234, 88, 12, 0.18) 100%);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #fda4af;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      user-select: none;
+      white-space: nowrap;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.15);
+    }
+    .btn-burst-call-banner:hover {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.35) 0%, rgba(234, 88, 12, 0.28) 100%);
+      border-color: #fb7185;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .btn-burst-call-banner:active {
+      transform: scale(0.98);
+    }
 
     .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
     .dash-menu-card {
@@ -150,7 +187,7 @@
     .admin-auth-backdrop {
       position: fixed;
       top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(6, 10, 20, 0.85);
+      background: rgba(6, 10, 20, 0.88);
       backdrop-filter: blur(8px);
       z-index: 999999;
       display: flex; align-items: center; justify-content: center;
@@ -160,7 +197,7 @@
       background: #0d1527;
       border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 18px;
-      width: 100%; max-width: 330px;
+      width: 100%; max-width: 340px;
       padding: 22px 18px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
       text-align: center;
@@ -174,6 +211,21 @@
       text-align: center;
       border-radius: 10px !important;
       padding: 8px !important;
+    }
+    .input-custom-modal-text {
+      background: #080d1a !important;
+      border: 1px solid #233554 !important;
+      color: #ffffff !important;
+      border-radius: 10px !important;
+      padding: 9px 12px !important;
+      font-size: 0.84rem !important;
+    }
+    .input-custom-modal-text::placeholder {
+      color: #64748b !important;
+    }
+    .input-custom-modal-text:focus {
+      border-color: #38bdf8 !important;
+      outline: none !important;
     }
 
     .btn-emergency-icon {
@@ -230,7 +282,6 @@
       user-select: none;
     }
 
-    /* 우측 배치 (하단 우측 / 상단 우측) */
     .floating-auction-wrap.pos-bottom-right {
       bottom: 16px;
       right: max(12px, calc(50vw - 260px + 12px));
@@ -247,7 +298,6 @@
       border-right: none;
     }
 
-    /* 좌측 배치 (하단 좌측 / 상단 좌측) */
     .floating-auction-wrap.pos-bottom-left {
       bottom: 16px;
       left: max(12px, calc(50vw - 260px + 12px));
@@ -342,6 +392,12 @@
       .brand-title-text { font-size: 0.88rem; }
       .btn-header-back, .btn-admin-pill { font-size: 0.72rem; padding: 4px 8px; }
       .app-container { padding: 4px 10px 20px 10px; }
+      .top-split-banner-grid { gap: 8px; }
+      .visit-counter-banner { padding: 9px 10px; }
+      .visit-label { font-size: 0.72rem; }
+      .visit-value { font-size: 0.72rem; }
+      .visit-value strong { font-size: 0.84rem; }
+      .btn-burst-call-banner { font-size: 0.75rem; padding: 9px 8px; }
       .dash-menu-card { padding: 16px 8px; border-radius: 14px; }
       .menu-icon-box { width: 40px; height: 40px; font-size: 1.15rem; margin-bottom: 8px; }
       .dash-menu-title { font-size: 0.86rem; }
@@ -369,21 +425,29 @@
       <button type="button" class="btn-header-back" id="btnHeaderBack" style="display: none;" onclick="goHome()">
         <i class="fa-solid fa-arrow-left"></i><span>뒤로</span>
       </button>
-      <button type="button" class="btn-admin-pill" id="btnAdminAuthStatus" onclick="handleAdminAuthToggle()">
-        <i class="fa-solid fa-lock"></i><span>관리자 로그인</span>
+      <button type="button" class="btn-admin-pill" id="btnAdminAuthStatus" onclick="handleHeaderAuthButtonClick()">
+        <i class="fa-solid fa-lock"></i><span>로그인</span>
       </button>
     </div>
   </div>
 
-  <div class="app-container">
+  <div class="app-container" id="mainAppContainer" style="display: none;">
     <div id="homeDashboardView">
-      <div class="visit-counter-banner">
-        <span class="visit-label">
-          <i class="fa-solid fa-chart-line"></i> 금일 시스템 방문
-        </span>
-        <span class="visit-value">
-          총 <strong id="todayVisitCount">-</strong> 회
-        </span>
+      <!-- 상단 2분할 바: 좌측 금일 방문 / 우측 버스트콜 전용 페이지 이동 버튼 -->
+      <div class="top-split-banner-grid">
+        <div class="visit-counter-banner">
+          <span class="visit-label">
+            <i class="fa-solid fa-chart-line"></i> 금일 방문
+          </span>
+          <span class="visit-value">
+            총 <strong id="todayVisitCount">-</strong>회
+          </span>
+        </div>
+
+        <button type="button" class="btn-burst-call-banner" onclick="openModule('PageBurstCall')">
+          <span>🚨</span>
+          <span>버스트콜</span>
+        </button>
       </div>
 
       <div class="dashboard-grid">
@@ -483,7 +547,38 @@
     </div>
   </div>
 
-  <!-- 접이식 길드 익명 경매 미니 버튼 (4방향 위치 + PC 중앙 앱 박스 정렬) -->
+  <!-- 🔒 타 길드원/외부인 유출 차단용 길드원 인증 게이트 화면 -->
+  <div id="memberLoginGateView" class="app-container" style="display: none; padding-top: 36px;">
+    <div class="admin-auth-box mx-auto" style="max-width: 360px; border-color: rgba(56, 189, 248, 0.45);">
+      <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); display: inline-flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 12px;">
+        🛡️
+      </div>
+      <h6 class="fw-bold text-white mb-1" style="font-size: 1.05rem;">길드원 전용 시스템 인증</h6>
+      <p class="text-secondary small mb-3" style="font-size: 0.76rem; line-height: 1.45; word-break: keep-all;">
+        외부 유출 방지를 위해 등록된 길드원만 접근할 수 있습니다.<br>본인의 <strong>개인 비밀번호(PIN)</strong>를 입력해주세요.
+      </p>
+
+      <div class="mb-2">
+        <input type="password" id="gateMemberPinInput" class="form-control input-pin-custom" maxlength="16" inputmode="numeric" placeholder="••••••" onkeypress="if(event.keyCode==13){ submitUnifiedLogin('gate'); }">
+      </div>
+
+      <!-- 초기 비밀번호(0000) 등 동일 비번 중복 시에만 나타나는 예외 선택창 -->
+      <div id="gateDuplicateSelectBox" style="display: none;" class="p-2 rounded mb-2 text-start" style="background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;">
+        <div class="text-warning fw-bold mb-1" style="font-size: 0.7rem;">⚠️ 동일한 초기 비밀번호를 사용 중인 길드원이 있습니다. 본인을 선택하세요:</div>
+        <select id="gateDuplicateMemberSelect" class="form-select input-custom-modal-text"></select>
+      </div>
+
+      <button type="button" class="btn w-100 fw-bold py-2 mt-2" id="btnGateLoginSubmit" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.88rem; border-radius: 10px;" onclick="submitUnifiedLogin('gate')">
+        <i class="fa-solid fa-right-to-bracket me-1"></i> 길드 시스템 입장하기
+      </button>
+
+      <div class="text-secondary mt-3" style="font-size: 0.68rem;">
+        * 한 번 인증하면 이 기기에서 자동 로그인이 유지됩니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 접이식 길드 익명 경매 미니 버튼 -->
   <div id="floatingAuctionWrap" class="floating-auction-wrap pos-bottom-right">
     <div class="floating-auction-main-btn" onclick="openModule('PageAuction')">
       <span>🔨</span>
@@ -500,31 +595,38 @@
     <span id="globalToastMsg">알림 내용</span>
   </div>
 
-  <!-- 관리자 로그인 모달 -->
+  <!-- 통합 로그인 모달 (상단 [로그인] 클릭 시) -->
   <div id="globalAuthModal" class="admin-auth-backdrop" style="display: none;">
     <div class="admin-auth-box">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div class="d-flex align-items-center gap-2">
           <span style="font-size: 1.2rem;">🔑</span>
-          <h6 class="fw-bold text-white m-0" style="font-size: 0.95rem;">관리자 인증</h6>
+          <h6 class="fw-bold text-white m-0" style="font-size: 0.95rem;">길드원 · 관리자 인증</h6>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn-emergency-icon" title="비밀번호 분실 시 비상 복구" onclick="openGlobalRecoveryModal()">
+          <button type="button" class="btn-emergency-icon" title="마스터키 분실 시 비상 복구" onclick="openGlobalRecoveryModal()">
             <i class="fa-solid fa-triangle-exclamation"></i>
           </button>
           <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="closeGlobalAuthModal()"></button>
         </div>
       </div>
 
-      <p class="text-secondary small mb-3" style="font-size: 0.76rem;">관리자 PIN 또는 마스터 키를 입력해주세요.</p>
+      <p class="text-secondary small mb-3" style="font-size: 0.76rem; line-height: 1.45;">
+        개인 비밀번호(PIN) 또는 관리자 PIN을 입력해주세요.
+      </p>
 
-      <div class="mb-3">
-        <input type="password" id="globalAuthPinInput" class="form-control input-pin-custom" maxlength="12" placeholder="••••" onkeypress="if(event.keyCode==13){ submitGlobalAuth(); }">
+      <div class="mb-2">
+        <input type="password" id="globalAuthPinInput" class="form-control input-pin-custom" maxlength="16" placeholder="••••••" onkeypress="if(event.keyCode==13){ submitUnifiedLogin('modal'); }">
       </div>
 
-      <div class="d-flex gap-2">
+      <div id="modalDuplicateSelectBox" style="display: none;" class="p-2 rounded mb-2 text-start" style="background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;">
+        <div class="text-warning fw-bold mb-1" style="font-size: 0.7rem;">⚠️ 동일 비밀번호 중복 — 본인을 선택하세요:</div>
+        <select id="modalDuplicateMemberSelect" class="form-select input-custom-modal-text"></select>
+      </div>
+
+      <div class="d-flex gap-2 mt-2">
         <button type="button" class="btn btn-secondary btn-sm flex-fill py-2" style="background: #1e293b; border-color: #334155; font-size: 0.8rem;" onclick="closeGlobalAuthModal()">취소</button>
-        <button type="button" class="btn btn-sm flex-fill fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.8rem;" onclick="submitGlobalAuth()">인증하기</button>
+        <button type="button" class="btn btn-sm flex-fill fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.8rem;" onclick="submitUnifiedLogin('modal')">인증하기</button>
       </div>
     </div>
   </div>
@@ -549,7 +651,7 @@
           <i class="fa-solid fa-clock-rotate-left me-1"></i> 로그인 시간 연장 (120분 초기화)
         </button>
         <button type="button" class="btn btn-outline-danger btn-sm fw-bold py-2" style="font-size: 0.8rem;" onclick="confirmGlobalAdminLogout()">
-          <i class="fa-solid fa-right-from-bracket me-1"></i> 관리자 로그아웃
+          <i class="fa-solid fa-right-from-bracket me-1"></i> 관리자 권한 해제
         </button>
         <button type="button" class="btn btn-secondary btn-sm py-2" style="background: #1e293b; border-color: #334155; font-size: 0.78rem;" onclick="closeAdminSessionManageModal()">
           닫기
@@ -584,7 +686,7 @@
     </div>
   </div>
 
-  <!-- 🎯 자가 등록 입력 모달 (동시 접속 시 DB 행 잠금 RPC로 누락 100% 차단) -->
+  <!-- 🎯 자가 등록 입력 모달 -->
   <div id="selfCheckinModal" class="admin-auth-backdrop" style="display: none;">
     <div class="self-checkin-box" id="selfCheckinInputCard">
       <div class="self-timer-badge">
@@ -614,7 +716,6 @@
       </div>
     </div>
 
-    <!-- 등록 완료/중복 확인 팝업 (.self-checkin-box 스타일 복구) -->
     <div class="self-checkin-box" id="selfCheckinSuccessCard" style="display: none;">
       <div style="width: 58px; height: 58px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 2px solid #38bdf8; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 14px;">
         🎉
@@ -641,20 +742,161 @@
     const ADMIN_SESSION_DURATION_MS = 120 * 60 * 1000;
     const ADMIN_AUTO_EXTEND_THRESHOLD_MS = 15 * 60 * 1000;
 
-    // 🎙️ 보이스 스튜디오 이동 함수 (실제 운영 URL 연결)
     function openTtsStudio() {
       window.location.href = "https://raidonbot.onrender.com/tts?admin=1";
     }
 
-    // 🤖 디스코드 어드민 페이지 이동 함수 (기존 웹에서 관리자 로그인 검증 후 실사 주소로 이동)
     function openDiscordAdmin() {
       if (!isAdminLoggedIn()) {
-        showGlobalToast("⚠️ 관리자 로그인이 필요합니다. 우측 상단 [관리자 로그인]을 먼저 진행해주세요.", "🔒");
-        handleAdminAuthToggle();
+        showGlobalToast("⚠️ 관리자 권한이 필요합니다. 먼저 [내 설정]에서 관리자 모드를 켜주세요.", "🔒");
         return;
       }
       const adminToken = "raidon_admin_master_auth";
       window.location.href = `https://raidonbot.onrender.com/index.html?adminToken=${encodeURIComponent(adminToken)}`;
+    }
+
+    /* ==========================================
+       길드원 개인 인증 & 외부인 차단 게이트
+       ========================================== */
+    function getLoggedMemberInfo() {
+      const id = localStorage.getItem("eclipse_member_id");
+      const name = localStorage.getItem("eclipse_member_name");
+      const role = localStorage.getItem("eclipse_member_role") || "일반";
+      if (!id && !name) return null;
+      return { id, name, role };
+    }
+
+    function checkMemberLoginGate() {
+      const isSelfCheckinHash = window.location.hash.includes("SelfCheckin");
+      const mainContainer = document.getElementById("mainAppContainer");
+      const gateView = document.getElementById("memberLoginGateView");
+
+      if (isSelfCheckinHash) {
+        if (mainContainer) mainContainer.style.display = "none";
+        if (gateView) gateView.style.display = "none";
+        return;
+      }
+
+      const member = getLoggedMemberInfo();
+      const adminAuth = isAdminLoggedIn();
+
+      if (member || adminAuth) {
+        if (gateView) gateView.style.display = "none";
+        if (mainContainer) mainContainer.style.display = "block";
+      } else {
+        if (mainContainer) mainContainer.style.display = "none";
+        if (gateView) gateView.style.display = "block";
+      }
+      updateAdminAuthUI();
+    }
+
+    async function verifyStoredMemberStillExists() {
+      const member = getLoggedMemberInfo();
+      if (!member || !member.id) return;
+      try {
+        const rows = await apiRequest(`guild_members?id=eq.${encodeURIComponent(member.id)}&select=id,name,role`);
+        if (!rows || rows.length === 0) {
+          localStorage.removeItem("eclipse_member_id");
+          localStorage.removeItem("eclipse_member_name");
+          localStorage.removeItem("eclipse_member_role");
+          checkMemberLoginGate();
+        } else {
+          localStorage.setItem("eclipse_member_name", rows[0].name);
+          localStorage.setItem("eclipse_member_role", rows[0].role || "일반");
+          updateAdminAuthUI();
+        }
+      } catch (e) {}
+    }
+
+    function handleHeaderAuthButtonClick() {
+      const member = getLoggedMemberInfo();
+      if (member) {
+        openModule("PageMySettings");
+        return;
+      }
+      if (isAdminLoggedIn()) {
+        openAdminSessionManageModal();
+        return;
+      }
+      handleAdminAuthToggle();
+    }
+
+    async function submitUnifiedLogin(sourceType) {
+      const inputEl = document.getElementById(sourceType === "gate" ? "gateMemberPinInput" : "globalAuthPinInput");
+      const dupBox = document.getElementById(sourceType === "gate" ? "gateDuplicateSelectBox" : "modalDuplicateSelectBox");
+      const dupSel = document.getElementById(sourceType === "gate" ? "gateDuplicateMemberSelect" : "modalDuplicateMemberSelect");
+
+      const pin = (inputEl?.value || "").trim();
+      if (!pin) return alert("비밀번호(PIN)를 입력해주세요.");
+
+      try {
+        // 1) 길드원 개인 PIN 조회
+        const matchedMembers = await apiRequest(`guild_members?pin=eq.${encodeURIComponent(pin)}&select=id,name,role`);
+
+        if (Array.isArray(matchedMembers) && matchedMembers.length > 0) {
+          let chosen = null;
+          if (matchedMembers.length === 1) {
+            chosen = matchedMembers[0];
+          } else {
+            if (dupBox && dupBox.style.display === "block" && dupSel && dupSel.value) {
+              chosen = matchedMembers.find(m => String(m.id) === String(dupSel.value)) || null;
+            }
+            if (!chosen) {
+              if (dupSel) {
+                dupSel.innerHTML = `<option value="">본인 닉네임 선택 (${matchedMembers.length}명 중복)...</option>` +
+                  matchedMembers.map(m => `<option value="${m.id}">${m.name} (${m.role || '일반'})</option>`).join("");
+              }
+              if (dupBox) dupBox.style.display = "block";
+              return;
+            }
+          }
+
+          localStorage.setItem("eclipse_member_id", String(chosen.id));
+          localStorage.setItem("eclipse_member_name", chosen.name);
+          localStorage.setItem("eclipse_member_role", chosen.role || "일반");
+
+          if (inputEl) inputEl.value = "";
+          if (dupBox) dupBox.style.display = "none";
+          closeGlobalAuthModal();
+          checkMemberLoginGate();
+          showGlobalToast(`👋 [${chosen.name}] 님 환영합니다!`, "✅");
+
+          const hash = window.location.hash.replace("#", "");
+          if (hash && !hash.includes("SelfCheckin")) {
+            openModule(hash, false);
+          }
+          return;
+        }
+
+        // 2) 길드원 개인 PIN이 아니면 관리자 PIN 검증
+        const adminRes = await apiRequest("rpc/verify_admin_pin", "POST", { input_pin: pin });
+        if (adminRes && adminRes.success) {
+          sessionStorage.setItem("admin_auth", "true");
+          sessionStorage.setItem("admin_role", adminRes.role);
+          sessionStorage.setItem("admin_auth_expire", String(Date.now() + ADMIN_SESSION_DURATION_MS));
+
+          if (inputEl) inputEl.value = "";
+          if (dupBox) dupBox.style.display = "none";
+          closeGlobalAuthModal();
+          checkMemberLoginGate();
+
+          if (adminRes.role === "super") {
+            showGlobalToast("👑 슈퍼관리자(Master)로 인증되었습니다.");
+          } else {
+            showGlobalToast("✅ 일반 관리자로 인증되었습니다.");
+          }
+          if (currentActiveModule) openModule(currentActiveModule, false);
+          return;
+        }
+
+        alert("❌ 일치하는 길드원 또는 관리자 비밀번호가 아닙니다.");
+        if (inputEl) {
+          inputEl.value = "";
+          inputEl.focus();
+        }
+      } catch (err) {
+        alert("인증 오류: " + err.message);
+      }
     }
 
     function updateFloatingAuctionArrowIcon() {
@@ -672,7 +914,6 @@
       }
     }
 
-    // 🔨 경매 미니 플로팅 버튼 상태 및 4방향 위치 제어 (자가 등록 화면에서는 무조건 숨김)
     window.refreshAuctionFloatingButton = async function() {
       const wrap = document.getElementById("floatingAuctionWrap");
       if (!wrap) return;
@@ -680,8 +921,9 @@
       const isSelfCheckinHash = window.location.hash.includes("SelfCheckin");
       const selfModal = document.getElementById("selfCheckinModal");
       const isSelfModalOpen = selfModal && selfModal.style.display === "flex";
+      const isLogged = !!getLoggedMemberInfo() || isAdminLoggedIn();
 
-      if (isSelfCheckinHash || isSelfModalOpen || currentActiveModule === "PageAuction") {
+      if (!isLogged || isSelfCheckinHash || isSelfModalOpen || currentActiveModule === "PageAuction") {
         wrap.style.display = "none";
         return;
       }
@@ -773,14 +1015,6 @@
       }, 2400);
     }
 
-    async function sha256(message) {
-      if (!message) return "";
-      const msgBuffer = new TextEncoder().encode(message);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
     function getAuthStatus() {
       const expire = sessionStorage.getItem("admin_auth_expire");
       if (!expire || Date.now() > parseInt(expire, 10)) {
@@ -818,11 +1052,27 @@
       const btn = document.getElementById("btnAdminAuthStatus");
       if (!btn) return;
       const status = getAuthStatus();
+      const member = getLoggedMemberInfo();
+
+      btn.className = "btn-admin-pill";
+
+      if (member) {
+        if (status.isAuth && status.role === "super") {
+          btn.classList.add("logged-in-super");
+          btn.innerHTML = `<i class="fa-solid fa-crown text-warning"></i><span>${member.name}</span><i class="fa-solid fa-gear ms-1"></i>`;
+        } else if (status.isAuth) {
+          btn.classList.add("logged-in-admin");
+          btn.innerHTML = `<i class="fa-solid fa-shield-halved"></i><span>${member.name}</span><i class="fa-solid fa-gear ms-1"></i>`;
+        } else {
+          btn.classList.add("logged-in-member");
+          btn.innerHTML = `<i class="fa-solid fa-user text-info"></i><span>${member.name}</span><i class="fa-solid fa-gear text-secondary ms-1"></i>`;
+        }
+        btn.title = "내 알림 설정 · 비밀번호 변경 · 관리자 모드";
+        return;
+      }
 
       if (status.isAuth) {
         const remainingMin = Math.max(1, Math.round((parseInt(sessionStorage.getItem("admin_auth_expire"), 10) - Date.now()) / 60000));
-        btn.classList.remove("logged-in-admin", "logged-in-super");
-
         if (status.role === "super") {
           btn.classList.add("logged-in-super");
           btn.innerHTML = `<i class="fa-solid fa-crown text-warning"></i><span>슈퍼관리자(${remainingMin}분)</span>`;
@@ -832,9 +1082,8 @@
         }
         btn.title = "클릭하여 로그인 시간 연장 또는 로그아웃";
       } else {
-        btn.className = "btn-admin-pill";
-        btn.innerHTML = `<i class="fa-solid fa-lock"></i><span>관리자 로그인</span>`;
-        btn.title = "관리자 로그인";
+        btn.innerHTML = `<i class="fa-solid fa-lock"></i><span>로그인</span>`;
+        btn.title = "길드원 · 관리자 로그인";
       }
     }
 
@@ -846,7 +1095,7 @@
           sessionStorage.removeItem("admin_role");
           sessionStorage.removeItem("admin_auth_expire");
           updateAdminAuthUI();
-          showGlobalToast("관리자 세션이 만료되어 자동 로그아웃되었습니다.", "🔒");
+          showGlobalToast("관리자 권한 시간이 만료되어 일반 길드원 모드로 전환되었습니다.", "🔒");
           if (currentActiveModule === "PageSettings") {
             goHome();
           } else if (currentActiveModule) {
@@ -868,6 +1117,8 @@
 
       const modal = document.getElementById("globalAuthModal");
       const pinInput = document.getElementById("globalAuthPinInput");
+      const dupBox = document.getElementById("modalDuplicateSelectBox");
+      if (dupBox) dupBox.style.display = "none";
       pinInput.value = "";
       modal.style.display = "flex";
       setTimeout(() => pinInput.focus(), 100);
@@ -881,7 +1132,7 @@
       document.getElementById("sessionManageRoleEmoji").innerText = isSuper ? "👑" : "🛡️";
       document.getElementById("sessionManageRoleTitle").innerText = isSuper ? "슈퍼관리자 인증 유지 중" : "관리자 인증 유지 중";
       document.getElementById("sessionManageRemainDesc").innerHTML =
-        `현재 남은 로그인 시간: <strong class="text-info">${remainingMin}분</strong><br>시간을 연장하거나 로그아웃할 수 있습니다.`;
+        `현재 남은 로그인 시간: <strong class="text-info">${remainingMin}분</strong><br>시간을 연장하거나 관리자 권한을 해제할 수 있습니다.`;
 
       document.getElementById("adminSessionManageModal").style.display = "flex";
     }
@@ -898,7 +1149,7 @@
       sessionStorage.setItem("admin_auth_expire", String(Date.now() + ADMIN_SESSION_DURATION_MS));
       updateAdminAuthUI();
       closeAdminSessionManageModal();
-      showGlobalToast("로그인 시간이 120분으로 연장되었습니다!", "⏱️");
+      showGlobalToast("관리자 세션이 120분으로 연장되었습니다!", "⏱️");
     }
 
     function confirmGlobalAdminLogout() {
@@ -906,8 +1157,8 @@
       sessionStorage.removeItem("admin_auth");
       sessionStorage.removeItem("admin_role");
       sessionStorage.removeItem("admin_auth_expire");
-      updateAdminAuthUI();
-      showGlobalToast("로그아웃되었습니다.");
+      checkMemberLoginGate();
+      showGlobalToast("관리자 권한이 해제되었습니다.");
       if (currentActiveModule === "PageSettings") {
         goHome();
       } else if (currentActiveModule) {
@@ -947,36 +1198,6 @@
         }
       } catch (err) {
         alert("초기화 실패: " + err.message);
-      }
-    }
-
-    async function submitGlobalAuth() {
-      const inputPin = document.getElementById("globalAuthPinInput").value.trim();
-      if (!inputPin) return alert("PIN 번호를 입력해주세요.");
-
-      try {
-        const res = await apiRequest("rpc/verify_admin_pin", "POST", { input_pin: inputPin });
-
-        if (res && res.success) {
-          sessionStorage.setItem("admin_auth", "true");
-          sessionStorage.setItem("admin_role", res.role);
-          sessionStorage.setItem("admin_auth_expire", String(Date.now() + ADMIN_SESSION_DURATION_MS));
-          closeGlobalAuthModal();
-          updateAdminAuthUI();
-
-          if (res.role === "super") {
-            showGlobalToast("👑 슈퍼관리자(Master)로 인증되었습니다.");
-          } else {
-            showGlobalToast("✅ 일반 관리자로 인증되었습니다.");
-          }
-          if (currentActiveModule) openModule(currentActiveModule, false);
-        } else {
-          alert("❌ 비밀번호가 올바르지 않습니다.");
-          document.getElementById("globalAuthPinInput").value = "";
-          document.getElementById("globalAuthPinInput").focus();
-        }
-      } catch (err) {
-        alert("인증 오류: " + err.message);
       }
     }
 
@@ -1024,8 +1245,13 @@
     }
 
     async function checkPermissionBeforeOpen(pageName) {
+      if (!getLoggedMemberInfo() && !isAdminLoggedIn()) {
+        checkMemberLoginGate();
+        return false;
+      }
+
       if (isSuperAdminLoggedIn()) return true;
-      if (pageName === "PageSettle" || pageName === "PageEvents" || pageName === "PageAuction") return true;
+      if (pageName === "PageBurstCall" || pageName === "PageMySettings" || pageName === "PageSettle" || pageName === "PageEvents" || pageName === "PageAuction") return true;
 
       try {
         const settings = await apiRequest("guild_settings?select=key,value");
@@ -1056,7 +1282,12 @@
 
       if (pageName === "PageSettings") {
         if (!isAdminLoggedIn()) {
-          handleAdminAuthToggle();
+          showGlobalToast("⚠️ 시스템설정은 관리자 권한 활성화 후 진입할 수 있습니다.", "🔒");
+          if (getLoggedMemberInfo()) {
+            openModule("PageMySettings", pushHistory);
+          } else {
+            handleAdminAuthToggle();
+          }
           return;
         }
       }
@@ -1120,6 +1351,7 @@
         history.pushState(null, "", window.location.pathname);
       }
 
+      checkMemberLoginGate();
       window.refreshAuctionFloatingButton();
     }
 
@@ -1204,16 +1436,16 @@
       if (selfTimerInterval) clearInterval(selfTimerInterval);
       document.getElementById("selfCheckinModal").style.display = "none";
       history.replaceState(null, "", window.location.pathname);
+      checkMemberLoginGate();
       window.refreshAuctionFloatingButton();
     }
 
-    // 동시 접속 누락 100% 차단: DB 행 잠금 RPC(append_raid_self_checkin) 단일 호출
     async function submitSelfCheckin() {
       const inputPin = document.getElementById("selfMemberPin").value.trim();
 
       if (!inputPin) return alert("개인 비밀번호를 입력해주세요.");
       if (inputPin === "0000") {
-        return alert("⚠️ 초기 비밀번호(0000)는 사용할 수 없습니다.\n길드원목록에서 개인 비밀번호를 6자리 이상으로 변경 후 이용해주세요.");
+        return alert("⚠️ 초기 비밀번호(0000)는 사용할 수 없습니다.\n길드원목록 또는 내 설정에서 개인 비밀번호를 6자리 이상으로 변경 후 이용해주세요.");
       }
       if (inputPin.length < 4) return alert("비밀번호는 숫자 4자리 이상이어야 합니다.");
       if (!targetSelfRaidData || !targetSelfRaidData.id) {
@@ -1275,18 +1507,15 @@
       successCard.style.display = "block";
     }
 
-    // 확인 버튼 클릭 시 카카오톡 인앱 창 즉시 종료 및 일반 브라우저 안내 화면 전환
     function terminateSelfCheckinWindow() {
       if (selfTimerInterval) clearInterval(selfTimerInterval);
       const modal = document.getElementById("selfCheckinModal");
       if (modal) modal.style.display = "none";
 
-      // 1) 카카오톡 인앱 브라우저 전용 닫기 스킴 우선 호출
       try {
         window.location.href = "kakaotalk://inappbrowser/close";
       } catch (e) {}
 
-      // 2) 스킴 처리 시간 확보 후 일반 브라우저 창 닫기 시도 및 완료 안내 화면 전환
       setTimeout(() => {
         try {
           window.open('', '_self', '');
@@ -1312,6 +1541,7 @@
 
     window.addEventListener("hashchange", () => {
       if (window.location.hash.includes("SelfCheckin")) {
+        checkMemberLoginGate();
         checkSelfCheckinUrlHash();
       }
     });
@@ -1325,8 +1555,9 @@
     });
 
     window.addEventListener("DOMContentLoaded", () => {
+      checkMemberLoginGate();
       initSystemSettings();
-      updateAdminAuthUI();
+      verifyStoredMemberStillExists();
 
       setInterval(checkAdminSessionExpiry, 10000);
 
@@ -1334,7 +1565,9 @@
         checkSelfCheckinUrlHash();
       } else {
         const hash = window.location.hash.replace("#", "");
-        if (hash) openModule(hash, false);
+        if (hash && (getLoggedMemberInfo() || isAdminLoggedIn())) {
+          openModule(hash, false);
+        }
       }
     });
   </script>
