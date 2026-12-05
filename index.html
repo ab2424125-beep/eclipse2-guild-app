@@ -563,7 +563,7 @@
       </div>
 
       <!-- 초기 비밀번호(0000) 등 동일 비번 중복 시에만 나타나는 예외 선택창 -->
-      <div id="gateDuplicateSelectBox" style="display: none;" class="p-2 rounded mb-2 text-start" style="background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;">
+      <div id="gateDuplicateSelectBox" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;" class="p-2 rounded mb-2 text-start">
         <div class="text-warning fw-bold mb-1" style="font-size: 0.7rem;">⚠️ 동일한 초기 비밀번호를 사용 중인 길드원이 있습니다. 본인을 선택하세요:</div>
         <select id="gateDuplicateMemberSelect" class="form-select input-custom-modal-text"></select>
       </div>
@@ -619,7 +619,7 @@
         <input type="password" id="globalAuthPinInput" class="form-control input-pin-custom" maxlength="16" placeholder="••••••" onkeypress="if(event.keyCode==13){ submitUnifiedLogin('modal'); }">
       </div>
 
-      <div id="modalDuplicateSelectBox" style="display: none;" class="p-2 rounded mb-2 text-start" style="background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;">
+      <div id="modalDuplicateSelectBox" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;" class="p-2 rounded mb-2 text-start">
         <div class="text-warning fw-bold mb-1" style="font-size: 0.7rem;">⚠️ 동일 비밀번호 중복 — 본인을 선택하세요:</div>
         <select id="modalDuplicateMemberSelect" class="form-select input-custom-modal-text"></select>
       </div>
@@ -757,7 +757,7 @@
     }
 
     /* ==========================================
-       길드원 개인 인증 & 외부인 차단 게이트
+       길드원 개인 인증 & 안드로이드 백그라운드 서비스 동기화
        ========================================== */
     function getLoggedMemberInfo() {
       const id = localStorage.getItem("eclipse_member_id");
@@ -765,6 +765,25 @@
       const role = localStorage.getItem("eclipse_member_role") || "일반";
       if (!id && !name) return null;
       return { id, name, role };
+    }
+
+    function syncMemberToAndroidService() {
+      try {
+        const me = getLoggedMemberInfo();
+        if (!me || !me.name) return;
+        if (!window.AndroidApp || typeof window.AndroidApp.syncAlertConfig !== "function") return;
+
+        const fnStr = typeof apiRequest === "function" ? apiRequest.toString() : "";
+        const urlMatch = fnStr.match(/https:\/\/[a-z0-9-]+\.supabase\.co/i);
+        const keyMatch = fnStr.match(/eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/);
+
+        const sbUrl = (typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : (urlMatch ? urlMatch[0] : ""));
+        const sbKey = (typeof SUPABASE_ANON_KEY !== "undefined" ? SUPABASE_ANON_KEY : (keyMatch ? keyMatch[0] : ""));
+
+        if (sbUrl && sbKey) {
+          window.AndroidApp.syncAlertConfig(sbUrl, sbKey, me.name);
+        }
+      } catch (e) {}
     }
 
     function checkMemberLoginGate() {
@@ -784,6 +803,7 @@
       if (member || adminAuth) {
         if (gateView) gateView.style.display = "none";
         if (mainContainer) mainContainer.style.display = "block";
+        syncMemberToAndroidService();
       } else {
         if (mainContainer) mainContainer.style.display = "none";
         if (gateView) gateView.style.display = "block";
@@ -805,6 +825,7 @@
           localStorage.setItem("eclipse_member_name", rows[0].name);
           localStorage.setItem("eclipse_member_role", rows[0].role || "일반");
           updateAdminAuthUI();
+          syncMemberToAndroidService();
         }
       } catch (e) {}
     }
@@ -860,6 +881,7 @@
           if (dupBox) dupBox.style.display = "none";
           closeGlobalAuthModal();
           checkMemberLoginGate();
+          syncMemberToAndroidService();
           showGlobalToast(`👋 [${chosen.name}] 님 환영합니다!`, "✅");
 
           const hash = window.location.hash.replace("#", "");
@@ -901,7 +923,7 @@
     }
 
     /* ==========================================
-       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (안드로이드 상단바 알림 연동)
+       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (앱 화면 실행 중 보조 수신)
        ========================================== */
     async function pollIncomingBurstAlerts() {
       const me = getLoggedMemberInfo();
@@ -942,14 +964,11 @@
           if (prefs.burstCall === false) return;
         }
 
-        // 1) 안드로이드 앱(WebView) 상단 상태바 알림 호출
-        if (window.AndroidApp && typeof window.AndroidApp.showTopNotification === "function") {
-          window.AndroidApp.showTopNotification(data.title, data.content);
-        } else if ("Notification" in window && Notification.permission === "granted") {
+        // 안드로이드 백그라운드 서비스가 없는 환경(웹 브라우저 등)용 상단 알림 및 앱 토스트
+        if (!window.AndroidApp && "Notification" in window && Notification.permission === "granted") {
           new Notification(data.title, { body: data.content });
         }
 
-        // 2) 앱 화면 내부 토스트 알림도 함께 표시
         showGlobalToast(`${data.title} - ${data.content}`, "🚨");
       } catch (e) {}
     }
@@ -1613,6 +1632,7 @@
       checkMemberLoginGate();
       initSystemSettings();
       verifyStoredMemberStillExists();
+      syncMemberToAndroidService();
 
       setInterval(checkAdminSessionExpiry, 10000);
       setInterval(pollIncomingBurstAlerts, 5000);
