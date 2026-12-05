@@ -738,6 +738,7 @@
     var cachedGuildSettingsMap = {};
     var isAuctionFloatCollapsed = false;
     var currentAuctionFloatPos = "bottom-right";
+    var lastSeenBurstKey = localStorage.getItem("eclipse_last_seen_burst_key") || "";
 
     const ADMIN_SESSION_DURATION_MS = 120 * 60 * 1000;
     const ADMIN_AUTO_EXTEND_THRESHOLD_MS = 15 * 60 * 1000;
@@ -899,6 +900,60 @@
       }
     }
 
+    /* ==========================================
+       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (안드로이드 상단바 알림 연동)
+       ========================================== */
+    async function pollIncomingBurstAlerts() {
+      const me = getLoggedMemberInfo();
+      const isAdmin = isAdminLoggedIn();
+      if (!me && !isAdmin) return;
+
+      try {
+        const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=1");
+        if (!rows || rows.length === 0) return;
+
+        const latestRow = rows[0];
+        if (!lastSeenBurstKey) {
+          lastSeenBurstKey = latestRow.key;
+          localStorage.setItem("eclipse_last_seen_burst_key", latestRow.key);
+          return;
+        }
+
+        if (latestRow.key <= lastSeenBurstKey) return;
+
+        lastSeenBurstKey = latestRow.key;
+        localStorage.setItem("eclipse_last_seen_burst_key", latestRow.key);
+
+        const data = JSON.parse(latestRow.value || "{}");
+        if (!data || !data.title) return;
+
+        // 본인이 발송한 알림은 본인에게 울리지 않음
+        if (me && data.sender === me.name) return;
+
+        // 개인 알림 수신 설정 확인
+        const prefs = me ? JSON.parse(localStorage.getItem(`eclipse_noti_prefs_${me.id}`) || "{}") : {};
+
+        if (data.type === "death") {
+          // 1:1 사망 기상호출: 수신 대상자 본인 닉네임과 정확히 일치할 때만 알림 발송
+          if (!me || data.target_member !== me.name) return;
+          if (prefs.deathAlert === false) return;
+        } else if (data.type === "shout") {
+          // 관리자 전체 외치기: 버스트콜 수신 설정을 켜둔 길드원에게 발송
+          if (prefs.burstCall === false) return;
+        }
+
+        // 1) 안드로이드 앱(WebView) 상단 상태바 알림 호출
+        if (window.AndroidApp && typeof window.AndroidApp.showTopNotification === "function") {
+          window.AndroidApp.showTopNotification(data.title, data.content);
+        } else if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(data.title, { body: data.content });
+        }
+
+        // 2) 앱 화면 내부 토스트 알림도 함께 표시
+        showGlobalToast(`${data.title} - ${data.content}`, "🚨");
+      } catch (e) {}
+    }
+
     function updateFloatingAuctionArrowIcon() {
       const btn = document.getElementById("btnCollapseAuctionFloat");
       if (!btn) return;
@@ -1012,7 +1067,7 @@
       if (globalToastTimer) clearTimeout(globalToastTimer);
       globalToastTimer = setTimeout(() => {
         toast.classList.remove("show");
-      }, 2400);
+      }, 2600);
     }
 
     function getAuthStatus() {
@@ -1560,6 +1615,7 @@
       verifyStoredMemberStillExists();
 
       setInterval(checkAdminSessionExpiry, 10000);
+      setInterval(pollIncomingBurstAlerts, 5000);
 
       if (window.location.hash.includes("SelfCheckin")) {
         checkSelfCheckinUrlHash();
