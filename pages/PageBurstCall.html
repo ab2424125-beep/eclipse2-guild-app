@@ -1,0 +1,577 @@
+<!-- ==========================================
+     [ECLIPSE 길드관리] 버스트콜(긴급 외치기) & 사망·지원 요청 모듈
+     경로: pages/PageBurstCall.html
+     ========================================== -->
+<style>
+  .burst-card-main {
+    background: rgba(18, 26, 45, 0.95);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(244, 63, 94, 0.35);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.6);
+  }
+
+  .burst-section-box {
+    background: #0d1527;
+    border: 1px solid #1e2c47;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .input-custom-burst {
+    background-color: #080d1a !important;
+    border: 1px solid #233554 !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+    padding: 9px 12px !important;
+    font-size: 0.85rem !important;
+    color-scheme: dark;
+    transition: all 0.15s ease;
+  }
+  .input-custom-burst:focus {
+    border-color: #38bdf8 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2) !important;
+  }
+  .input-custom-burst::placeholder {
+    color: #64748b !important;
+    opacity: 1 !important;
+  }
+  select.input-custom-burst option {
+    background-color: #0d1527;
+    color: #ffffff;
+  }
+
+  .btn-kakao-burst {
+    background: #fee500;
+    color: #191919;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 800;
+    border-radius: 8px;
+    padding: 5px 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-kakao-burst:hover {
+    background: #fdd835;
+    color: #000000;
+  }
+
+  /* 사망·긴급 지원 요청 프리셋 버튼 */
+  .btn-death-preset-card {
+    background: #080d1a;
+    border: 1px solid #233554;
+    color: #e2e8f0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 10px;
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 7px;
+  }
+  .btn-death-preset-card:hover {
+    background: rgba(244, 63, 94, 0.15);
+    border-color: #f43f5e;
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  .btn-death-preset-card:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 관리자 단축 문구 칩 */
+  .btn-shout-preset-chip {
+    background: #111d35;
+    border: 1px solid #2b4168;
+    color: #38bdf8;
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .btn-shout-preset-chip:hover {
+    background: rgba(56, 189, 248, 0.22);
+    color: #ffffff;
+  }
+
+  .btn-burst-submit {
+    background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+    border: none;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    padding: 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+    transition: all 0.15s;
+  }
+  .btn-burst-submit:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+  }
+
+  /* 실시간 호출 히스토리 아이템 */
+  .burst-feed-item {
+    background: #090e1c;
+    border: 1px solid #1b263b;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .burst-feed-item.is-admin-shout {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, #090e1c 100%);
+  }
+  .burst-feed-item.is-death-call {
+    border-color: rgba(244, 63, 94, 0.45);
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.08) 0%, #090e1c 100%);
+  }
+
+  .badge-burst-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .tag-shout {
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid #f59e0b;
+    color: #fbbf24;
+  }
+  .tag-death {
+    background: rgba(244, 63, 94, 0.2);
+    border: 1px solid #f43f5e;
+    color: #fda4af;
+  }
+
+  .custom-burst-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #0d1830;
+    border: 1.5px solid #f43f5e;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+    color: #ffffff;
+    padding: 12px 22px;
+    border-radius: 30px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 99999999;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .custom-burst-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 480px) {
+    .burst-card-main { padding: 14px 12px; }
+    .burst-section-box { padding: 12px 10px; }
+  }
+</style>
+
+<div class="burst-card-main mb-4">
+  <!-- 상단 헤더 -->
+  <div class="d-flex align-items-center justify-content-between mb-3 gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span style="font-size: 1.3rem;">🚨</span>
+      <h6 class="fw-bold mb-0 text-white">버스트콜 · 긴급 지원 요청</h6>
+    </div>
+    <div class="d-flex gap-1 flex-shrink-0">
+      <button type="button" class="btn-kakao-burst" onclick="window.copyLatestBurstToKakao()">
+        <i class="fa-solid fa-comment"></i> 최근 호출 복사
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2" style="font-size: 0.74rem;" onclick="window.loadBurstCallHistory()">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. 전 길드원 공용: 사망 · 긴급 지원 요청 영역 -->
+  <div class="burst-section-box" style="border-color: rgba(244, 63, 94, 0.35);">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="small fw-bold text-danger">
+        <i class="fa-solid fa-heart-crack me-1"></i>길드원 사망 · 긴급 지원 알림 발송
+      </span>
+      <span class="badge bg-dark text-warning border border-warning border-opacity-50" id="burstDeathCooldownBadge" style="font-size: 0.68rem;">
+        전역 쿨타임 10분
+      </span>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-5">
+        <input type="text" id="burstDeathLocInput" class="form-control input-custom-burst" placeholder="위치 (예: 4층 입구)" maxlength="20">
+      </div>
+      <div class="col-7">
+        <input type="text" id="burstDeathMemoInput" class="form-control input-custom-burst" placeholder="추가 상황 메모 (선택 · 예: 적대 1파티)" maxlength="35">
+      </div>
+    </div>
+
+    <div class="mb-2">
+      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathAlert('적대 습격 / 사망 지원')">
+        <span>⚔️ 적대 습격 / 사망 지원 요청</span>
+        <span class="badge bg-danger">즉시 발송</span>
+      </button>
+      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathAlert('보스 쟁 / 긴급 집결')">
+        <span>🐉 보스 쟁 / 긴급 집결 요청</span>
+        <span class="badge bg-warning text-dark">즉시 발송</span>
+      </button>
+      <button type="button" class="btn-death-preset-card" onclick="window.sendMemberDeathAlert('길드원 긴급 백업 요청')">
+        <span>🆘 길드원 긴급 백업 요청</span>
+        <span class="badge bg-info text-dark">즉시 발송</span>
+      </button>
+    </div>
+
+    <div class="text-secondary" style="font-size: 0.69rem; line-height: 1.4;" id="burstMemberSenderGuide">
+      * 오발송 방지를 위해 발신자 실명이 상단 알림에 표시되며, 1회 발송 후 10분간 중복 발송이 제한됩니다.
+    </div>
+  </div>
+
+  <!-- 2. 관리자 전용: 전체 외치기 (버스트콜 공지 작성 및 푸시 발송) -->
+  <div class="burst-section-box" id="burstAdminWriteBox" style="display: none; border-color: rgba(245, 158, 11, 0.45); background: #0b1324;">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="small fw-bold text-warning">
+        <i class="fa-solid fa-bullhorn me-1"></i>[운영진 전용] 전체 외치기 (버스트콜)
+      </span>
+      <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50" style="font-size: 0.66rem;">
+        쿨타임 제한 없음
+      </span>
+    </div>
+
+    <!-- 빠른 단축 문구 칩 -->
+    <div class="d-flex gap-1 flex-wrap mb-2">
+      <button type="button" class="btn-shout-preset-chip" onclick="window.applyBurstShoutPreset('🚨 전원 집결! 적대 길드 교전 발생, 즉시 합류 바랍니다!')">🚨 교전 전원집결</button>
+      <button type="button" class="btn-shout-preset-chip" onclick="window.applyBurstShoutPreset('🐉 주요 보스 젠 임박! 참여 가능 인원 집결지로 이동!')">🐉 보스 젠 집결</button>
+      <button type="button" class="btn-shout-preset-chip" onclick="window.applyBurstShoutPreset('⚔️ 인터쟁 출격 준비! 디스코드 음성채널 입장해주세요!')">⚔️ 인터쟁 출격</button>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-4">
+        <select id="burstAdminTagSelect" class="form-select input-custom-burst">
+          <option value="초긴급">🚨 초긴급</option>
+          <option value="집결">⚔️ 집결</option>
+          <option value="외치기">📢 외치기</option>
+        </select>
+      </div>
+      <div class="col-8">
+        <input type="text" id="burstAdminTitleInput" class="form-control input-custom-burst" placeholder="외치기 제목 (예: 전 길드원 긴급 집결)" maxlength="30">
+      </div>
+    </div>
+
+    <div class="mb-2">
+      <textarea id="burstAdminContentInput" class="form-control input-custom-burst" rows="3" placeholder="전체 길드원에게 보낼 상세 외치기 내용을 입력하세요..." maxlength="150" style="resize: vertical;"></textarea>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-burst-submit flex-fill" id="btnSendAdminBurst" onclick="window.submitAdminBurstCall()">
+        <i class="fa-solid fa-tower-broadcast me-1"></i> 전체 길드원 버스트콜 알람 발송
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. 실시간 버스트콜 & 사망 호출 히스토리 -->
+  <div class="burst-section-box mb-0">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small fw-bold text-secondary">
+        <i class="fa-solid fa-clock-rotate-left me-1 text-info"></i>최근 버스트콜 · 지원 요청 내역
+      </span>
+      <span class="text-secondary" style="font-size: 0.68rem;">최근 20건 표시</span>
+    </div>
+    <div id="burstHistoryFeedList" style="max-height: 320px; overflow-y: auto;">
+      <div class="text-secondary small text-center py-3">호출 내역을 불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
+<div id="burstToastBox" class="custom-burst-toast">
+  <span id="burstToastIcon">🚨</span>
+  <span id="burstToastMsg">알림</span>
+</div>
+
+<script>
+  window.burstToastTimer = null;
+  window.cachedBurstHistory = [];
+  window.BURST_GLOBAL_COOLDOWN_MS = 10 * 60 * 1000;
+
+  function escapeBurstHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  window.__currentModuleCleanup = function() {
+    if (window.burstToastTimer) {
+      clearTimeout(window.burstToastTimer);
+      window.burstToastTimer = null;
+    }
+  };
+
+  window.showBurstToast = function(msg, icon = "🚨") {
+    const toast = document.getElementById("burstToastBox");
+    const m = document.getElementById("burstToastMsg");
+    const ic = document.getElementById("burstToastIcon");
+    if (!toast) return;
+
+    m.innerText = msg;
+    ic.innerText = icon;
+    toast.classList.add("show");
+
+    if (window.burstToastTimer) clearTimeout(window.burstToastTimer);
+    window.burstToastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+  };
+
+  window.getBurstSenderName = function() {
+    const mName = localStorage.getItem("eclipse_member_name");
+    if (mName) return mName;
+    if (typeof isAdminLoggedIn === "function" && isAdminLoggedIn()) return "운영진";
+    return "길드원";
+  };
+
+  window.applyBurstShoutPreset = function(presetText) {
+    const titleEl = document.getElementById("burstAdminTitleInput");
+    const contentEl = document.getElementById("burstAdminContentInput");
+    if (titleEl && !titleEl.value.trim()) {
+      titleEl.value = "전 길드원 긴급 버스트콜";
+    }
+    if (contentEl) {
+      contentEl.value = presetText;
+      contentEl.focus();
+    }
+  };
+
+  window.sendMemberDeathAlert = async function(situationType) {
+    const sender = window.getBurstSenderName();
+    const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+
+    // 전역 10분 쿨타임 검사 (최근 사망 호출 기준)
+    if (!isAdmin && window.cachedBurstHistory.length > 0) {
+      const latestDeath = window.cachedBurstHistory.find(item => item.type === "death");
+      if (latestDeath && latestDeath.created_at) {
+        const elapsed = Date.now() - new Date(latestDeath.created_at).getTime();
+        if (elapsed < window.BURST_GLOBAL_COOLDOWN_MS) {
+          const remMin = Math.ceil((window.BURST_GLOBAL_COOLDOWN_MS - elapsed) / 60000);
+          return window.showBurstToast(`⏳ 오발송 방지 쿨타임 중입니다. (${remMin}분 후 재발송 가능)`, "⚠️");
+        }
+      }
+    }
+
+    const loc = (document.getElementById("burstDeathLocInput")?.value || "").trim();
+    const memo = (document.getElementById("burstDeathMemoInput")?.value || "").trim();
+
+    const titleText = `[사망/지원] ${sender} - ${situationType}`;
+    let detailParts = [];
+    if (loc) detailParts.push(`위치: ${loc}`);
+    if (memo) detailParts.push(`상황: ${memo}`);
+    const contentText = detailParts.length > 0
+      ? detailParts.join(" / ")
+      : `${sender} 님이 긴급 지원 및 합류를 요청했습니다.`;
+
+    if (!confirm(`전체 길드원에게 사망·긴급 지원 알람을 발송하시겠습니까?\n\n• 발신자: ${sender}\n• 내용: ${situationType}${loc ? ' (' + loc + ')' : ''}`)) {
+      return;
+    }
+
+    try {
+      const payload = {
+        type: "death",
+        tag: "사망지원",
+        sender: sender,
+        title: titleText,
+        content: contentText,
+        created_at: new Date().toISOString()
+      };
+
+      await apiRequest("guild_settings", "POST", [{
+        key: `burst_log_${Date.now()}`,
+        value: JSON.stringify(payload)
+      }]);
+
+      document.getElementById("burstDeathLocInput").value = "";
+      document.getElementById("burstDeathMemoInput").value = "";
+      window.showBurstToast(`🆘 [${sender}] 긴급 지원 알림이 발송되었습니다!`, "🚨");
+      await window.loadBurstCallHistory();
+    } catch (err) {
+      window.showBurstToast("알림 발송 실패: " + err.message, "❌");
+    }
+  };
+
+  window.submitAdminBurstCall = async function() {
+    const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    if (!isAdmin) {
+      return window.showBurstToast("관리자 권한이 필요합니다.", "🔒");
+    }
+
+    const tag = document.getElementById("burstAdminTagSelect").value;
+    const title = (document.getElementById("burstAdminTitleInput").value || "").trim();
+    const content = (document.getElementById("burstAdminContentInput").value || "").trim();
+
+    if (!title) return window.showBurstToast("외치기 제목을 입력해주세요!", "⚠️");
+    if (!content) return window.showBurstToast("외치기 상세 내용을 입력해주세요!", "⚠️");
+
+    const sender = window.getBurstSenderName();
+    const btn = document.getElementById("btnSendAdminBurst");
+    if (btn) btn.disabled = true;
+
+    try {
+      const payload = {
+        type: "shout",
+        tag: tag,
+        sender: sender,
+        title: title,
+        content: content,
+        created_at: new Date().toISOString()
+      };
+
+      await apiRequest("guild_settings", "POST", [{
+        key: `burst_log_${Date.now()}`,
+        value: JSON.stringify(payload)
+      }]);
+
+      document.getElementById("burstAdminTitleInput").value = "";
+      document.getElementById("burstAdminContentInput").value = "";
+      window.showBurstToast("🚨 전체 길드원 버스트콜 알람이 발송되었습니다!", "📢");
+      await window.loadBurstCallHistory();
+    } catch (err) {
+      window.showBurstToast("버스트콜 발송 실패: " + err.message, "❌");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.deleteBurstLogItem = async function(settingKey) {
+    const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    if (!isAdmin) return;
+    if (!confirm("이 호출 내역을 삭제하시겠습니까?")) return;
+
+    try {
+      await apiRequest(`guild_settings?key=eq.${encodeURIComponent(settingKey)}`, "DELETE");
+      window.showBurstToast("호출 내역이 삭제되었습니다.", "🗑️");
+      await window.loadBurstCallHistory();
+    } catch (err) {
+      window.showBurstToast("삭제 실패: " + err.message, "❌");
+    }
+  };
+
+  window.loadBurstCallHistory = async function() {
+    const container = document.getElementById("burstHistoryFeedList");
+    if (!container) return;
+
+    try {
+      const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=20");
+      const parsedList = [];
+
+      (rows || []).forEach(r => {
+        try {
+          const obj = JSON.parse(r.value);
+          if (obj && obj.title) {
+            parsedList.push({ settingKey: r.key, ...obj });
+          }
+        } catch (e) {}
+      });
+
+      window.cachedBurstHistory = parsedList;
+      window.renderBurstHistoryFeed(parsedList);
+    } catch (err) {
+      container.innerHTML = `<div class="text-danger small text-center py-3">내역 로드 실패: ${escapeBurstHtml(err.message)}</div>`;
+    }
+  };
+
+  window.renderBurstHistoryFeed = function(list) {
+    const container = document.getElementById("burstHistoryFeedList");
+    if (!container) return;
+
+    if (!list || list.length === 0) {
+      container.innerHTML = '<div class="text-secondary small text-center py-4">최근 발송된 버스트콜이나 지원 요청 내역이 없습니다.</div>';
+      return;
+    }
+
+    const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+
+    container.innerHTML = list.map(item => {
+      const isShout = (item.type === "shout");
+      const cardClass = isShout ? "is-admin-shout" : "is-death-call";
+      const badgeClass = isShout ? "tag-shout" : "tag-death";
+      const timeStr = item.created_at
+        ? new Date(item.created_at).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        : "";
+
+      const delBtn = isAdmin
+        ? `<button type="button" class="btn btn-link btn-xs p-0 text-danger" style="font-size: 0.7rem; text-decoration: none;" onclick="window.deleteBurstLogItem('${escapeBurstHtml(item.settingKey)}')">삭제</button>`
+        : "";
+
+      return `
+        <div class="burst-feed-item ${cardClass}">
+          <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
+              <span class="badge-burst-tag ${badgeClass}">${escapeBurstHtml(item.tag || (isShout ? '외치기' : '사망지원'))}</span>
+              <span class="fw-bold text-white small text-truncate">${escapeBurstHtml(item.title)}</span>
+            </div>
+            <span class="text-secondary flex-shrink-0" style="font-size: 0.7rem;">${escapeBurstHtml(timeStr)}</span>
+          </div>
+          <div class="text-light small mb-1" style="font-size: 0.78rem; line-height: 1.45; word-break: keep-all;">
+            ${escapeBurstHtml(item.content)}
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-1 border-top border-secondary border-opacity-25" style="font-size: 0.69rem;">
+            <span class="text-secondary">발신자: <strong class="text-info">${escapeBurstHtml(item.sender || '길드원')}</strong></span>
+            ${delBtn}
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.copyLatestBurstToKakao = function() {
+    if (!window.cachedBurstHistory || window.cachedBurstHistory.length === 0) {
+      return window.showBurstToast("복사할 최근 호출 내역이 없습니다.", "⚠️");
+    }
+    const latest = window.cachedBurstHistory[0];
+    const text = `🚨 [긴급 버스트콜 · ${latest.tag || '알림'}]\n• ${latest.title}\n• 내용: ${latest.content}\n• 발신자: ${latest.sender}\n전원 확인 후 즉시 합류 바랍니다!`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text);
+      window.showBurstToast("최근 호출 내용이 카톡 양식으로 복사되었습니다!", "📋");
+    }
+  };
+
+  (function initBurstCallModule() {
+    const isAdmin = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    const adminBox = document.getElementById("burstAdminWriteBox");
+    if (adminBox) {
+      adminBox.style.display = isAdmin ? "block" : "none";
+    }
+
+    const sender = window.getBurstSenderName();
+    const guideEl = document.getElementById("burstMemberSenderGuide");
+    if (guideEl) {
+      guideEl.innerText = `* 발신자 [${sender}] 실명이 상단 알림에 표시되며, 오발송 방지를 위해 10분 전역 쿨타임이 적용됩니다.`;
+    }
+
+    window.loadBurstCallHistory();
+  })();
+</script>
