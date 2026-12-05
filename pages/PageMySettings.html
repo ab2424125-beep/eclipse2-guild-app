@@ -1,0 +1,616 @@
+<!-- ==========================================
+     [ECLIPSE 길드관리] 내 정보 · 알림 설정 · 개인 비밀번호 · 관리자 승격 모듈
+     경로: pages/PageMySettings.html
+     ========================================== -->
+<style>
+  .myset-card {
+    background: rgba(18, 26, 45, 0.95);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.6);
+  }
+
+  .myset-section-box {
+    background: #0d1527;
+    border: 1px solid #1e2c47;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .myset-profile-banner {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(124, 58, 237, 0.12) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .myset-avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .input-custom-myset {
+    background-color: #080d1a !important;
+    border: 1px solid #233554 !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+    padding: 9px 12px !important;
+    font-size: 0.85rem !important;
+    color-scheme: dark;
+    height: 40px;
+  }
+  .input-custom-myset:focus {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
+    outline: none !important;
+  }
+  .input-custom-myset::placeholder {
+    color: #64748b !important;
+    opacity: 1 !important;
+  }
+
+  .myset-switch-item {
+    background: #090e1c;
+    border: 1px solid #1a2742;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .myset-switch-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .form-switch .form-check-input {
+    width: 2.8em;
+    height: 1.5em;
+    cursor: pointer;
+    background-color: #1e293b;
+    border-color: #334155;
+    flex-shrink: 0;
+  }
+  .form-switch .form-check-input:checked {
+    background-color: #0284c7;
+    border-color: #38bdf8;
+  }
+
+  .btn-myset-main {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+    border: none;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.86rem;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-myset-main:hover {
+    opacity: 0.95;
+  }
+
+  .btn-myset-admin {
+    background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+    border: none;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.84rem;
+    border-radius: 10px;
+    padding: 9px 12px;
+    box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .custom-myset-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #0d1830;
+    border: 1.5px solid #38bdf8;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+    color: #ffffff;
+    padding: 12px 22px;
+    border-radius: 30px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 99999999;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .custom-myset-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 480px) {
+    .myset-card { padding: 14px 12px; }
+    .myset-section-box { padding: 12px 10px; }
+  }
+</style>
+
+<div class="myset-card mb-4">
+  <!-- 상단 타이틀 -->
+  <div class="d-flex align-items-center justify-content-between mb-3 gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span style="font-size: 1.3rem;">⚙️</span>
+      <h6 class="fw-bold mb-0 text-white">내 정보 및 개인 알림 설정</h6>
+    </div>
+    <button type="button" class="btn btn-outline-danger btn-xs py-1 px-2 fw-bold" style="font-size: 0.72rem; white-space: nowrap;" onclick="window.logoutMemberAccount()">
+      <i class="fa-solid fa-right-from-bracket me-1"></i>로그아웃
+    </button>
+  </div>
+
+  <!-- 1. 로그인된 길드원 프로필 배너 -->
+  <div class="myset-profile-banner">
+    <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
+      <div class="myset-avatar-circle">
+        <i class="fa-solid fa-user-shield"></i>
+      </div>
+      <div style="min-width: 0; flex: 1;">
+        <div class="d-flex align-items-center gap-1 flex-wrap">
+          <span class="fw-bold text-white" style="font-size: 0.98rem;" id="mySetMemberName">-</span>
+          <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-50" style="font-size: 0.66rem;" id="mySetMemberRole">일반</span>
+        </div>
+        <div class="text-secondary mt-1" style="font-size: 0.72rem;" id="mySetGuildSubText">
+          소속 길드 확인 중...
+        </div>
+      </div>
+    </div>
+    <div class="text-end flex-shrink-0">
+      <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-50" id="mySetAdminModeBadge" style="font-size: 0.68rem; padding: 4px 8px;">
+        일반 길드원
+      </span>
+    </div>
+  </div>
+
+  <!-- 2. 개인 푸시 알림 수신 설정 (ON / OFF) -->
+  <div class="myset-section-box">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="fw-bold text-info small"><i class="fa-solid fa-bell me-1 text-warning"></i> 내 모바일 알림 수신 설정</span>
+      <button type="button" class="btn btn-outline-info btn-xs py-0 px-2" style="font-size: 0.68rem;" onclick="window.requestDevicePushPermission()">
+        <i class="fa-solid fa-mobile-screen-button me-1"></i>기기 알림 권한 허용
+      </button>
+    </div>
+    <p class="text-secondary mb-2" style="font-size: 0.7rem; line-height: 1.4; word-break: keep-all;">
+      원하는 알림만 선택하여 수신할 수 있습니다. 취침 시간이나 쟁 불참 시 사망 알림을 꺼두시면 알람이 울리지 않습니다.
+    </p>
+
+    <div class="myset-switch-item">
+      <div style="min-width: 0; flex: 1;">
+        <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+          <i class="fa-solid fa-bullhorn text-danger me-1"></i>🚨 버스트콜 (긴급 전체 외치기)
+        </div>
+        <div class="text-secondary" style="font-size: 0.68rem;">운영진의 긴급 집결 및 중요 호출 상단바 알림</div>
+      </div>
+      <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
+        <input class="form-check-input ms-0" type="checkbox" id="myNotiBurstCall" role="switch" checked>
+      </div>
+    </div>
+
+    <div class="myset-switch-item">
+      <div style="min-width: 0; flex: 1;">
+        <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+          <i class="fa-solid fa-heart-crack text-warning me-1"></i>🆘 사망 · 지원 요청 알림
+        </div>
+        <div class="text-secondary" style="font-size: 0.68rem;">길드원 피격/사망 지원 요청 발생 시 상단바 알림</div>
+      </div>
+      <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
+        <input class="form-check-input ms-0" type="checkbox" id="myNotiDeathAlert" role="switch" checked>
+      </div>
+    </div>
+
+    <div class="myset-switch-item">
+      <div style="min-width: 0; flex: 1;">
+        <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+          <i class="fa-solid fa-clock text-info me-1"></i>⏰ 보스 리젠 5분 전 알람
+        </div>
+        <div class="text-secondary" style="font-size: 0.68rem;">보스 등장 5분 전 사전 예고 알림 수신</div>
+      </div>
+      <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
+        <input class="form-check-input ms-0" type="checkbox" id="myNotiBossTimer" role="switch" checked>
+      </div>
+    </div>
+
+    <div class="myset-switch-item">
+      <div style="min-width: 0; flex: 1;">
+        <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+          <i class="fa-solid fa-gavel text-warning me-1"></i>🔨 길드 익명 경매 시작 알림
+        </div>
+        <div class="text-secondary" style="font-size: 0.68rem;">새 경매 물품 등록 및 마감 임박 알림 수신</div>
+      </div>
+      <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
+        <input class="form-check-input ms-0" type="checkbox" id="myNotiAuction" role="switch" checked>
+      </div>
+    </div>
+
+    <button type="button" class="btn-myset-main w-100 mt-3" id="btnSaveMyNotiPrefs" onclick="window.saveMyNotificationSettings()">
+      <i class="fa-solid fa-floppy-disk me-1"></i> 내 알림 수신 설정 저장
+    </button>
+  </div>
+
+  <!-- 3. 관리자 모드 전환 (본인 닉네임 유지 + 관리자 권한 승격/해제) -->
+  <div class="myset-section-box" style="border-color: rgba(168, 85, 247, 0.4);">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+      <span class="fw-bold small" style="color: #c084fc;"><i class="fa-solid fa-crown me-1 text-warning"></i> 관리자 권한 모드 전환</span>
+      <span class="text-secondary" style="font-size: 0.68rem;">운영진 전용 (120분 유지)</span>
+    </div>
+
+    <!-- 비관리자 상태일 때 표시 -->
+    <div id="mySetAdminUnlockArea">
+      <p class="text-secondary mb-2" style="font-size: 0.71rem; line-height: 1.4; word-break: keep-all;">
+        본인 닉네임은 그대로 유지한 채 토벌 등록·수정·정산·버스트콜 등 관리자 기능을 활성화합니다.
+      </p>
+      <div class="row g-2 align-items-center">
+        <div class="col-7">
+          <input type="password" id="mySetAdminPinInput" class="form-control input-custom-myset text-center" placeholder="관리자 PIN 입력" maxlength="12" style="letter-spacing: 3px;" onkeypress="if(event.keyCode==13) window.activateAdminRoleFromMySettings();">
+        </div>
+        <div class="col-5">
+          <button type="button" class="btn-myset-admin w-100 h-100" onclick="window.activateAdminRoleFromMySettings()">
+            <i class="fa-solid fa-unlock-keyhole me-1"></i>관리자 켜기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 이미 관리자 인증된 상태일 때 표시 -->
+    <div id="mySetAdminActiveArea" style="display: none;">
+      <div class="p-2 rounded mb-2 d-flex justify-content-between align-items-center" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); font-size: 0.76rem;">
+        <span class="text-white fw-bold" id="mySetAdminActiveDesc">👑 관리자 권한 활성화됨</span>
+        <span class="text-warning fw-bold" id="mySetAdminRemainMin">120분 남음</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-info btn-sm flex-fill fw-bold py-2" style="font-size: 0.76rem;" onclick="window.extendAdminFromMySettings()">
+          <i class="fa-solid fa-clock-rotate-left me-1"></i>시간 연장 (120분)
+        </button>
+        <button type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2" style="font-size: 0.76rem;" onclick="window.deactivateAdminRoleFromMySettings()">
+          <i class="fa-solid fa-lock me-1"></i>관리자 모드 끄기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 내 개인 비밀번호(PIN) 변경 -->
+  <div class="myset-section-box mb-0">
+    <div class="fw-bold text-warning small mb-2"><i class="fa-solid fa-key me-1"></i> 내 개인 비밀번호(PIN) 변경</div>
+
+    <div class="mb-2">
+      <label class="small text-secondary mb-1" style="font-size: 0.72rem;">현재 비밀번호</label>
+      <input type="password" id="mySetOldPin" class="form-control input-custom-myset" placeholder="현재 사용 중인 비밀번호 입력" maxlength="16" inputmode="numeric">
+    </div>
+
+    <div class="mb-2">
+      <label class="small text-secondary mb-1" style="font-size: 0.72rem;">새 비밀번호 (숫자 6자리 이상)</label>
+      <input type="password" id="mySetNewPin" class="form-control input-custom-myset" placeholder="새 비밀번호 입력 (숫자 6자리 이상)" maxlength="16" inputmode="numeric">
+      <div class="text-secondary mt-1" style="font-size: 0.68rem; line-height: 1.4;">
+        * 초기 비밀번호(<code>0000</code>) 사용자는 보안을 위해 반드시 6자리 이상으로 변경해주세요.<br>
+        * 동일 숫자 3회 연속(000, 111) 및 연속 숫자(123, 321)는 사용할 수 없습니다.
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-outline-warning btn-sm w-100 fw-bold py-2 mt-2" onclick="window.submitMyPersonalPinChange()">
+      <i class="fa-solid fa-check me-1"></i> 개인 비밀번호 변경 저장
+    </button>
+  </div>
+</div>
+
+<div id="mySetToastBox" class="custom-myset-toast">
+  <span id="mySetToastIcon">✅</span>
+  <span id="mySetToastMsg">알림</span>
+</div>
+
+<script>
+  window.mySetToastTimer = null;
+  window.mySetCurrentMember = null;
+
+  window.__currentModuleCleanup = function() {
+    if (window.mySetToastTimer) {
+      clearTimeout(window.mySetToastTimer);
+      window.mySetToastTimer = null;
+    }
+  };
+
+  window.showMySetToast = function(msg, icon = "✅") {
+    const toast = document.getElementById("mySetToastBox");
+    const m = document.getElementById("mySetToastMsg");
+    const ic = document.getElementById("mySetToastIcon");
+    if (!toast) return;
+
+    m.innerText = msg;
+    ic.innerText = icon;
+    toast.classList.add("show");
+
+    if (window.mySetToastTimer) clearTimeout(window.mySetToastTimer);
+    window.mySetToastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+  };
+
+  window.getLocalNotiPrefs = function(memberId) {
+    try {
+      const raw = localStorage.getItem(`eclipse_noti_prefs_${memberId}`);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      burstCall: true,
+      deathAlert: true,
+      bossTimer: true,
+      auction: true
+    };
+  };
+
+  window.loadMySettingsProfile = async function() {
+    const savedId = localStorage.getItem("eclipse_member_id");
+    const savedName = localStorage.getItem("eclipse_member_name");
+
+    if (!savedId && !savedName) {
+      if (typeof goHome === "function") goHome();
+      return;
+    }
+
+    try {
+      const query = savedId
+        ? `guild_members?id=eq.${encodeURIComponent(savedId)}&select=*`
+        : `guild_members?name=eq.${encodeURIComponent(savedName)}&select=*`;
+
+      const [rows, settingsRows] = await Promise.all([
+        apiRequest(query),
+        apiRequest("guild_settings?key=in.(guild_name,use_alliance_mode,alliance_guilds)").catch(() => [])
+      ]);
+
+      if (!rows || rows.length === 0) {
+        localStorage.removeItem("eclipse_member_id");
+        localStorage.removeItem("eclipse_member_name");
+        if (typeof goHome === "function") goHome();
+        return;
+      }
+
+      const me = rows[0];
+      window.mySetCurrentMember = me;
+
+      document.getElementById("mySetMemberName").innerText = me.name;
+      document.getElementById("mySetMemberRole").innerText = me.role || "일반";
+
+      const cfgMap = {};
+      (settingsRows || []).forEach(s => { cfgMap[s.key] = s.value; });
+      const mainGuildName = cfgMap["guild_name"] || "불편한사람들";
+      const isAlliance = (cfgMap["use_alliance_mode"] === "true");
+      let guildLabel = mainGuildName;
+
+      if (isAlliance && me.guild_id) {
+        try {
+          const parsed = JSON.parse(cfgMap["alliance_guilds"] || "[]");
+          const found = parsed.find(g => g.id === me.guild_id);
+          if (found && found.name) guildLabel = `${mainGuildName} 연합 · ${found.name}`;
+        } catch (e) {}
+      }
+      document.getElementById("mySetGuildSubText").innerText = `소속: ${guildLabel}`;
+
+      // 알림 수신 설정 로드 (DB 컬럼이 있으면 우선 반영, 없으면 기기 localStorage 반영)
+      const localPrefs = window.getLocalNotiPrefs(me.id);
+      const dbPrefs = (me.noti_prefs && typeof me.noti_prefs === "object") ? me.noti_prefs : localPrefs;
+
+      document.getElementById("myNotiBurstCall").checked = (dbPrefs.burstCall !== false);
+      document.getElementById("myNotiDeathAlert").checked = (dbPrefs.deathAlert !== false);
+      document.getElementById("myNotiBossTimer").checked = (dbPrefs.bossTimer !== false);
+      document.getElementById("myNotiAuction").checked = (dbPrefs.auction !== false);
+
+      window.syncMySetAdminRoleUI();
+    } catch (err) {
+      window.showMySetToast("내 정보 로드 실패: " + err.message, "❌");
+    }
+  };
+
+  window.syncMySetAdminRoleUI = function() {
+    const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    const isSuper = (sessionStorage.getItem("admin_role") === "super");
+    const badge = document.getElementById("mySetAdminModeBadge");
+    const unlockArea = document.getElementById("mySetAdminUnlockArea");
+    const activeArea = document.getElementById("mySetAdminActiveArea");
+
+    if (isAuth) {
+      if (badge) {
+        badge.className = isSuper
+          ? "badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50"
+          : "badge bg-success bg-opacity-25 text-success border border-success border-opacity-50";
+        badge.innerHTML = isSuper ? `<i class="fa-solid fa-crown me-1"></i>슈퍼관리자 ON` : `<i class="fa-solid fa-shield-halved me-1"></i>관리자 ON`;
+      }
+      if (unlockArea) unlockArea.style.display = "none";
+      if (activeArea) activeArea.style.display = "block";
+
+      const expireAt = parseInt(sessionStorage.getItem("admin_auth_expire") || "0", 10);
+      const remMin = Math.max(1, Math.round((expireAt - Date.now()) / 60000));
+      document.getElementById("mySetAdminActiveDesc").innerText = isSuper ? "👑 슈퍼관리자 권한 활성화됨" : "🛡️ 일반 관리자 권한 활성화됨";
+      document.getElementById("mySetAdminRemainMin").innerText = `${remMin}분 남음`;
+    } else {
+      if (badge) {
+        badge.className = "badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-50";
+        badge.innerText = "일반 길드원";
+      }
+      if (unlockArea) unlockArea.style.display = "block";
+      if (activeArea) activeArea.style.display = "none";
+    }
+  };
+
+  window.requestDevicePushPermission = async function() {
+    if (!("Notification" in window)) {
+      return window.showMySetToast("이 브라우저/환경은 푸시 알림을 지원하지 않습니다.", "⚠️");
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        window.showMySetToast("기기 알림 수신 권한이 허용되었습니다!", "🔔");
+      } else {
+        window.showMySetToast("알림 권한이 차단되어 있습니다. 앱/브라우저 설정에서 허용해주세요.", "⚠️");
+      }
+    } catch (e) {
+      window.showMySetToast("알림 권한 요청 오류: " + e.message, "❌");
+    }
+  };
+
+  window.saveMyNotificationSettings = async function() {
+    if (!window.mySetCurrentMember) return;
+
+    const prefs = {
+      burstCall: document.getElementById("myNotiBurstCall").checked,
+      deathAlert: document.getElementById("myNotiDeathAlert").checked,
+      bossTimer: document.getElementById("myNotiBossTimer").checked,
+      auction: document.getElementById("myNotiAuction").checked
+    };
+
+    const btn = document.getElementById("btnSaveMyNotiPrefs");
+    if (btn) btn.disabled = true;
+
+    try {
+      // 기기 로컬 저장소 즉시 반영
+      localStorage.setItem(`eclipse_noti_prefs_${window.mySetCurrentMember.id}`, JSON.stringify(prefs));
+
+      // Supabase guild_members 테이블에 noti_prefs 컬럼이 존재하면 DB에도 동기화 (미생성 시에도 에러 없이 통과)
+      try {
+        await apiRequest(`guild_members?id=eq.${window.mySetCurrentMember.id}`, "PATCH", {
+          noti_prefs: prefs
+        });
+      } catch (dbErr) {}
+
+      window.showMySetToast("내 알림 수신 설정이 저장되었습니다!", "✅");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.activateAdminRoleFromMySettings = async function() {
+    const inputPin = document.getElementById("mySetAdminPinInput").value.trim();
+    if (!inputPin) return window.showMySetToast("관리자 PIN 번호를 입력해주세요.", "⚠️");
+
+    try {
+      const res = await apiRequest("rpc/verify_admin_pin", "POST", { input_pin: inputPin });
+      if (res && res.success) {
+        sessionStorage.setItem("admin_auth", "true");
+        sessionStorage.setItem("admin_role", res.role);
+        sessionStorage.setItem("admin_auth_expire", String(Date.now() + (120 * 60 * 1000)));
+        document.getElementById("mySetAdminPinInput").value = "";
+
+        if (typeof updateAdminAuthUI === "function") updateAdminAuthUI();
+        window.syncMySetAdminRoleUI();
+        window.showMySetToast(res.role === "super" ? "👑 슈퍼관리자 권한이 켜졌습니다!" : "🛡️ 관리자 권한이 켜졌습니다!", "✅");
+      } else {
+        window.showMySetToast("관리자 비밀번호가 올바르지 않습니다.", "❌");
+        document.getElementById("mySetAdminPinInput").value = "";
+      }
+    } catch (err) {
+      window.showMySetToast("인증 오류: " + err.message, "❌");
+    }
+  };
+
+  window.extendAdminFromMySettings = function() {
+    if (typeof extendAdminSessionTime === "function") {
+      extendAdminSessionTime();
+    } else {
+      sessionStorage.setItem("admin_auth_expire", String(Date.now() + (120 * 60 * 1000)));
+      window.showMySetToast("관리자 세션이 120분으로 연장되었습니다!", "⏱️");
+    }
+    window.syncMySetAdminRoleUI();
+  };
+
+  window.deactivateAdminRoleFromMySettings = function() {
+    sessionStorage.removeItem("admin_auth");
+    sessionStorage.removeItem("admin_role");
+    sessionStorage.removeItem("admin_auth_expire");
+    if (typeof updateAdminAuthUI === "function") updateAdminAuthUI();
+    window.syncMySetAdminRoleUI();
+    window.showMySetToast("관리자 모드가 해제되었습니다. (일반 길드원 유지)", "🔒");
+  };
+
+  function validatePersonalPinRules(pin) {
+    if (!/^\d+$/.test(pin)) return "비밀번호는 숫자만 입력 가능합니다.";
+    if (pin.length < 6) return "비밀번호는 숫자 6자리 이상이어야 합니다.";
+    if (/(\d)\1\1/.test(pin)) return "동일한 숫자를 3회 이상 연속으로 사용할 수 없습니다 (예: 000, 111).";
+
+    for (let i = 0; i < pin.length - 2; i++) {
+      const c1 = parseInt(pin[i], 10);
+      const c2 = parseInt(pin[i + 1], 10);
+      const c3 = parseInt(pin[i + 2], 10);
+      if ((c2 === c1 + 1 && c3 === c2 + 1) || (c2 === c1 - 1 && c3 === c2 - 1)) {
+        return "연속된 숫자를 3회 이상 사용할 수 없습니다 (예: 123, 456).";
+      }
+    }
+    return null;
+  }
+
+  window.submitMyPersonalPinChange = async function() {
+    if (!window.mySetCurrentMember) return;
+
+    const oldPin = document.getElementById("mySetOldPin").value.trim();
+    const newPin = document.getElementById("mySetNewPin").value.trim();
+    const currentDbPin = (window.mySetCurrentMember.pin || "0000").trim();
+
+    if (oldPin !== currentDbPin) {
+      return window.showMySetToast("현재 비밀번호가 일치하지 않습니다.", "❌");
+    }
+    const errMsg = validatePersonalPinRules(newPin);
+    if (errMsg) {
+      return window.showMySetToast(errMsg, "⚠️");
+    }
+    if (oldPin === newPin) {
+      return window.showMySetToast("새 비밀번호는 기존 비밀번호와 달라야 합니다.", "⚠️");
+    }
+
+    try {
+      await apiRequest(`guild_members?id=eq.${window.mySetCurrentMember.id}`, "PATCH", {
+        pin: newPin
+      });
+      window.mySetCurrentMember.pin = newPin;
+      document.getElementById("mySetOldPin").value = "";
+      document.getElementById("mySetNewPin").value = "";
+      window.showMySetToast("🎉 개인 비밀번호가 안전하게 변경되었습니다!", "✅");
+    } catch (err) {
+      window.showMySetToast("변경 실패: " + err.message, "❌");
+    }
+  };
+
+  window.logoutMemberAccount = function() {
+    if (!confirm("현재 기기에서 길드원 로그아웃하시겠습니까?")) return;
+    localStorage.removeItem("eclipse_member_id");
+    localStorage.removeItem("eclipse_member_name");
+    localStorage.removeItem("eclipse_member_role");
+    sessionStorage.removeItem("admin_auth");
+    sessionStorage.removeItem("admin_role");
+    sessionStorage.removeItem("admin_auth_expire");
+
+    if (typeof updateAdminAuthUI === "function") updateAdminAuthUI();
+    if (typeof checkMemberLoginGate === "function") {
+      checkMemberLoginGate();
+    } else if (typeof goHome === "function") {
+      goHome();
+    }
+  };
+
+  (function initMySettingsModule() {
+    window.loadMySettingsProfile();
+  })();
+</script>
