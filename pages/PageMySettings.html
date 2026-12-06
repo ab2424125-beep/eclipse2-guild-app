@@ -230,9 +230,9 @@
     <div class="myset-switch-item">
       <div style="min-width: 0; flex: 1;">
         <div class="text-white fw-bold small" style="font-size: 0.8rem;">
-          <i class="fa-solid fa-clock text-info me-1"></i>⏰ 보스 리젠 5분 전 알람
+          <i class="fa-solid fa-clock text-info me-1"></i>⏰ 보스 리젠 알람 (7분 전 · 3분 전 · 젠 정각)
         </div>
-        <div class="text-secondary" style="font-size: 0.68rem;">보스 등장 5분 전 사전 예고 알림 수신</div>
+        <div class="text-secondary" style="font-size: 0.68rem;">보스 등장 7분 전, 3분 전, 젠 완료 시 상단바 알림 수신</div>
       </div>
       <div class="form-check form-switch m-0 ps-0 flex-shrink-0">
         <input class="form-check-input ms-0" type="checkbox" id="myNotiBossTimer" role="switch" checked>
@@ -490,6 +490,11 @@
       // 기기 로컬 저장소 즉시 반영
       localStorage.setItem(`eclipse_noti_prefs_${window.mySetCurrentMember.id}`, JSON.stringify(prefs));
 
+      // 안드로이드 네이티브 백그라운드 알람 설정 즉시 동기화
+      if (window.AndroidApp && typeof window.AndroidApp.setBossAlertEnabled === "function") {
+        window.AndroidApp.setBossAlertEnabled(prefs.bossTimer);
+      }
+
       // Supabase guild_members 테이블에 noti_prefs 컬럼이 존재하면 DB에도 동기화 (미생성 시에도 에러 없이 통과)
       try {
         await apiRequest(`guild_members?id=eq.${window.mySetCurrentMember.id}`, "PATCH", {
@@ -614,3 +619,6 @@
     window.loadMySettingsProfile();
   })();
 </script>
+```[cite: 6]
+
+적용되시면 마지막 **[4/4] `index.html`** 바로 드리겠습니다!
