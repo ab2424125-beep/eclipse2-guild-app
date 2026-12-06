@@ -616,7 +616,7 @@
   <div id="initialPinSetupModal" class="admin-auth-backdrop" style="display: none;" onclick="if(event.target===this) closeInitialPinSetupModal()">
     <div class="admin-auth-box" style="max-width: 350px; border-color: rgba(245, 158, 11, 0.55); text-align: left;">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
-        <div class="d-flex align-items: center; gap-2">
+        <div class="d-flex align-items-center gap-2">
           <span style="font-size: 1.15rem;">🔑</span>
           <h6 class="fw-bold text-warning m-0" style="font-size: 0.95rem;">신규가입자 초기 비밀번호 설정</h6>
         </div>
@@ -650,7 +650,7 @@
     </div>
   </div>
 
-  <!-- 접이식 길드 익매 경매 미니 버튼 -->
+  <!-- 접이식 길드 익명 경매 미니 버튼 -->
   <div id="floatingAuctionWrap" class="floating-auction-wrap pos-bottom-right">
     <div class="floating-auction-main-btn" onclick="openModule('PageAuction')">
       <span>🔨</span>
@@ -843,17 +843,20 @@
       try {
         const me = getLoggedMemberInfo();
         if (!me || !me.name) return;
-        if (!window.AndroidApp || typeof window.AndroidApp.syncAlertConfig !== "function") return;
+        if (!window.AndroidApp) return;
 
-        const fnStr = typeof apiRequest === "function" ? apiRequest.toString() : "";
-        const urlMatch = fnStr.match(/https:\/\/[a-z0-9-]+\.supabase\.co/i);
-        const keyMatch = fnStr.match(/eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/);
+        if (typeof window.AndroidApp.registerMemberName === "function") {
+          window.AndroidApp.registerMemberName(me.name);
+        }
 
-        const sbUrl = (typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : (urlMatch ? urlMatch[0] : ""));
-        const sbKey = (typeof SUPABASE_ANON_KEY !== "undefined" ? SUPABASE_ANON_KEY : (keyMatch ? keyMatch[0] : ""));
-
-        if (sbUrl && sbKey) {
-          window.AndroidApp.syncAlertConfig(sbUrl, sbKey, me.name);
+        if (me.id && typeof window.AndroidApp.setBossAlertEnabled === "function") {
+          const rawPrefs = localStorage.getItem("eclipse_noti_prefs_" + me.id);
+          if (rawPrefs) {
+            const parsed = JSON.parse(rawPrefs);
+            window.AndroidApp.setBossAlertEnabled(parsed.bossTimer !== false);
+          } else {
+            window.AndroidApp.setBossAlertEnabled(true);
+          }
         }
       } catch (e) {}
     }
