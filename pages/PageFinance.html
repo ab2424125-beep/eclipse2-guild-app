@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 비용 및 금고 현황 (연합 금고 그리드 및 자금이동 지원)
+     [ECLIPSE 길드관리] 길드 비용 및 금고 현황 (연합 금고 그리드 · 자금이동 · 날짜별 순수익 요약)
      경로: pages/PageFinance.html
      ========================================== -->
 <style>
@@ -132,6 +132,27 @@
     color: #38bdf8;
   }
 
+  /* 날짜별 순수익 요약 행 스타일 */
+  .daily-income-summary-wrap {
+    background: #080d1a;
+    border: 1px solid #1e2c47;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-top: 10px;
+  }
+  .daily-income-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 0.76rem;
+    gap: 8px;
+  }
+  .daily-income-row:last-child {
+    border-bottom: none;
+  }
+
   .finance-type-btn {
     flex: 1;
     background: #080d1a;
@@ -199,11 +220,15 @@
     background: #12213d !important;
   }
 
-  #financeLogsList::-webkit-scrollbar { width: 6px; }
-  #financeLogsList::-webkit-scrollbar-track { background: #080d1a; border-radius: 8px; }
-  #financeLogsList::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 8px; }
-  #financeLogsList::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
-  #financeLogsList { scrollbar-width: thin; scrollbar-color: #1e2d4a #080d1a; }
+  #financeLogsList::-webkit-scrollbar,
+  #dailyIncomeListArea::-webkit-scrollbar { width: 6px; }
+  #financeLogsList::-webkit-scrollbar-track,
+  #dailyIncomeListArea::-webkit-scrollbar-track { background: #080d1a; border-radius: 8px; }
+  #financeLogsList::-webkit-scrollbar-thumb,
+  #dailyIncomeListArea::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 8px; }
+  #financeLogsList::-webkit-scrollbar-thumb:hover,
+  #dailyIncomeListArea::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+  #financeLogsList, #dailyIncomeListArea { scrollbar-width: thin; scrollbar-color: #1e2d4a #080d1a; }
 
   .fin-modal-bg {
     position: fixed;
@@ -262,9 +287,6 @@
     <div class="d-flex gap-1 flex-wrap">
       <button type="button" class="btn btn-outline-success btn-xs py-1 px-2 fw-bold" id="btnToggleFundTransfer" style="display: none; font-size: 0.74rem; white-space: nowrap;" onclick="window.toggleFundTransferBox()">
         <i class="fa-solid fa-right-left me-1"></i>자금이동
-      </button>
-      <button type="button" class="btn btn-outline-warning btn-xs py-1 px-2" style="font-size: 0.74rem; white-space: nowrap;" onclick="window.togglePayoutCalcModal()">
-        <i class="fa-solid fa-calculator me-1"></i>지급계산기
       </button>
       <button type="button" class="btn btn-outline-info btn-xs py-1 px-2" style="font-size: 0.74rem; white-space: nowrap;" onclick="window.copyFinanceReportForKakao()">
         <i class="fa-solid fa-share-nodes me-1"></i>카톡 복사
@@ -346,102 +368,18 @@
     </button>
   </div>
 
-  <!-- 유동적 지급계산기 (40%~100% 지원) -->
-  <div class="finance-box border-warning border-opacity-50" id="payoutCalcBox" style="display: none; background: #0b1324;">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <span class="small fw-bold text-warning"><i class="fa-solid fa-calculator me-1"></i> 길드 자금 분배율 계산기</span>
-      <button class="btn-close btn-close-white" style="font-size: 0.7rem;" onclick="window.togglePayoutCalcModal()"></button>
-    </div>
-
-    <div class="mb-2">
-      <div class="d-flex gap-1 mb-1">
-        <button class="quick-filter-btn active flex-fill" id="cBtnThisWeek" onclick="window.setCalcQuickRange('thisWeek')">이번 주</button>
-        <button class="quick-filter-btn flex-fill" id="cBtnLastWeek" onclick="window.setCalcQuickRange('lastWeek')">지난 주</button>
-        <button class="quick-filter-btn flex-fill" id="cBtnThisMonth" onclick="window.setCalcQuickRange('thisMonth')">이번 달</button>
-        <button class="quick-filter-btn flex-fill" id="cBtnAll" onclick="window.setCalcQuickRange('all')">전체</button>
-      </div>
-      <div class="row g-1 align-items-center">
-        <div class="col-5">
-          <input type="date" id="calcStartDate" class="form-control input-custom-finance" style="padding: 5px 8px !important; font-size: 0.78rem !important;" onchange="window.fetchIncomeForCalc()">
-        </div>
-        <div class="col-2 text-center text-secondary small">~</div>
-        <div class="col-5">
-          <input type="date" id="calcEndDate" class="form-control input-custom-finance" style="padding: 5px 8px !important; font-size: 0.78rem !important;" onchange="window.fetchIncomeForCalc()">
-        </div>
-      </div>
-    </div>
-
-    <div class="mb-2">
-      <div class="d-flex justify-content-between text-secondary mb-1" style="font-size: 0.72rem;">
-        <span>선택 기간 총 수익 원금:</span>
-        <span class="text-white" id="calcPeriodText">이번 주 순수익</span>
-      </div>
-      <input type="text" id="calcBaseAmount" class="form-control input-custom-finance" placeholder="수익금 자동 집계 중..." onkeyup="window.formatCommaInput(this); window.runPayoutSimulation();">
-    </div>
-
-    <div class="mb-2">
-      <label class="form-label text-secondary mb-1" style="font-size: 0.72rem;">총 분배 지급 비율 선택:</label>
-      <div class="d-flex flex-wrap gap-1">
-        <button class="quick-filter-btn flex-fill" id="btnRate40" onclick="window.setCalcRate(40)">40%</button>
-        <button class="quick-filter-btn flex-fill" id="btnRate50" onclick="window.setCalcRate(50)">50%</button>
-        <button class="quick-filter-btn flex-fill" id="btnRate60" onclick="window.setCalcRate(60)">60%</button>
-        <button class="quick-filter-btn active flex-fill" id="btnRate70" onclick="window.setCalcRate(70)">70%</button>
-        <button class="quick-filter-btn flex-fill" id="btnRate80" onclick="window.setCalcRate(80)">80%</button>
-        <button class="quick-filter-btn flex-fill" id="btnRate90" onclick="window.setCalcRate(90)">90%</button>
-        <button class="quick-filter-btn flex-fill" id="btnRate100" onclick="window.setCalcRate(100)">100%</button>
-      </div>
-    </div>
-
-    <div class="mb-2">
-      <div class="d-flex justify-content-between align-items-center mb-1">
-        <label class="form-label text-secondary mb-0" style="font-size: 0.72rem;">시트 관리비 수고비 (분배금의 10%):</label>
-      </div>
-      <div class="d-flex gap-1">
-        <button class="quick-filter-btn active flex-fill" id="btnManagerInclude" onclick="window.setManagerFeeMode(true)">
-          <i class="fa-solid fa-check me-1"></i>관리비 포함 (10%)
-        </button>
-        <button class="quick-filter-btn flex-fill" id="btnManagerExclude" onclick="window.setManagerFeeMode(false)">
-          <i class="fa-solid fa-xmark me-1"></i>관리비 제외 (0%)
-        </button>
-      </div>
-    </div>
-
-    <div class="p-2 rounded mb-2" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(251, 191, 36, 0.25);">
-      <div class="d-flex justify-content-between text-secondary mb-1" style="font-size: 0.72rem;">
-        <span>💰 총 분배 집행액 (<strong id="calcTotalDistRateText" class="text-warning">70%</strong>):</span>
-        <strong id="calcTotalDistAmountText" class="text-warning fs-6">0 D</strong>
-      </div>
-      <div class="d-flex justify-content-between text-secondary mb-1 ps-2" style="font-size: 0.72rem;">
-        <span>└ 👥 참여 길드원 배당 (<strong id="calcMemberRateText" class="text-white">60%</strong>):</span>
-        <strong id="calcMemberPoolText" class="text-success">0 D</strong>
-      </div>
-      <div class="d-flex justify-content-between text-secondary mb-1 ps-2" style="font-size: 0.72rem;">
-        <span>└ 📋 시트 관리원 (<strong id="calcManagerRateText" class="text-white">10%</strong>):</span>
-        <strong id="calcManagerShareText" class="text-info">0 D</strong>
-      </div>
-      <div class="d-flex justify-content-between text-secondary pt-1 border-top border-secondary border-opacity-25" style="font-size: 0.72rem;">
-        <span>🏛️ 금고 잔여 적립금 (<strong id="calcReserveRateText" class="text-white">30%</strong>):</span>
-        <strong id="calcReserveText" class="text-light fs-6">0 D</strong>
-      </div>
-    </div>
-
-    <button type="button" class="btn btn-outline-warning btn-sm w-100 fw-bold py-1" onclick="window.copyCalcResultForKakao()">
-      <i class="fa-solid fa-share-nodes me-1"></i> 분배 계산 결과 카톡 복사
-    </button>
-  </div>
-
-  <!-- 2. 길드비용 메인 날짜 필터 -->
+  <!-- 2. 주간 · 날짜별 순수익 현황 필터 (임의 출금 미차감 · 순수 수익금만 집계) -->
   <div class="finance-box mb-3">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <span class="small fw-bold text-info"><i class="fa-solid fa-filter me-1"></i> 주간 수익금 필터</span>
-      <span class="text-secondary small" style="font-size: 0.72rem;">기간 수익: <strong id="filteredIncomeText" class="text-warning">0</strong> 다이아</span>
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="small fw-bold text-info"><i class="fa-solid fa-calendar-days me-1"></i> 주중 · 날짜별 순수익 현황</span>
+      <span class="text-secondary small" style="font-size: 0.74rem;">기간 순수익: <strong id="filteredIncomeText" class="text-warning fs-6">0</strong> 다이아</span>
     </div>
 
     <div class="d-flex gap-1 mb-2">
-      <button class="quick-filter-btn active" id="fBtnThisWeek" onclick="window.setFinanceQuickRange('thisWeek')">이번 주</button>
-      <button class="quick-filter-btn" id="fBtnLastWeek" onclick="window.setFinanceQuickRange('lastWeek')">지난 주</button>
-      <button class="quick-filter-btn" id="fBtnThisMonth" onclick="window.setFinanceQuickRange('thisMonth')">이번 달</button>
-      <button class="quick-filter-btn" id="fBtnAll" onclick="window.setFinanceQuickRange('all')">전체</button>
+      <button class="quick-filter-btn active flex-fill" id="fBtnThisWeek" onclick="window.setFinanceQuickRange('thisWeek')">이번 주</button>
+      <button class="quick-filter-btn flex-fill" id="fBtnLastWeek" onclick="window.setFinanceQuickRange('lastWeek')">지난 주</button>
+      <button class="quick-filter-btn flex-fill" id="fBtnThisMonth" onclick="window.setFinanceQuickRange('thisMonth')">이번 달</button>
+      <button class="quick-filter-btn flex-fill" id="fBtnAll" onclick="window.setFinanceQuickRange('all')">전체</button>
     </div>
 
     <div class="row g-2 align-items-center">
@@ -454,8 +392,19 @@
       </div>
       <div class="col-12 mt-1">
         <button class="btn btn-outline-info btn-sm w-100 fw-bold py-1" onclick="window.loadFinanceData()">
-          <i class="fa-solid fa-magnifying-glass me-1"></i> 지정 기간 수익금 조회
+          <i class="fa-solid fa-magnifying-glass me-1"></i> 지정 기간 순수익 조회
         </button>
+      </div>
+    </div>
+
+    <!-- 날짜별 순수익 요약 카드 -->
+    <div class="daily-income-summary-wrap">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="text-secondary fw-bold" style="font-size: 0.7rem;">📅 날짜별 순수익 내역 (지출 미차감 · 주급 산정 기준)</span>
+        <span class="text-info" style="font-size: 0.68rem;" id="dailyIncomeDaysBadge">0일</span>
+      </div>
+      <div id="dailyIncomeListArea" style="max-height: 150px; overflow-y: auto;">
+        <div class="text-secondary small text-center py-2">집계 중...</div>
       </div>
     </div>
   </div>
@@ -651,8 +600,6 @@
     totalIncome: 0, 
     totalExpense: 0 
   };
-  window.selectedDistRate = 70;
-  window.isManagerFeeIncluded = true;
   window.currentIncomeMode = 'total';
   window.calculatedNetIncome = 0;
   window.activeGuildName = "ECLIPSE";
@@ -682,6 +629,27 @@
 
     if (window.finToastTimer) clearTimeout(window.finToastTimer);
     window.finToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  };
+
+  window.verifyFinanceWritePermission = async function() {
+    const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    if (!isAuth) {
+      alert("⚠️ 금고 입출금 및 내역 수정·삭제는 관리자만 가능합니다.\n우측 상단의 [관리자 로그인]을 먼저 진행해주세요.");
+      if (typeof handleAdminAuthToggle === "function") handleAdminAuthToggle();
+      return false;
+    }
+
+    const isSuper = (sessionStorage.getItem("admin_role") === "super");
+    if (!isSuper) {
+      try {
+        const permRow = await apiRequest("guild_settings?key=eq.perm_finance_input");
+        if (permRow && permRow.length > 0 && permRow[0].value === "false") {
+          window.showFinToast("일반 관리자에게는 길드비용 입출금 권한이 비활성화되어 있습니다.", "⚠️");
+          return false;
+        }
+      } catch (e) {}
+    }
+    return true;
   };
 
   window.getFinGuildNameById = function(gid) {
@@ -780,6 +748,7 @@
     const gid = el?.getAttribute("data-gid") || "ALL";
     window.finSelectedGuildFilter = (window.finSelectedGuildFilter === gid) ? "ALL" : gid;
     window.renderAllianceVaultGrid();
+    window.renderDailyIncomeSummary(window.lastFinanceData.logs);
     window.renderFinanceLogs(window.lastFinanceData.logs);
 
     const badge = document.getElementById("finLogFilterBadge");
@@ -793,7 +762,9 @@
   /* ==========================================
      길드 간 자금이동 기능
      ========================================== */
-  window.toggleFundTransferBox = function() {
+  window.toggleFundTransferBox = async function() {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const box = document.getElementById("fundTransferBox");
     if (!box) return;
     const isOpening = (box.style.display === "none" || !box.style.display);
@@ -820,6 +791,8 @@
   };
 
   window.executeGuildFundTransfer = async function() {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const fromId = document.getElementById("transferFromGuild").value;
     const toId = document.getElementById("transferToGuild").value;
     const rawVal = String(document.getElementById("transferSendAmount").value || "").replace(/[^0-9]/g, "");
@@ -912,7 +885,6 @@
     window.calculateIncomeDiff();
   };
 
-  // [개선] 경매 낙찰금 중복 차감 제거 + 인게임 총액 기준 상향(입금)·하향(보정 출금) 양방향 동기화
   window.calculateIncomeDiff = function() {
     const targetGid = window.finUseAllianceMode
       ? (document.getElementById('incomeTargetGuildId')?.value || 'G1')
@@ -999,166 +971,6 @@
     window.loadFinanceData();
   };
 
-  window.togglePayoutCalcModal = function() {
-    const box = document.getElementById('payoutCalcBox');
-    const isOpening = (box.style.display === 'none' || !box.style.display);
-    box.style.display = isOpening ? 'block' : 'none';
-    if (isOpening) {
-      window.setCalcQuickRange('thisWeek');
-    }
-  };
-
-  window.setCalcQuickRange = function(type) {
-    document.querySelectorAll('#cBtnThisWeek, #cBtnLastWeek, #cBtnThisMonth, #cBtnAll').forEach(b => b.classList.remove('active'));
-
-    const today = new Date();
-    const currentDay = (today.getDay() + 6) % 7;
-
-    let start = null;
-    let end = null;
-    let label = "이번 주 순수익";
-
-    if (type === 'thisWeek') {
-      document.getElementById('cBtnThisWeek').classList.add('active');
-      start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - currentDay);
-      end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-      label = "이번 주 순수익";
-    } else if (type === 'lastWeek') {
-      document.getElementById('cBtnLastWeek').classList.add('active');
-      start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - currentDay - 7);
-      end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-      label = "지난 주 순수익";
-    } else if (type === 'thisMonth') {
-      document.getElementById('cBtnThisMonth').classList.add('active');
-      start = new Date(today.getFullYear(), today.getMonth(), 1);
-      end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      label = "이번 달 순수익";
-    } else if (type === 'all') {
-      document.getElementById('cBtnAll').classList.add('active');
-      label = "전체 누적 순수익";
-    }
-
-    document.getElementById('calcPeriodText').innerText = label;
-    document.getElementById('calcStartDate').value = start ? window.formatDateToYYYYMMDD(start) : '';
-    document.getElementById('calcEndDate').value = end ? window.formatDateToYYYYMMDD(end) : '';
-
-    window.fetchIncomeForCalc();
-  };
-
-  window.fetchIncomeForCalc = function() {
-    const s = document.getElementById('calcStartDate').value;
-    const e = document.getElementById('calcEndDate').value;
-
-    let periodIncome = 0;
-    let periodExpense = 0;
-
-    (window.lastFinanceData.logs || []).forEach(l => {
-      const d = (l.dateTime || '').slice(0, 10);
-      if (s && d < s) return;
-      if (e && d > e) return;
-
-      if (l.type === '입금') {
-        periodIncome += (Number(l.amount) || 0);
-      } else if (l.type === '출금') {
-        periodExpense += (Number(l.amount) || 0);
-      }
-    });
-
-    let netPeriodProfit = periodIncome - periodExpense;
-    if (netPeriodProfit < 0) netPeriodProfit = 0;
-
-    document.getElementById('calcBaseAmount').value = Number(netPeriodProfit).toLocaleString();
-    window.runPayoutSimulation();
-  };
-
-  window.setCalcRate = function(rate) {
-    window.selectedDistRate = rate;
-    [40, 50, 60, 70, 80, 90, 100].forEach(r => {
-      const btn = document.getElementById('btnRate' + r);
-      if (btn) {
-        if (r === rate) btn.classList.add('active');
-        else btn.classList.remove('active');
-      }
-    });
-    window.runPayoutSimulation();
-  };
-
-  window.setManagerFeeMode = function(isIncluded) {
-    window.isManagerFeeIncluded = isIncluded;
-    const btnInc = document.getElementById('btnManagerInclude');
-    const btnExc = document.getElementById('btnManagerExclude');
-
-    if (isIncluded) {
-      btnInc.classList.add('active');
-      btnExc.classList.remove('active');
-    } else {
-      btnInc.classList.remove('active');
-      btnExc.classList.add('active');
-    }
-
-    window.runPayoutSimulation();
-  };
-
-  window.runPayoutSimulation = function() {
-    const totalBase = parseInt(String(document.getElementById('calcBaseAmount').value).replace(/[^0-9]/g, ''), 10) || 0;
-    const distRate = window.selectedDistRate;
-    const reserveRate = 100 - distRate;
-
-    const totalDistAmount = Math.floor(totalBase * (distRate / 100));
-    const reserveAmount = totalBase - totalDistAmount;
-
-    let managerShare = 0;
-    let memberPool = totalDistAmount;
-
-    if (window.isManagerFeeIncluded) {
-      managerShare = Math.floor(totalBase * 0.10);
-      if (managerShare > totalDistAmount) managerShare = totalDistAmount;
-      memberPool = totalDistAmount - managerShare;
-    }
-
-    const memberRateCalc = totalBase > 0 ? Math.round((memberPool / totalBase) * 100) : (window.isManagerFeeIncluded ? distRate - 10 : distRate);
-    const managerRateCalc = totalBase > 0 ? Math.round((managerShare / totalBase) * 100) : (window.isManagerFeeIncluded ? 10 : 0);
-
-    document.getElementById('calcTotalDistRateText').innerText = distRate + '%';
-    document.getElementById('calcTotalDistAmountText').innerText = totalDistAmount.toLocaleString() + ' D';
-
-    document.getElementById('calcMemberRateText').innerText = memberRateCalc + '%';
-    document.getElementById('calcMemberPoolText').innerText = memberPool.toLocaleString() + ' D';
-
-    document.getElementById('calcManagerRateText').innerText = managerRateCalc + '%';
-    document.getElementById('calcManagerShareText').innerText = managerShare.toLocaleString() + ' D';
-
-    document.getElementById('calcReserveRateText').innerText = reserveRate + '%';
-    document.getElementById('calcReserveText').innerText = reserveAmount.toLocaleString() + ' D';
-  };
-
-  window.copyCalcResultForKakao = function() {
-    const totalBase = document.getElementById('calcBaseAmount').value || '0';
-    const distRate = document.getElementById('calcTotalDistRateText').innerText;
-    const totalDist = document.getElementById('calcTotalDistAmountText').innerText;
-    const memberPool = document.getElementById('calcMemberPoolText').innerText;
-    const memberRate = document.getElementById('calcMemberRateText').innerText;
-    const managerShare = document.getElementById('calcManagerShareText').innerText;
-    const managerRate = document.getElementById('calcManagerRateText').innerText;
-    const reserve = document.getElementById('calcReserveText').innerText;
-    const reserveRate = document.getElementById('calcReserveRateText').innerText;
-    const gName = window.activeGuildName || "길드";
-
-    const text = `[🧮 ${gName} 자금 분배율 계산 보고]\n` +
-      `• 기준 총 수익금: ${totalBase} 다이아\n` +
-      `• 총 분배 집행액 (${distRate}): ${totalDist}\n` +
-      `  └ 길드원 배당 (${memberRate}): ${memberPool}\n` +
-      `  └ 시트 관리원 (${managerRate}): ${managerShare}\n` +
-      `• 금고 잔여 적립금 (${reserveRate}): ${reserve}\n` +
-      `────────────────\n` +
-      `※ 주간 분배 시뮬레이터 산출 내역입니다.`;
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text);
-      window.showFinToast("분배 계산 결과가 클립보드에 복사되었습니다!", "📋");
-    }
-  };
-
   window.switchFinanceMode = function(mode) {
     if (mode === 'income') {
       document.getElementById('formIncomeArea').style.display = 'block';
@@ -1172,6 +984,77 @@
       document.getElementById('btnModeIncome').classList.remove('active');
       document.getElementById('btnModeExpense').classList.add('active');
     }
+  };
+
+  window.renderDailyIncomeSummary = function(logs) {
+    const area = document.getElementById("dailyIncomeListArea");
+    const badge = document.getElementById("dailyIncomeDaysBadge");
+    const filteredTextEl = document.getElementById("filteredIncomeText");
+    if (!area) return;
+
+    const dailyMap = {};
+    let pureFilteredSum = 0;
+
+    (logs || []).forEach(l => {
+      if (!l.inFilter) return;
+      if (window.finUseAllianceMode && window.finSelectedGuildFilter !== "ALL") {
+        if ((l.guildId || "G1") !== window.finSelectedGuildFilter) return;
+      }
+
+      // 주간 순수익은 오직 '수익금입금'만 합산 (임의 지출 및 분배 출금 미차감)
+      if (l.type === "입금" && String(l.category || "").trim() === "수익금입금") {
+        pureFilteredSum += l.amount;
+        const dKey = l.dateTime || "날짜미상";
+        if (!dailyMap[dKey]) {
+          dailyMap[dKey] = { total: 0, count: 0, byGuild: {} };
+        }
+        dailyMap[dKey].total += l.amount;
+        dailyMap[dKey].count += 1;
+        const gid = l.guildId || "G1";
+        dailyMap[dKey].byGuild[gid] = (dailyMap[dKey].byGuild[gid] || 0) + l.amount;
+      }
+    });
+
+    if (filteredTextEl) {
+      filteredTextEl.innerText = pureFilteredSum.toLocaleString();
+    }
+
+    const dates = Object.keys(dailyMap).sort((a, b) => b.localeCompare(a));
+    if (badge) badge.innerText = `${dates.length}일 발생`;
+
+    if (dates.length === 0) {
+      area.innerHTML = `<div class="text-secondary text-center py-2" style="font-size: 0.72rem;">선택 기간에 입금된 순수익 내역이 없습니다.</div>`;
+      return;
+    }
+
+    const dayKor = ["일", "월", "화", "수", "목", "금", "토"];
+    area.innerHTML = dates.map(dStr => {
+      const info = dailyMap[dStr];
+      let dayLabel = "";
+      const dObj = new Date(`${dStr}T12:00:00`);
+      if (!isNaN(dObj.getTime())) {
+        dayLabel = `(${dayKor[dObj.getDay()]})`;
+      }
+
+      let guildBreakdown = "";
+      if (window.finUseAllianceMode) {
+        const gParts = Object.keys(info.byGuild).map(gid =>
+          `${escapeFinHtml(window.getFinGuildNameById(gid))} +${info.byGuild[gid].toLocaleString()}D`
+        );
+        guildBreakdown = `<span class="text-secondary ms-1" style="font-size: 0.68rem;">[${gParts.join(" · ")}]</span>`;
+      }
+
+      return `
+        <div class="daily-income-row">
+          <div style="min-width: 0; flex: 1;">
+            <span class="text-light fw-bold">${escapeFinHtml(dStr)}${dayLabel}</span>
+            <span class="text-secondary ms-1" style="font-size: 0.68rem;">(${info.count}건)</span>
+            ${guildBreakdown}
+          </div>
+          <strong class="text-success flex-shrink-0">+${info.total.toLocaleString()} D</strong>
+        </div>
+      `;
+    }).join("");
   };
 
   window.loadFinanceData = async function() {
@@ -1227,11 +1110,11 @@
           totalIncome += l.amount;
           balanceByGuild[gid] += l.amount;
 
-          if (l.inFilter) {
+          // 임의 지출 및 분배 출금 미차감: 순수 '수익금입금'만 주간 순수익으로 집계
+          if (l.inFilter && String(l.category || '').trim() === '수익금입금') {
             filteredIncome += l.amount;
-            const cat = String(l.category || '');
             const rsn = String(l.reason || '');
-            if (cat.includes('경매') || cat.includes('아이템경매') || rsn.includes('경매') || rsn.includes('낙찰')) {
+            if (rsn.includes('경매') || rsn.includes('낙찰')) {
               totalAuctionIncome += l.amount;
               auctionIncomeByGuild[gid] += l.amount;
             }
@@ -1239,7 +1122,6 @@
         } else if (l.type === '출금') {
           totalExpense += l.amount;
           balanceByGuild[gid] -= l.amount;
-          if (l.inFilter) filteredIncome -= l.amount;
         }
       });
 
@@ -1262,13 +1144,9 @@
       document.getElementById('filteredIncomeText').innerText = filteredIncome.toLocaleString();
 
       window.renderAllianceVaultGrid();
+      window.renderDailyIncomeSummary(logs);
       window.renderFinanceLogs(logs);
       window.calculateIncomeDiff();
-
-      const calcBox = document.getElementById('payoutCalcBox');
-      if (calcBox && calcBox.style.display !== 'none') {
-        window.fetchIncomeForCalc();
-      }
     } catch (err) {
       if (list) {
         list.innerHTML = `<div class="text-danger small text-center py-2">조회 실패: ${err.message}</div>`;
@@ -1313,7 +1191,9 @@
     }).join('');
   };
 
-  window.openEditFinanceModal = function(id) {
+  window.openEditFinanceModal = async function(id) {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const item = (window.lastFinanceData.logs || []).find(l => l.id === id);
     if (!item) return;
 
@@ -1337,6 +1217,8 @@
   };
 
   window.updateFinanceRecord = async function() {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const id = document.getElementById('modalEditId').value;
     const date = document.getElementById('modalEditDate').value;
     const type = document.getElementById('modalEditType').value;
@@ -1375,6 +1257,8 @@
   };
 
   window.deleteFinanceRecord = async function() {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const id = document.getElementById('modalEditId').value;
     if (!confirm("정말로 이 입출금 내역을 삭제하시겠습니까?\n삭제 시 금고 잔액이 즉시 재계산됩니다.")) return;
 
@@ -1394,6 +1278,8 @@
   };
 
   window.handleIncomeSubmitClick = async function() {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const date = document.getElementById('incomeDate').value;
     const reason = document.getElementById('incomeReason').value.trim();
     const rawInputVal = document.getElementById('incomeAmount').value.replace(/[^0-9]/g, '');
@@ -1480,6 +1366,8 @@
   };
 
   window.handleExpenseSubmitClick = async function() {
+    if (!(await window.verifyFinanceWritePermission())) return;
+
     const date = document.getElementById('expenseDate').value;
     const reason = document.getElementById('expenseReason').value.trim();
     const amountVal = document.getElementById('expenseAmount').value.replace(/[^0-9]/g, '');
@@ -1521,7 +1409,7 @@
   window.copyFinanceReportForKakao = function() {
     const start = document.getElementById('financeStartDate').value || '시작';
     const end = document.getElementById('financeEndDate').value || '현재';
-    const incomeLogs = (window.lastFinanceData.logs || []).filter(l => l.inFilter && l.type === '입금');
+    const incomeLogs = (window.lastFinanceData.logs || []).filter(l => l.inFilter && l.type === '입금' && String(l.category || '').trim() === '수익금입금');
 
     if (incomeLogs.length === 0) return window.showFinToast("선택된 기간에 공유할 순수익 내역이 없습니다.", "⚠️");
 
