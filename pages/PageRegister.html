@@ -604,6 +604,7 @@
   window.useAllianceModeReg = false;
   window.allianceGuildsRegList = [{ id: "G1", name: "불편한사람들" }];
   window.useSelfCheckinSetting = true;
+  window.selfCheckinMinutesSetting = 5;
   window.allowBossRegisterPerm = true;
 
   window.currentScoreRules = {
@@ -728,6 +729,12 @@
           if (item.key === "use_self_checkin") {
             const val = String(item.value || '').trim().toLowerCase();
             window.useSelfCheckinSetting = (val === 'true' || val === '1');
+          }
+          if (item.key === "self_checkin_minutes") {
+            const parsedMin = parseInt(item.value, 10);
+            if (!isNaN(parsedMin) && parsedMin >= 5 && parsedMin <= 60) {
+              window.selfCheckinMinutesSetting = parsedMin;
+            }
           }
           if (item.key === "perm_boss_register") {
             window.allowBossRegisterPerm = (item.value !== 'false');
@@ -1388,12 +1395,22 @@
     if (members.length === 0) return showRegToast("참여 길드원을 1명 이상 선택해주세요!", "⚠️");
 
     let isSelfCheckinActive = false;
+    let limitMinutes = window.selfCheckinMinutesSetting || 5;
     try {
-      const cfgRow = await apiRequest("guild_settings?key=eq.use_self_checkin");
-      if (cfgRow && cfgRow.length > 0) {
-        const val = String(cfgRow[0].value || '').trim().toLowerCase();
-        isSelfCheckinActive = (val === 'true' || val === '1');
-      }
+      const cfgRows = await apiRequest("guild_settings?key=in.(use_self_checkin,self_checkin_minutes)");
+      (cfgRows || []).forEach(r => {
+        if (r.key === "use_self_checkin") {
+          const val = String(r.value || '').trim().toLowerCase();
+          isSelfCheckinActive = (val === 'true' || val === '1');
+        }
+        if (r.key === "self_checkin_minutes") {
+          const parsedM = parseInt(r.value, 10);
+          if (!isNaN(parsedM) && parsedM >= 5 && parsedM <= 60) {
+            limitMinutes = parsedM;
+            window.selfCheckinMinutesSetting = parsedM;
+          }
+        }
+      });
     } catch (e) {
       isSelfCheckinActive = window.useSelfCheckinSetting;
     }
@@ -1442,10 +1459,10 @@
       let selfAddUrl = "";
       if (isSelfCheckinActive && newRaidId) {
         const createdTimestamp = Date.now();
-        selfAddUrl = `${window.location.origin}${window.location.pathname}#SelfCheckin?id=${newRaidId}&t=${createdTimestamp}`;
+        selfAddUrl = `${window.location.origin}${window.location.pathname}#SelfCheckin?id=${newRaidId}&t=${createdTimestamp}&m=${limitMinutes}`;
       }
 
-      copyRaidReportToClipboard(bossName, raidTime, warType, members, window.dropItemsList, totalScorePerMember, selfAddUrl);
+      copyRaidReportToClipboard(bossName, raidTime, warType, members, window.dropItemsList, totalScorePerMember, selfAddUrl, limitMinutes);
       showRegToast(`[${bossName}] 토벌 등록 완료 및 카톡 복사!`, "🎉");
 
       window.selectedMemberSet.clear();
@@ -1472,7 +1489,7 @@
 
   window.submitRaidParticipation = window.executeBossRaidRegistration;
 
-  function copyRaidReportToClipboard(boss, time, war, members, items, totalScore, selfAddUrl) {
+  function copyRaidReportToClipboard(boss, time, war, members, items, totalScore, selfAddUrl, limitMinutes = 5) {
     const formattedTime = time.replace('T', ' ');
     const dropText = items.length > 0 ? items.map(it => it.formatted).join(', ') : '없음';
     const headerLabel = window.useAllianceModeReg
@@ -1487,8 +1504,8 @@
       `${members.join(', ')}\n\n`;
 
     if (selfAddUrl && selfAddUrl.trim() !== '') {
-      text += `🙋‍♂️ [누락 인원 자가 등록 (5분 내 한정)]\n` +
-        `누락되신 분은 아래 링크에서 개인 비밀번호를 입력하여 추가하세요 (5분 후 만료):\n` +
+      text += `🙋‍♂️ [누락 인원 자가 등록 (${limitMinutes}분 내 한정)]\n` +
+        `누락되신 분은 아래 링크에서 개인 비밀번호를 입력하여 추가하세요 (${limitMinutes}분 후 만료):\n` +
         `${selfAddUrl}\n\n`;
     }
 
