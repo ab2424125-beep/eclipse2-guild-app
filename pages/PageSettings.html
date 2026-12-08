@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 시스템 설정 제어 모듈 (연합관리 지원)
+     [ECLIPSE 길드관리] 시스템 설정 제어 모듈 (연합관리 · 셀프등록 시간 · 경매 2분 연장 지원)
      경로: pages/PageSettings.html
      ========================================== -->
 <style>
@@ -361,8 +361,31 @@
         </div>
       </div>
 
+      <div class="score-item-box">
+        <div style="min-width:0; flex:1;">
+          <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+            <i class="fa-solid fa-stopwatch text-info me-1"></i>셀프(자가) 등록 제한 시간
+          </div>
+          <div class="text-secondary" style="font-size: 0.68rem;">누락 인원 자가 등록 링크 유효 시간 (5분 단위 · 디스코드 연동)</div>
+        </div>
+        <select id="cfgSelfCheckinMinutes" class="form-select input-custom-set" style="width: 108px; height: 36px; padding: 4px 10px !important; font-weight: 800; color: #38bdf8 !important;">
+          <option value="5" selected>5분</option>
+          <option value="10">10분</option>
+          <option value="15">15분</option>
+          <option value="20">20분</option>
+          <option value="25">25분</option>
+          <option value="30">30분</option>
+          <option value="35">35분</option>
+          <option value="40">40분</option>
+          <option value="45">45분</option>
+          <option value="50">50분</option>
+          <option value="55">55분</option>
+          <option value="60">60분</option>
+        </select>
+      </div>
+
       <button type="button" class="btn-action-main w-100 mt-2" onclick="saveScoreSettings()">
-        <i class="fa-solid fa-floppy-disk me-1"></i> 배점 규정 저장
+        <i class="fa-solid fa-floppy-disk me-1"></i> 기본 규정 및 셀프 등록 시간 저장
       </button>
     </div>
 
@@ -446,7 +469,7 @@
             <i class="fa-solid fa-link me-1"></i> 개인별 추가등록 링크 발송 활성화
           </div>
           <div class="text-secondary" style="font-size: 0.72rem; line-height: 1.4; word-break: keep-all;">
-            활성화 시 토벌 완료 카톡 메시지에 <strong>5분 자가 추가 링크</strong>가 포함됩니다.<br>
+            활성화 시 토벌 완료 카톡 메시지에 <strong>자가 추가 링크</strong>가 포함됩니다.<br>
             비활성화 시 기존 방식의 기본 토벌 보고서만 발송됩니다.
           </div>
         </div>
@@ -755,7 +778,7 @@
           <input type="number" id="cfgAuctionMinInc" class="form-control input-custom-set" value="10" min="10" step="10">
         </div>
         <div class="col-6">
-          <label class="small text-secondary mb-1" style="font-size: 0.72rem;">마감 1분 전 입찰 시 연장(분)</label>
+          <label class="small text-secondary mb-1" style="font-size: 0.72rem;">마감 2분 전 입찰 시 연장(분)</label>
           <input type="number" id="cfgAuctionAntiSnipe" class="form-control input-custom-set" value="1" min="0" max="10">
         </div>
       </div>
@@ -958,7 +981,7 @@
     try {
       const [data, extraRows] = await Promise.all([
         apiRequest("rpc/get_safe_guild_settings", "POST").catch(() => []),
-        apiRequest("guild_settings?key=in.(use_guild_auction,auction_reveal_bidders,auction_reveal_winner,perm_settings_auction,auction_min_increment,auction_anti_snipe_min,auction_float_position,use_alliance_mode,alliance_guild_count,alliance_guilds)").catch(() => [])
+        apiRequest("guild_settings?key=in.(self_checkin_minutes,use_guild_auction,auction_reveal_bidders,auction_reveal_winner,perm_settings_auction,auction_min_increment,auction_anti_snipe_min,auction_float_position,use_alliance_mode,alliance_guild_count,alliance_guilds)").catch(() => [])
       ]);
 
       window.currentSettingsMap = {};
@@ -968,6 +991,10 @@
       document.getElementById('cfgScoreBase').value = window.currentSettingsMap['score_base'] || '1';
       document.getElementById('cfgScoreInternal').value = window.currentSettingsMap['score_war_internal'] || '1';
       document.getElementById('cfgScoreInter').value = window.currentSettingsMap['score_war_inter'] || '2';
+
+      const savedSelfMin = Math.min(60, Math.max(5, Math.round((parseInt(window.currentSettingsMap['self_checkin_minutes'], 10) || 5) / 5) * 5));
+      const selfMinSel = document.getElementById('cfgSelfCheckinMinutes');
+      if (selfMinSel) selfMinSel.value = String(savedSelfMin);
 
       const mainGuildName = window.currentSettingsMap['guild_name'] || '불편한사람들';
       document.getElementById('cfgGuildName').value = mainGuildName;
@@ -1068,18 +1095,22 @@
     const score_base = document.getElementById('cfgScoreBase').value.trim() || '1';
     const score_war_internal = document.getElementById('cfgScoreInternal').value.trim() || '1';
     const score_war_inter = document.getElementById('cfgScoreInter').value.trim() || '2';
+    const rawSelfMin = parseInt(document.getElementById('cfgSelfCheckinMinutes')?.value || '5', 10) || 5;
+    const self_checkin_minutes = String(Math.min(60, Math.max(5, Math.round(rawSelfMin / 5) * 5)));
 
     try {
       await apiRequest("rpc/bulk_upsert_guild_settings", "POST", {
         p_settings: [
           { key: "score_base", value: score_base },
           { key: "score_war_internal", value: score_war_internal },
-          { key: "score_war_inter", value: score_war_inter }
+          { key: "score_war_inter", value: score_war_inter },
+          { key: "self_checkin_minutes", value: self_checkin_minutes }
         ]
       });
-      showToast("배점 규정이 성공적으로 저장되었습니다!");
+      window.currentSettingsMap['self_checkin_minutes'] = self_checkin_minutes;
+      showToast(`배점 규정 및 셀프 등록 시간(${self_checkin_minutes}분)이 저장되었습니다!`);
     } catch (err) {
-      showToast("배점 저장 실패: " + err.message, "❌");
+      showToast("저장 실패: " + err.message, "❌");
     }
   }
 
