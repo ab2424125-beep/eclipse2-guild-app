@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 정산 및 자금 배분 (연합 금고별 차감 및 지급현황 복사 지원)
+     [ECLIPSE 길드관리] 길드 정산 및 자금 배분 (연합 금고별 차감 · 중복분배 차단 · 지급현황 복사 지원)
      경로: pages/PageSettle.html
      ========================================== -->
 <style>
@@ -137,6 +137,26 @@
     border: 1px solid rgba(56, 189, 248, 0.4);
     border-radius: 10px;
     padding: 10px 12px;
+  }
+
+  .alliance-dist-status-box {
+    background: #080d1a;
+    border: 1px solid #1e2c47;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 0.72rem;
+  }
+  .alliance-dist-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    gap: 6px;
+  }
+  .alliance-dist-row:last-child {
+    border-bottom: none;
   }
 
   .payout-item-card {
@@ -469,6 +489,14 @@
       </div>
     </div>
 
+    <!-- 연합관리 ON 시 표시되는 길드별 수익금 & 금고 잔액 현황판 -->
+    <div id="allianceDistStatusBox" class="alliance-dist-status-box" style="display: none;">
+      <div class="text-info fw-bold mb-1" style="font-size: 0.7rem;">
+        <i class="fa-solid fa-building-columns me-1"></i>연합 길드별 기간 순수익 · 현재 금고 잔액
+      </div>
+      <div id="allianceDistRowsList"></div>
+    </div>
+
     <div class="mb-2">
       <div class="d-flex justify-content-between text-secondary mb-1 gap-2 flex-wrap" style="font-size: 0.72rem;">
         <span>정산 대상 순수익금 (100% 원금):</span>
@@ -723,6 +751,7 @@
   window.memberGuildMap = {}; // { "닉네임": "G1" }
   window.settleUseAllianceMode = false;
   window.settleAllianceGuilds = [{ id: "G1", name: "불편한사람들" }];
+  window.vaultBalanceByGuild = {};
   window.selectedManagers = new Set();
   window.selectedCustomMembers = new Set();
   window.currentDistMode = "score";
@@ -730,6 +759,7 @@
   window.currentManagerRate = 10;
   window.isManagerFeeActive = true;
   window.isDistributingNow = false;
+  window.isPeriodAlreadySettled = false;
   window.activeGuildName = "ECLIPSE";
   window.settleToastTimer = null;
 
@@ -754,6 +784,28 @@
 
     if (window.settleToastTimer) clearTimeout(window.settleToastTimer);
     window.settleToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  };
+
+  window.verifySettleDistPermission = async function() {
+    const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
+    if (!isAuth) {
+      alert("⚠️ 길드자금 분배는 관리자만 실행할 수 있습니다.\n우측 상단의 [관리자 로그인]을 먼저 진행해주세요.");
+      if (typeof handleAdminAuthToggle === "function") handleAdminAuthToggle();
+      return false;
+    }
+
+    const isSuper = (sessionStorage.getItem("admin_role") === "super");
+    if (!isSuper) {
+      try {
+        const permRow = await apiRequest("guild_settings?key=eq.perm_settle_fund_dist");
+        const permVal = (permRow && permRow.length > 0) ? permRow[0].value : 'true';
+        if (permVal === 'false') {
+          window.showSettleToast("길드자금 분배 권한이 비활성화되어 있습니다.", "⚠️");
+          return false;
+        }
+      } catch (e) {}
+    }
+    return true;
   };
 
   window.getSettleGuildNameById = function(gid) {
@@ -842,7 +894,7 @@
 
     const confirmMsg = `⚠️ [정산 기록 삭제 경고]\n` +
       `정말로 [${label}]에 집행된 '주간 길드자금 분배' 내역을 삭제하시겠습니까?\n` +
-      `• 해당 기간의 주간 점수차등 정산 및 금고 출금 로그가 삭제됩니다.\n` +
+      `• 해당 기간의 주간자금정산 배당 및 금고 출금 로그가 삭제됩니다.\n` +
       `• 개별 보스 아이템 분배는 보존됩니다.`;
 
     if (!confirm(confirmMsg)) return;
@@ -954,18 +1006,30 @@
     }
   }
 
-  window.toggleDirectDistForm = async function() {
-    const isSuper = (sessionStorage.getItem("admin_role") === "super");
-    
-    if (!isSuper) {
-      try {
-        const permRow = await apiRequest("guild_settings?key=eq.perm_settle_fund_dist");
-        const permVal = (permRow && permRow.length > 0) ? permRow[0].value : 'true';
-        if (permVal === 'false') {
-          return window.showSettleToast("길드자금 분배 권한이 비활성화되어 있습니다.", "⚠️");
-        }
-      } catch (e) {}
+  window.updateDistSubmitButtonState = function() {
+    const btn = document.getElementById('btnSubmitWeeklyDist');
+    if (!btn) return;
+
+    if (window.isDistributingNow) {
+      btn.disabled = true;
+      btn.className = 'btn btn-secondary btn-sm w-100 fw-bold py-2';
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>정산 분배 처리 중...';
+      return;
     }
+
+    if (window.isPeriodAlreadySettled) {
+      btn.disabled = true;
+      btn.className = 'btn btn-secondary btn-sm w-100 fw-bold py-2';
+      btn.innerHTML = '<i class="fa-solid fa-ban me-1"></i> 이미 해당 기간 주간 정산이 완료됨 (중복 실행 차단)';
+    } else {
+      btn.disabled = false;
+      btn.className = 'btn btn-warning btn-sm w-100 fw-bold py-2';
+      btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행';
+    }
+  };
+
+  window.toggleDirectDistForm = async function() {
+    if (!(await window.verifySettleDistPermission())) return;
 
     const box = document.getElementById('directDistBox');
     const isOpening = (box.style.display === 'none' || !box.style.display);
@@ -975,14 +1039,26 @@
       window.clearDistFormState();
 
       try {
-        const logs = await apiRequest("guild_finances?select=amount,tx_type");
+        const logs = await apiRequest("guild_finances?select=amount,tx_type,guild_id");
         let bal = 0;
+        const byGuild = {};
+        window.settleAllianceGuilds.forEach(g => { byGuild[g.id] = 0; });
+
         (logs || []).forEach(l => {
           const t = (l.tx_type || '');
           const amt = Number(l.amount) || 0;
-          if (t === '입금') bal += amt;
-          else if (t === '출금') bal -= amt;
+          const gid = l.guild_id || 'G1';
+          if (byGuild[gid] === undefined) byGuild[gid] = 0;
+
+          if (t === '입금') {
+            bal += amt;
+            byGuild[gid] += amt;
+          } else if (t === '출금') {
+            bal -= amt;
+            byGuild[gid] -= amt;
+          }
         });
+        window.vaultBalanceByGuild = byGuild;
         document.getElementById('boxVaultBalance').innerText = bal.toLocaleString();
       } catch (e) {}
     }
@@ -997,7 +1073,11 @@
     document.getElementById('distSourceLabel').innerText = '기간 미선택 (직접 입력 또는 기간 선택)';
     document.getElementById('distSourceLabel').style.color = '#fbbf24';
 
+    const allianceStatusBox = document.getElementById('allianceDistStatusBox');
+    if (allianceStatusBox) allianceStatusBox.style.display = 'none';
+
     window.currentDistRate = 0;
+    window.isPeriodAlreadySettled = false;
     [40, 50, 60, 70, 80, 90, 100].forEach(r => {
       const btn = document.getElementById('dRate' + r);
       if (btn) btn.classList.remove('active');
@@ -1011,11 +1091,7 @@
     const interSel = document.getElementById('selectMinInterCut');
     if (interSel) interSel.value = '0';
 
-    const btn = document.getElementById('btnSubmitWeeklyDist');
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행';
-    btn.className = 'btn btn-warning btn-sm w-100 fw-bold py-2';
-
+    window.updateDistSubmitButtonState();
     window.calcWeeklyDistributionPreview();
   };
 
@@ -1231,6 +1307,10 @@
       document.getElementById('weeklyTotalAmount').value = '';
       document.getElementById('distSourceLabel').innerText = '기간 미선택 (직접 입력 또는 기간 선택)';
       document.getElementById('distSourceLabel').style.color = '#fbbf24';
+      const aBox = document.getElementById('allianceDistStatusBox');
+      if (aBox) aBox.style.display = 'none';
+      window.isPeriodAlreadySettled = false;
+      window.updateDistSubmitButtonState();
       window.calcWeeklyDistributionPreview();
       return;
     }
@@ -1238,26 +1318,78 @@
     try {
       const logs = await apiRequest("guild_finances?select=*&order=created_at.desc,id.desc");
       let netIncome = 0;
+      let alreadySettledFound = false;
+
+      const periodIncomeByGuild = {};
+      const totalBalByGuild = {};
+      window.settleAllianceGuilds.forEach(g => {
+        periodIncomeByGuild[g.id] = 0;
+        totalBalByGuild[g.id] = 0;
+      });
+
       (logs || []).forEach(l => {
+        const gid = l.guild_id || 'G1';
+        if (periodIncomeByGuild[gid] === undefined) periodIncomeByGuild[gid] = 0;
+        if (totalBalByGuild[gid] === undefined) totalBalByGuild[gid] = 0;
+
+        const t = (l.tx_type || '').trim();
+        const cat = (l.category || '').trim();
+        const amt = Number(l.amount) || 0;
+
+        if (t === '입금') totalBalByGuild[gid] += amt;
+        else if (t === '출금') totalBalByGuild[gid] -= amt;
+
         let d = '';
         if (l.created_at) {
           d = window.formatDateToYYYYMMDD(new Date(l.created_at));
         }
         if (s && d < s) return;
         if (e && d > e) return;
-        const t = (l.tx_type || '').trim();
-        const cat = (l.category || '').trim();
-        const amt = Number(l.amount) || 0;
+
         if (t === '입금' && cat === '수익금입금') {
           netIncome += amt;
+          periodIncomeByGuild[gid] += amt;
+        }
+        if ((s || e) && t === '출금' && cat === '길드자금분배') {
+          alreadySettledFound = true;
         }
       });
+
+      window.vaultBalanceByGuild = totalBalByGuild;
+      window.isPeriodAlreadySettled = alreadySettledFound;
+      window.updateDistSubmitButtonState();
+
+      const allianceBox = document.getElementById('allianceDistStatusBox');
+      const allianceListEl = document.getElementById('allianceDistRowsList');
+      if (allianceBox && allianceListEl) {
+        if (window.settleUseAllianceMode) {
+          allianceBox.style.display = 'block';
+          allianceListEl.innerHTML = window.settleAllianceGuilds.map((g, idx) => {
+            const pInc = periodIncomeByGuild[g.id] || 0;
+            const curBal = totalBalByGuild[g.id] || 0;
+            return `
+              <div class="alliance-dist-row">
+                <span class="text-light fw-bold">${idx + 1}. ${escapeSettleHtml(g.name)}</span>
+                <span>
+                  기간수익 <strong class="text-success">+${pInc.toLocaleString()}D</strong> ·
+                  금고잔액 <strong class="text-info">${curBal.toLocaleString()}D</strong>
+                </span>
+              </div>
+            `;
+          }).join('');
+        } else {
+          allianceBox.style.display = 'none';
+        }
+      }
 
       const amountInput = document.getElementById('weeklyTotalAmount');
       const labelElem = document.getElementById('distSourceLabel');
 
       amountInput.value = netIncome > 0 ? Number(netIncome).toLocaleString() : '';
-      if (netIncome > 0) {
+      if (alreadySettledFound) {
+        labelElem.innerText = `⛔ 이미 해당 기간 정산 완료됨 (순수익: ${Number(netIncome).toLocaleString()} D)`;
+        labelElem.style.color = '#f87171';
+      } else if (netIncome > 0) {
         labelElem.innerText = `정산 가능 순수익: ${Number(netIncome).toLocaleString()} D`;
         labelElem.style.color = '#22c55e';
       } else {
@@ -1307,7 +1439,8 @@
   };
 
   window.submitWeeklyDistribution = async function() {
-    if (window.isDistributingNow) return;
+    if (window.isDistributingNow || window.isPeriodAlreadySettled) return;
+    if (!(await window.verifySettleDistPermission())) return;
 
     if (!window.currentDistRate || window.currentDistRate <= 0) {
       return window.showSettleToast("총 분배 지급 비율(40% ~ 100%)을 선택해주세요!", "⚠️");
@@ -1355,12 +1488,28 @@
 
     if (!confirm(confirmMsg)) return;
 
+    // 즉시 잠금 처리로 중복 클릭 원천 차단
     window.isDistributingNow = true;
-    const btn = document.getElementById('btnSubmitWeeklyDist');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>데이터 집계 및 정산 처리 중...';
+    window.updateDistSubmitButtonState();
 
     try {
+      // 실행 직전 서버 DB에서 동일 기간 중복 정산 여부 2차 검증
+      if (start || end) {
+        const existingFin = await apiRequest("guild_finances?category=eq.길드자금분배&select=id,created_at");
+        const dupExists = (existingFin || []).some(f => {
+          const d = f.created_at ? window.formatDateToYYYYMMDD(new Date(f.created_at)) : '';
+          if (start && d < start) return false;
+          if (end && d > end) return false;
+          return true;
+        });
+        if (dupExists) {
+          window.isPeriodAlreadySettled = true;
+          window.isDistributingNow = false;
+          window.updateDistSubmitButtonState();
+          return window.showSettleToast("⛔ 이미 해당 기간에 정산이 완료되어 중복 실행이 차단되었습니다.", "⚠️");
+        }
+      }
+
       const allRaids = await apiRequest("boss_participations?select=*&order=id.desc");
       const periodMemberStats = {};
 
@@ -1409,8 +1558,7 @@
 
       if (targetMembers.length === 0) {
         window.isDistributingNow = false;
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행';
+        window.updateDistSubmitButtonState();
         return window.showSettleToast("조건을 만족하는 분배 대상 길드원이 없습니다.", "⚠️");
       }
 
@@ -1426,8 +1574,11 @@
       const nowKey = Date.now().toString();
       const distRecords = [];
 
+      let actualPaidTotal = 0;
       const guildDeductionMap = {};
       const addGuildDeduction = (memberName, amt) => {
+        if (amt <= 0) return;
+        actualPaidTotal += amt;
         const gid = window.settleUseAllianceMode ? (window.memberGuildMap[memberName] || "G1") : "G1";
         if (!guildDeductionMap[gid]) guildDeductionMap[gid] = { amount: 0, count: 0 };
         guildDeductionMap[gid].amount += amt;
@@ -1457,40 +1608,46 @@
         });
       } else {
         const perMemberShare = Math.floor(memberPool / targetMembers.length);
-        distRecords.push({
-          item_key: `WEEKLY_${nowKey}_MEMBERS`,
-          boss_name: '임의자금정산',
-          item_name: `길드자금 분배 (${window.currentDistRate}%)`,
-          winner_name: '길드원분배',
-          price: memberPool,
-          per_share: perMemberShare,
-          members: targetMembers.map(m => m.name),
-          created_at: recordDate,
-          guild_id: "G1"
-        });
-        targetMembers.forEach(m => {
-          if (perMemberShare > 0) addGuildDeduction(m.name, perMemberShare);
+        targetMembers.forEach((m, idx) => {
+          if (perMemberShare > 0) {
+            const gid = window.settleUseAllianceMode ? (window.memberGuildMap[m.name] || "G1") : "G1";
+            distRecords.push({
+              item_key: `WEEKLY_${nowKey}_CUSTOM_${idx}`,
+              boss_name: '임의자금정산',
+              item_name: `길드자금 분배 (${window.currentDistRate}%)`,
+              winner_name: m.name,
+              price: perMemberShare,
+              per_share: perMemberShare,
+              members: [m.name],
+              created_at: recordDate,
+              guild_id: gid
+            });
+            addGuildDeduction(m.name, perMemberShare);
+          }
         });
       }
 
       if (managerShareTotal > 0 && managerNames.length > 0 && perMgrShare > 0) {
-        distRecords.push({
-          item_key: `WEEKLY_${nowKey}_MANAGERS`,
-          boss_name: '시트관리비',
-          item_name: `관리원 수고비 (${window.currentManagerRate}%)`,
-          winner_name: '시트관리원',
-          price: managerShareTotal,
-          per_share: perMgrShare,
-          members: managerNames,
-          created_at: recordDate,
-          guild_id: "G1"
-        });
-        managerNames.forEach(mgrName => {
+        managerNames.forEach((mgrName, idx) => {
+          const gid = window.settleUseAllianceMode ? (window.memberGuildMap[mgrName] || "G1") : "G1";
+          distRecords.push({
+            item_key: `WEEKLY_${nowKey}_MGR_${idx}`,
+            boss_name: '시트관리비',
+            item_name: `관리원 수고비 (${window.currentManagerRate}%)`,
+            winner_name: mgrName,
+            price: perMgrShare,
+            per_share: perMgrShare,
+            members: [mgrName],
+            created_at: recordDate,
+            guild_id: gid
+          });
           addGuildDeduction(mgrName, perMgrShare);
         });
       }
 
-      await apiRequest("item_distributions", "POST", distRecords);
+      if (distRecords.length > 0) {
+        await apiRequest("item_distributions", "POST", distRecords);
+      }
 
       const financeWithdrawRows = [];
       const modeLabel = window.currentDistMode === 'score' ? '점수차등' : '균등';
@@ -1510,11 +1667,12 @@
             });
           }
         });
-      } else {
+      } else if (actualPaidTotal > 0) {
+        // 단일 길드 모드에서도 소수점 버림 후 실제 지급된 금액 합계만 차감 (1다이아 짜투리 오차 방지)
         financeWithdrawRows.push({
           tx_type: '출금',
           category: '길드자금분배',
-          amount: distAmt,
+          amount: actualPaidTotal,
           reason: `[길드자금정산] ${targetMembers.length}명 ${modeLabel}분배 집행 (${window.currentDistRate}%)`,
           created_at: recordDate,
           guild_id: 'G1'
@@ -1525,19 +1683,18 @@
         await apiRequest("guild_finances", "POST", financeWithdrawRows);
       }
 
+      window.isPeriodAlreadySettled = true;
       window.isDistributingNow = false;
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행';
+      window.updateDistSubmitButtonState();
 
-      window.showSettleToast(`✅ 정산 완료! (수령: ${targetMembers.length}명, 길드별 금고 반영)`, "🎉");
+      window.showSettleToast(`✅ 정산 완료! (수령: ${targetMembers.length}명, 실지급 ${actualPaidTotal.toLocaleString()}D 반영)`, "🎉");
       document.getElementById('weeklyTotalAmount').value = '';
       document.getElementById('directDistBox').style.display = 'none';
 
       await window.fetchSettlementData();
     } catch (err) {
       window.isDistributingNow = false;
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> 규정대로 금고에서 정산 분배 실행';
+      window.updateDistSubmitButtonState();
       window.showSettleToast("분배 실패: " + err.message, "❌");
     }
   };
@@ -1583,10 +1740,22 @@
     }
 
     try {
-      const [raids, dists] = await Promise.all([
+      const [raids, dists, finLogs] = await Promise.all([
         apiRequest("boss_participations?select=*&order=id.desc"),
-        apiRequest("item_distributions?select=*&order=created_at.desc,id.desc")
+        apiRequest("item_distributions?select=*&order=created_at.desc,id.desc"),
+        apiRequest("guild_finances?select=tx_type,amount,guild_id").catch(() => [])
       ]);
+
+      const balMap = {};
+      window.settleAllianceGuilds.forEach(g => { balMap[g.id] = 0; });
+      (finLogs || []).forEach(f => {
+        const gid = f.guild_id || 'G1';
+        if (balMap[gid] === undefined) balMap[gid] = 0;
+        const amt = Number(f.amount) || 0;
+        if (f.tx_type === '입금') balMap[gid] += amt;
+        else if (f.tx_type === '출금') balMap[gid] -= amt;
+      });
+      window.vaultBalanceByGuild = balMap;
 
       window.currentParticipationStats = { memberStats: {} };
 
@@ -1826,7 +1995,7 @@
     `).join('');
   };
 
-  // [관리자 전용] 길드별 인게임 직접 지급현황 복사 양식
+  // [관리자 전용] 길드별 인게임 직접 지급현황 복사 양식 (금고 잔액 부족 경고 포함)
   window.copyGuildPayoutForAdmin = function() {
     const isAuth = (typeof isAdminLoggedIn === "function") ? isAdminLoggedIn() : (sessionStorage.getItem("admin_auth") === "true");
     if (!isAuth) return window.showSettleToast("관리자 전용 기능입니다.", "🔒");
@@ -1870,6 +2039,11 @@
       grandTotal += guildSum;
 
       const gName = window.getSettleGuildNameById(gid);
+      const curVaultBal = window.vaultBalanceByGuild[gid];
+      const shortageWarn = (typeof curVaultBal === 'number' && curVaultBal < 0)
+        ? ` [⚠️ 금고 잔액 ${Math.abs(curVaultBal).toLocaleString()}D 부족 - 자금이동 필요]`
+        : '';
+
       const memberLines = list.map(m => {
         const subDetail = (m.weeklyDistAmount > 0 && m.itemDistAmount > 0)
           ? ` (주간 ${m.weeklyDistAmount.toLocaleString()} + 아이템 ${m.itemDistAmount.toLocaleString()})`
@@ -1878,7 +2052,7 @@
       }).join('\n');
 
       sections.push(
-        `▶ [${gName}] 금고 출금 합계: ${guildSum.toLocaleString()} D (${list.length}명)\n${memberLines}`
+        `▶ [${gName}] 금고 출금 합계: ${guildSum.toLocaleString()} D (${list.length}명)${shortageWarn}\n${memberLines}`
       );
     });
 
