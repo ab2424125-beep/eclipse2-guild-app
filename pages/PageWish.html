@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 아이템 분배 및 N/1 정산 모듈 (연합 창고 및 경매 중복 방지 지원)
+     [ECLIPSE 길드관리] 아이템 분배 및 N/1 정산 모듈 (연합 창고 태그 동기화 및 경매 중복 방지 지원)
      경로: pages/PageWish.html
      ========================================== -->
 <style>
@@ -252,7 +252,7 @@
       </div>
       <div class="col-6" id="wishWarehouseCol" style="display: none;">
         <label class="form-label small text-info fw-bold mb-1">🏛️ 입금 길드 금고</label>
-        <select id="wishWarehouseGuildSelect" class="form-select input-custom-wish"></select>
+        <select id="wishWarehouseGuildSelect" class="form-select input-custom-wish" onchange="window.onWishWarehouseChanged()"></select>
       </div>
     </div>
 
@@ -468,6 +468,45 @@
     return found ? found.name : (window.wishAllianceGuilds[0]?.name || "1길드");
   };
 
+  // 연합 창고(입금 길드 금고) 변경 시 아이템명 앞의 [길드명] 태그를 선택한 금고명으로 자동 정리
+  window.normalizeWishItemNameWithGuildTag = function(rawItemName, targetGuildId) {
+    const base = String(rawItemName || "").trim();
+    if (!base) return "";
+    if (!window.wishUseAllianceMode) return base;
+
+    const targetGuildName = window.getWishGuildNameById(targetGuildId);
+    const stripped = base.replace(/^\[[^\]]+\]\s*/, "").trim();
+    return `[${targetGuildName}] ${stripped}`;
+  };
+
+  window.renderWishSelectedSummaryBox = function() {
+    const box = document.getElementById('selectedSummaryBox');
+    if (!box) return;
+    if (!window.currentSelectedItem) {
+      box.innerHTML = '<div class="text-secondary small">선택된 아이템이 없습니다. 위 목록에서 선택하세요.</div>';
+      return;
+    }
+
+    const targetGid = window.wishUseAllianceMode
+      ? (document.getElementById("wishWarehouseGuildSelect")?.value || window.currentSelectedItem.guildId || "G1")
+      : "G1";
+    const displayItemName = window.normalizeWishItemNameWithGuildTag(window.currentSelectedItem.itemName, targetGid);
+
+    box.innerHTML = `
+      <div class="d-flex justify-content-between align-items-center gap-2">
+        <strong class="text-white text-truncate">${escapeWishHtml(displayItemName)}</strong>
+        <span class="text-info small" style="white-space: nowrap; flex-shrink: 0;">[${escapeWishHtml(window.currentSelectedItem.bossName)}]</span>
+      </div>
+      <div class="text-secondary small mt-1" style="font-size: 0.75rem; word-break: keep-all; line-height: 1.4;">
+        <strong>N/1 대상자(${window.currentSelectedItem.memberCount}명):</strong> ${escapeWishHtml(window.currentSelectedItem.members.join(', '))}
+      </div>
+    `;
+  };
+
+  window.onWishWarehouseChanged = function() {
+    window.renderWishSelectedSummaryBox();
+  };
+
   window.loadWishAllianceSettings = async function() {
     try {
       const rows = await apiRequest("guild_settings?key=in.(guild_name,use_alliance_mode,alliance_guild_count,alliance_guilds)");
@@ -668,18 +707,7 @@
       }
     }
 
-    const box = document.getElementById('selectedSummaryBox');
-    if (box && window.currentSelectedItem) {
-      box.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center gap-2">
-          <strong class="text-white text-truncate">${escapeWishHtml(window.currentSelectedItem.itemName)}</strong>
-          <span class="text-info small" style="white-space: nowrap; flex-shrink: 0;">[${escapeWishHtml(window.currentSelectedItem.bossName)}]</span>
-        </div>
-        <div class="text-secondary small mt-1" style="font-size: 0.75rem; word-break: keep-all; line-height: 1.4;">
-          <strong>N/1 대상자(${window.currentSelectedItem.memberCount}명):</strong> ${escapeWishHtml(window.currentSelectedItem.members.join(', '))}
-        </div>
-      `;
-    }
+    window.renderWishSelectedSummaryBox();
     window.calculateNShare();
   };
 
@@ -764,6 +792,11 @@
     if (!price || price <= 0) return window.showWishToast("낙찰 금액을 정확히 입력해주세요!", "⚠️");
     if (!customDistDate) return window.showWishToast("정산 일자를 선택해주세요!", "⚠️");
 
+    const finalNormalizedItemName = window.normalizeWishItemNameWithGuildTag(
+      window.currentSelectedItem.itemName,
+      targetGuildId
+    );
+
     const btn = document.getElementById('btnDistSubmitAction');
     if (btn) {
       btn.disabled = true;
@@ -782,7 +815,7 @@
       const res = await apiRequest("rpc/process_wish_distribution_transaction", "POST", {
         p_item_key: window.currentSelectedItem.itemKey,
         p_boss_name: window.currentSelectedItem.bossName,
-        p_item_name: window.currentSelectedItem.itemName,
+        p_item_name: finalNormalizedItemName,
         p_winner_name: memberName,
         p_price: price,
         p_per_share: perShare,
@@ -803,7 +836,7 @@
         : '';
 
       const detailHtml = `
-        <div>• <strong>아이템:</strong> [${escapeWishHtml(window.currentSelectedItem.bossName)}] ${escapeWishHtml(window.currentSelectedItem.itemName)}</div>
+        <div>• <strong>아이템:</strong> [${escapeWishHtml(window.currentSelectedItem.bossName)}] ${escapeWishHtml(finalNormalizedItemName)}</div>
         ${warehouseLine}
         <div>• <strong>낙찰자:</strong> ${escapeWishHtml(memberName)}</div>
         <div>• <strong>정산 일자:</strong> ${escapeWishHtml(customDistDate)}</div>
