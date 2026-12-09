@@ -307,7 +307,7 @@
           const mp3Files = items
             .filter(item => item && item.type === "file" && /^alarm\d+\.mp3$/i.test(item.name))
             .map(item => {
-              const num = parseInt(item.name.replace(/\D/g, ""), 10) || 0;
+              const num = parseInt(item.name.replace(/^alarm(\d+)\.mp3$/i, "$1"), 10) || 0;
               return { file: item.name, num: num, label: `알람 ${num}번 (${item.name})` };
             })
             .sort((a, b) => a.num - b.num);
