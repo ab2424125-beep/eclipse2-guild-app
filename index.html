@@ -650,6 +650,23 @@
     </div>
   </div>
 
+  <!-- 🚨 구버전 안드로이드 앱 강제 업데이트 차단 모달 -->
+  <div id="forceAppUpdateModal" class="admin-auth-backdrop" style="display: none; z-index: 9999999;">
+    <div class="admin-auth-box" style="max-width: 350px; border-color: #f43f5e;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(244, 63, 94, 0.18); border: 2px solid #f43f5e; display: inline-flex; align-items: center; justify-content: center; font-size: 1.7rem; margin-bottom: 12px;">
+        🚨
+      </div>
+      <h6 class="fw-bold text-white mb-2" style="font-size: 1.05rem;">필수 앱 업데이트 안내</h6>
+      <p class="text-secondary small mb-3" style="font-size: 0.8rem; line-height: 1.5; word-break: keep-all;">
+        앱이 꺼진 상태에서도 버스트콜 · 사망 기상 · 보스 알람이 즉시 울리고 개인 알람음을 설정할 수 있는 <strong>최신 버전</strong>이 출시되었습니다.<br><br>
+        원활한 길드 이용을 위해 구글 플레이스토어에서 업데이트 후 이용해 주세요.
+      </p>
+      <button type="button" class="btn w-100 fw-bold py-2" style="background: linear-gradient(135deg, #e11d48 0%, #f97316 100%); color: #fff; border: none; font-size: 0.9rem; border-radius: 10px;" onclick="openPlayStoreForUpdate()">
+        <i class="fa-brands fa-google-play me-1"></i> 플레이스토어 업데이트하기
+      </button>
+    </div>
+  </div>
+
   <!-- 접이식 길드 익명 경매 미니 버튼 -->
   <div id="floatingAuctionWrap" class="floating-auction-wrap pos-bottom-right">
     <div class="floating-auction-main-btn" onclick="openModule('PageAuction')">
@@ -829,6 +846,36 @@
     }
 
     /* ==========================================
+       구버전 안드로이드 앱 강제 업데이트 체크
+       ========================================== */
+    function openPlayStoreForUpdate() {
+      if (window.AndroidApp && typeof window.AndroidApp.openPlayStore === "function") {
+        window.AndroidApp.openPlayStore();
+        return;
+      }
+      window.location.href = "https://play.google.com/store/apps/details?id=com.eclipse.guild";
+    }
+
+    function checkLegacyAppForceUpdate(minVerStr) {
+      const minVer = parseInt(minVerStr || "0", 10) || 0;
+      if (minVer <= 0) return;
+
+      const ua = navigator.userAgent || "";
+      const isAndroidWv = /Android/i.test(ua) && (/wv/i.test(ua) || !!window.AndroidApp);
+      if (!isAndroidWv) return;
+
+      let curVer = 0;
+      if (window.AndroidApp && typeof window.AndroidApp.getAppVersionCode === "function") {
+        curVer = Number(window.AndroidApp.getAppVersionCode()) || 0;
+      }
+
+      if (curVer < minVer) {
+        const modal = document.getElementById("forceAppUpdateModal");
+        if (modal) modal.style.display = "flex";
+      }
+    }
+
+    /* ==========================================
        길드원 개인 인증 & 안드로이드 백그라운드 서비스 동기화
        ========================================== */
     function getLoggedMemberInfo() {
@@ -849,13 +896,18 @@
           window.AndroidApp.registerMemberName(me.name);
         }
 
-        if (me.id && typeof window.AndroidApp.setBossAlertEnabled === "function") {
+        if (me.id) {
           const rawPrefs = localStorage.getItem("eclipse_noti_prefs_" + me.id);
-          if (rawPrefs) {
-            const parsed = JSON.parse(rawPrefs);
+          const parsed = rawPrefs ? JSON.parse(rawPrefs) : {};
+          if (typeof window.AndroidApp.setBossAlertEnabled === "function") {
             window.AndroidApp.setBossAlertEnabled(parsed.bossTimer !== false);
-          } else {
-            window.AndroidApp.setBossAlertEnabled(true);
+          }
+          if (typeof window.AndroidApp.setAlertSounds === "function") {
+            window.AndroidApp.setAlertSounds(
+              parsed.burstSound || "alarm1.mp3",
+              parsed.deathSound || "alarm2.mp3",
+              parsed.bossSound || "alarm3.mp3"
+            );
           }
         }
       } catch (e) {}
@@ -1122,53 +1174,67 @@
     }
 
     /* ==========================================
-       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (앱 화면 실행 중 보조 수신)
+       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (개인 설정 알람음 재생 포함)
        ========================================== */
+    function playSelectedAlertAudio(soundFileName) {
+      try {
+        const file = soundFileName || "alarm1.mp3";
+        const audio = new Audio(`sounds/${file}`);
+        audio.play().catch(() => {});
+      } catch (e) {}
+    }
+
     async function pollIncomingBurstAlerts() {
       const me = getLoggedMemberInfo();
       const isAdmin = isAdminLoggedIn();
       if (!me && !isAdmin) return;
 
       try {
-        const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=1");
+        const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=10");
         if (!rows || rows.length === 0) return;
 
-        const latestRow = rows[0];
+        rows.sort((a, b) => String(a.key).localeCompare(String(b.key)));
+
         if (!lastSeenBurstKey) {
-          lastSeenBurstKey = latestRow.key;
-          localStorage.setItem("eclipse_last_seen_burst_key", latestRow.key);
+          lastSeenBurstKey = rows[rows.length - 1].key;
+          localStorage.setItem("eclipse_last_seen_burst_key", lastSeenBurstKey);
           return;
         }
 
-        if (latestRow.key <= lastSeenBurstKey) return;
-
-        lastSeenBurstKey = latestRow.key;
-        localStorage.setItem("eclipse_last_seen_burst_key", latestRow.key);
-
-        const data = JSON.parse(latestRow.value || "{}");
-        if (!data || !data.title) return;
-
-        // 본인이 발송한 알림은 본인에게 울리지 않음
-        if (me && data.sender === me.name) return;
-
-        // 개인 알림 수신 설정 확인
         const prefs = me ? JSON.parse(localStorage.getItem(`eclipse_noti_prefs_${me.id}`) || "{}") : {};
 
-        if (data.type === "death") {
-          // 1:1 사망 기상호출: 수신 대상자 본인 닉네임과 정확히 일치할 때만 알림 발송
-          if (!me || data.target_member !== me.name) return;
-          if (prefs.deathAlert === false) return;
-        } else if (data.type === "shout") {
-          // 관리자 전체 외치기: 버스트콜 수신 설정을 켜둔 길드원에게 발송
-          if (prefs.burstCall === false) return;
-        }
+        for (const row of rows) {
+          if (!row.key || row.key <= lastSeenBurstKey) continue;
 
-        // 안드로이드 백그라운드 서비스가 없는 환경(웹 브라우저 등)용 상단 알림 및 앱 토스트
-        if (!window.AndroidApp && "Notification" in window && Notification.permission === "granted") {
-          new Notification(data.title, { body: data.content });
-        }
+          lastSeenBurstKey = row.key;
+          localStorage.setItem("eclipse_last_seen_burst_key", row.key);
 
-        showGlobalToast(`${data.title} - ${data.content}`, "🚨");
+          const data = JSON.parse(row.value || "{}");
+          if (!data || !data.title) continue;
+
+          // 본인이 발송한 알림은 본인에게 울리지 않음
+          if (me && data.sender === me.name) continue;
+
+          let targetSound = prefs.burstSound || "alarm1.mp3";
+
+          if (data.type === "death") {
+            // 1:1 사망 기상호출: 수신 대상자 본인 닉네임과 정확히 일치할 때만 알림 발송
+            if (!me || data.target_member !== me.name) continue;
+            if (prefs.deathAlert === false) continue;
+            targetSound = prefs.deathSound || "alarm2.mp3";
+          } else {
+            // 관리자 전체 외치기 / 버스트콜
+            if (prefs.burstCall === false) continue;
+          }
+
+          playSelectedAlertAudio(targetSound);
+
+          if (!window.AndroidApp && "Notification" in window && Notification.permission === "granted") {
+            new Notification(data.title, { body: data.content });
+          }
+
+          showGlobalToast(`${data.title} - ${data.content}`, "🚨");
+        }
       } catch (e) {}
     }
 
@@ -1493,6 +1559,10 @@
             const guildName = cachedGuildSettingsMap['guild_name'];
             document.getElementById("topHeaderTitle").innerText = `${guildName} 길드관리`;
             document.title = `ECLIPSE ${guildName} 길드관리`;
+          }
+
+          if (cachedGuildSettingsMap['android_min_version']) {
+            checkLegacyAppForceUpdate(cachedGuildSettingsMap['android_min_version']);
           }
         }
 
