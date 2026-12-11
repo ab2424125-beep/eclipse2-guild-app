@@ -28,6 +28,37 @@
     margin-bottom: 10px;
   }
 
+  .boss-stage-check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: rgba(234, 179, 8, 0.07);
+    border: 1px solid rgba(234, 179, 8, 0.22);
+    border-radius: 9px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+  }
+  .boss-stage-check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .boss-stage-check-item input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: #eab308;
+    cursor: pointer;
+    margin: 0;
+  }
+
   .input-myset {
     background-color: #080d1a !important;
     border: 1px solid #233554 !important;
@@ -174,13 +205,34 @@
     <div class="alarm-sound-card" style="border-color: rgba(234, 179, 8, 0.35);">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <div>
-          <div class="text-white fw-bold" style="font-size: 0.84rem;">⏰ 보스 리젠 타이머 (7분전 · 3분전 · 정각)</div>
-          <div class="text-secondary" style="font-size: 0.68rem;">보스 출현 예고 및 젠 정각 알람</div>
+          <div class="text-white fw-bold" style="font-size: 0.84rem;">⏰ 보스 리젠 타이머</div>
+          <div class="text-secondary" style="font-size: 0.68rem;">원하는 보스 알람 시점을 복수 선택할 수 있습니다</div>
         </div>
         <div class="form-check form-switch m-0 ps-0">
-          <input class="form-check-input ms-0" type="checkbox" id="chkMyNotiBoss" checked>
+          <input class="form-check-input ms-0" type="checkbox" id="chkMyNotiBoss" checked onchange="syncBossStageCheckboxesDisabled()">
         </div>
       </div>
+
+      <!-- 보스 알람 시점 복수 선택 체크박스 (전체알람 / 7분전 / 3분전 / 젠타임) -->
+      <div class="boss-stage-check-row" id="bossStageCheckRow">
+        <label class="boss-stage-check-item text-warning">
+          <input type="checkbox" id="chkBossStageAll" checked onchange="handleBossStageAllToggle(this.checked)">
+          <span>전체알람</span>
+        </label>
+        <label class="boss-stage-check-item">
+          <input type="checkbox" id="chkBossStage7m" checked onchange="handleBossStageSingleToggle()">
+          <span>7분전</span>
+        </label>
+        <label class="boss-stage-check-item">
+          <input type="checkbox" id="chkBossStage3m" checked onchange="handleBossStageSingleToggle()">
+          <span>3분전</span>
+        </label>
+        <label class="boss-stage-check-item">
+          <input type="checkbox" id="chkBossStage0m" checked onchange="handleBossStageSingleToggle()">
+          <span>젠타임</span>
+        </label>
+      </div>
+
       <div class="d-flex align-items-center gap-2">
         <select id="selMySoundBoss" class="form-select input-myset flex-fill" onchange="stopPreviewSound()"></select>
         <button type="button" class="btn-preview-sound" id="btnPreviewBoss" onclick="togglePreviewAlarmSound('selMySoundBoss', 'btnPreviewBoss')">
@@ -252,6 +304,30 @@
   window.mySetPreviewBtnId = "";
   window.discoveredAlarmSounds = [];
 
+  function handleBossStageAllToggle(isChecked) {
+    document.getElementById("chkBossStage7m").checked = isChecked;
+    document.getElementById("chkBossStage3m").checked = isChecked;
+    document.getElementById("chkBossStage0m").checked = isChecked;
+  }
+
+  function handleBossStageSingleToggle() {
+    const c7 = document.getElementById("chkBossStage7m").checked;
+    const c3 = document.getElementById("chkBossStage3m").checked;
+    const c0 = document.getElementById("chkBossStage0m").checked;
+    document.getElementById("chkBossStageAll").checked = (c7 && c3 && c0);
+  }
+
+  function syncBossStageCheckboxesDisabled() {
+    const masterOn = document.getElementById("chkMyNotiBoss").checked;
+    const row = document.getElementById("bossStageCheckRow");
+    if (row) {
+      row.style.opacity = masterOn ? "1" : "0.45";
+      row.querySelectorAll("input[type='checkbox']").forEach(cb => {
+        cb.disabled = !masterOn;
+      });
+    }
+  }
+
   function stopPreviewSound() {
     if (window.mySetPreviewAudio) {
       try {
@@ -298,7 +374,6 @@
   }
 
   async function fetchDynamicAlarmSoundList() {
-    // 1순위: GitHub 저장소 sounds 폴더 실시간 조회 (새 파일 업로드 시 즉시 반영)
     try {
       const res = await fetch(`https://api.github.com/repos/ab2424125-beep/eclipse2-guild-app/contents/sounds?_t=${Date.now()}`);
       if (res.ok) {
@@ -319,7 +394,6 @@
       }
     } catch (e) {}
 
-    // 2순위(폴백): GitHub API 제한 시 실제 호스팅된 sounds/alarm1.mp3 ~ 순차 탐지
     const probed = [];
     for (let i = 1; i <= 50; i++) {
       const fileName = `alarm${i}.mp3`;
@@ -390,6 +464,15 @@
       document.getElementById("chkMyNotiBurst").checked = (prefs.burstCall !== false);
       document.getElementById("chkMyNotiDeath").checked = (prefs.deathAlert !== false);
       document.getElementById("chkMyNotiBoss").checked = (prefs.bossTimer !== false);
+
+      const s7 = (prefs.bossAlert7m !== false);
+      const s3 = (prefs.bossAlert3m !== false);
+      const s0 = (prefs.bossAlert0m !== false);
+      document.getElementById("chkBossStage7m").checked = s7;
+      document.getElementById("chkBossStage3m").checked = s3;
+      document.getElementById("chkBossStage0m").checked = s0;
+      document.getElementById("chkBossStageAll").checked = (s7 && s3 && s0);
+      syncBossStageCheckboxesDisabled();
     }
 
     const isAdmin = typeof isAdminLoggedIn === "function" ? isAdminLoggedIn() : false;
@@ -408,10 +491,22 @@
       return alert("길드원 로그인 정보가 없습니다.");
     }
 
+    const bossOn = document.getElementById("chkMyNotiBoss").checked;
+    const s7 = document.getElementById("chkBossStage7m").checked;
+    const s3 = document.getElementById("chkBossStage3m").checked;
+    const s0 = document.getElementById("chkBossStage0m").checked;
+
+    if (bossOn && !s7 && !s3 && !s0) {
+      return alert("⚠️ 보스 리젠 타이머가 켜져 있습니다.\n[7분전], [3분전], [젠타임] 중 최소 1개 이상을 체크해주세요.");
+    }
+
     const prefs = {
       burstCall: document.getElementById("chkMyNotiBurst").checked,
       deathAlert: document.getElementById("chkMyNotiDeath").checked,
-      bossTimer: document.getElementById("chkMyNotiBoss").checked,
+      bossTimer: bossOn,
+      bossAlert7m: s7,
+      bossAlert3m: s3,
+      bossAlert0m: s0,
       burstSound: document.getElementById("selMySoundBurst").value || "alarm1.mp3",
       deathSound: document.getElementById("selMySoundDeath").value || "alarm2.mp3",
       bossSound: document.getElementById("selMySoundBoss").value || "alarm3.mp3"
@@ -424,7 +519,7 @@
     }
 
     if (typeof showGlobalToast === "function") {
-      showGlobalToast("✅ 개인 알람 수신 및 사운드 설정이 저장되었습니다!", "🔔");
+      showGlobalToast("✅ 개인 알람 수신 및 소리 설정이 저장되었습니다!", "🔔");
     }
   }
 
