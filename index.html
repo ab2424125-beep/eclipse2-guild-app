@@ -903,6 +903,13 @@
           if (typeof window.AndroidApp.setBossAlertEnabled === "function") {
             window.AndroidApp.setBossAlertEnabled(parsed.bossTimer !== false);
           }
+          if (typeof window.AndroidApp.setBossAlertStages === "function") {
+            window.AndroidApp.setBossAlertStages(
+              parsed.bossAlert7m !== false,
+              parsed.bossAlert3m !== false,
+              parsed.bossAlert0m !== false
+            );
+          }
           if (typeof window.AndroidApp.setAlertEnabledFlags === "function") {
             window.AndroidApp.setAlertEnabledFlags(
               parsed.burstCall !== false,
