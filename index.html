@@ -831,6 +831,7 @@
 
     const ADMIN_SESSION_DURATION_MS = 120 * 60 * 1000;
     const ADMIN_AUTO_EXTEND_THRESHOLD_MS = 15 * 60 * 1000;
+    const BURST_POLL_INTERVAL_MS = 18000; // Egress 절감을 위해 18초 주기 조회
 
     function openTtsStudio() {
       window.location.href = "https://raidonbot.onrender.com/tts?admin=1";
@@ -901,6 +902,13 @@
           const parsed = rawPrefs ? JSON.parse(rawPrefs) : {};
           if (typeof window.AndroidApp.setBossAlertEnabled === "function") {
             window.AndroidApp.setBossAlertEnabled(parsed.bossTimer !== false);
+          }
+          if (typeof window.AndroidApp.setAlertEnabledFlags === "function") {
+            window.AndroidApp.setAlertEnabledFlags(
+              parsed.burstCall !== false,
+              parsed.deathAlert !== false,
+              parsed.bossTimer !== false
+            );
           }
           if (typeof window.AndroidApp.setAlertSounds === "function") {
             window.AndroidApp.setAlertSounds(
@@ -1174,7 +1182,7 @@
     }
 
     /* ==========================================
-       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (개인 설정 알람음 재생 포함)
+       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (Egress 최적화 적용)
        ========================================== */
     function playSelectedAlertAudio(soundFileName) {
       try {
@@ -1185,12 +1193,14 @@
     }
 
     async function pollIncomingBurstAlerts() {
+      if (document.hidden) return; // 백그라운드 탭/화면 꺼짐 시 중복 웹 폴링 생략
       const me = getLoggedMemberInfo();
       const isAdmin = isAdminLoggedIn();
       if (!me && !isAdmin) return;
 
       try {
-        const rows = await apiRequest("guild_settings?key=like.burst_log_%25&order=key.desc&limit=10");
+        // limit=3 및 필요한 컬럼만 조회해 Egress 절감
+        const rows = await apiRequest("guild_settings?key=like.burst_log_%25&select=key,value&order=key.desc&limit=3");
         if (!rows || rows.length === 0) return;
 
         rows.sort((a, b) => String(a.key).localeCompare(String(b.key)));
@@ -1253,7 +1263,7 @@
       }
     }
 
-    window.refreshAuctionFloatingButton = async function() {
+    window.refreshAuctionFloatingButton = async function(forceRefreshSettings = false) {
       const wrap = document.getElementById("floatingAuctionWrap");
       if (!wrap) return;
 
@@ -1268,15 +1278,16 @@
       }
 
       try {
-        const rows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position)");
-        let enabled = false;
-        let pos = "bottom-right";
+        // 캐시가 이미 있으면 재조회하지 않고 재활용하여 Egress 절감
+        if (forceRefreshSettings || cachedGuildSettingsMap["use_guild_auction"] === undefined) {
+          const rows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position)&select=key,value");
+          (rows || []).forEach(r => {
+            cachedGuildSettingsMap[r.key] = r.value;
+          });
+        }
 
-        (rows || []).forEach(r => {
-          cachedGuildSettingsMap[r.key] = r.value;
-          if (r.key === "use_guild_auction") enabled = (r.value === "true");
-          if (r.key === "auction_float_position" && r.value) pos = r.value;
-        });
+        const enabled = (cachedGuildSettingsMap["use_guild_auction"] === "true");
+        const pos = cachedGuildSettingsMap["auction_float_position"] || "bottom-right";
 
         if (!enabled) {
           wrap.style.display = "none";
@@ -1549,7 +1560,8 @@
       let finalVisitCount = 1;
 
       try {
-        const settings = await apiRequest("guild_settings?select=key,value");
+        // burst_log_ 제외한 설정 행만 조회하여 초기 Egress 절감
+        const settings = await apiRequest("guild_settings?key=not.like.burst_log_%25&select=key,value");
         if (settings && settings.length > 0) {
           settings.forEach(s => {
             cachedGuildSettingsMap[s.key] = s.value;
@@ -1584,7 +1596,7 @@
         displayElem.innerText = finalVisitCount.toLocaleString();
       }
 
-      await window.refreshAuctionFloatingButton();
+      await window.refreshAuctionFloatingButton(false);
     }
 
     async function checkPermissionBeforeOpen(pageName) {
@@ -1596,12 +1608,15 @@
       if (isSuperAdminLoggedIn()) return true;
       if (pageName === "PageBurstCall" || pageName === "PageMySettings" || pageName === "PageSettle" || pageName === "PageEvents" || pageName === "PageAuction") return true;
 
-      try {
-        const settings = await apiRequest("guild_settings?select=key,value");
-        if (settings && settings.length > 0) {
-          settings.forEach(s => cachedGuildSettingsMap[s.key] = s.value);
-        }
-      } catch (e) {}
+      // 캐시가 비어 있을 때만 DB에서 권한 설정을 조회하고, 이후에는 캐시 재활용
+      if (Object.keys(cachedGuildSettingsMap).length === 0) {
+        try {
+          const settings = await apiRequest("guild_settings?key=not.like.burst_log_%25&select=key,value");
+          if (settings && settings.length > 0) {
+            settings.forEach(s => cachedGuildSettingsMap[s.key] = s.value);
+          }
+        } catch (e) {}
+      }
 
       const permMap = {
         "PageRegister": { key: "perm_boss_register", name: "보스참여등록" },
@@ -1649,7 +1664,7 @@
         history.pushState({ page: pageName }, "", `#${pageName}`);
       }
 
-      window.refreshAuctionFloatingButton();
+      window.refreshAuctionFloatingButton(false);
 
       const container = document.getElementById("moduleContentArea");
       container.innerHTML = `<div class="text-secondary small text-center py-5"><i class="fa-solid fa-spinner fa-spin me-2"></i>화면을 불러오는 중...</div>`;
@@ -1695,7 +1710,7 @@
       }
 
       checkMemberLoginGate();
-      window.refreshAuctionFloatingButton();
+      window.refreshAuctionFloatingButton(false);
     }
 
     async function checkSelfCheckinUrlHash() {
@@ -1718,7 +1733,7 @@
       let limitMinutes = (urlMinutes >= 5 && urlMinutes <= 60) ? urlMinutes : 0;
       if (!limitMinutes) {
         try {
-          const minRow = await apiRequest("guild_settings?key=eq.self_checkin_minutes");
+          const minRow = await apiRequest("guild_settings?key=eq.self_checkin_minutes&select=value");
           if (minRow && minRow.length > 0) {
             const dbMin = parseInt(minRow[0].value, 10);
             if (!isNaN(dbMin) && dbMin >= 5 && dbMin <= 60) {
@@ -1739,7 +1754,7 @@
       }
 
       try {
-        const raidData = await apiRequest(`boss_participations?id=eq.${raidId}`);
+        const raidData = await apiRequest(`boss_participations?id=eq.${raidId}&select=id,raid_time,boss_name,war_type`);
 
         if (!raidData || raidData.length === 0) {
           alert("해당 토벌 기록을 찾을 수 없습니다.");
@@ -1795,7 +1810,7 @@
       document.getElementById("selfCheckinModal").style.display = "none";
       history.replaceState(null, "", window.location.pathname);
       checkMemberLoginGate();
-      window.refreshAuctionFloatingButton();
+      window.refreshAuctionFloatingButton(false);
     }
 
     async function submitSelfCheckin() {
@@ -1919,7 +1934,7 @@
       syncMemberToAndroidService();
 
       setInterval(checkAdminSessionExpiry, 10000);
-      setInterval(pollIncomingBurstAlerts, 5000);
+      setInterval(pollIncomingBurstAlerts, BURST_POLL_INTERVAL_MS);
 
       if (window.location.hash.includes("SelfCheckin")) {
         checkSelfCheckinUrlHash();
