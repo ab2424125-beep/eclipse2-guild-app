@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 보스타임 & 리젠 현황 모듈
+     [ECLIPSE 길드관리] 보스타임 & 리젠 현황 모듈 (실명 기록 & 최근 3회 컷 이력 지원)
      경로: pages/PageTimer.html
      ========================================== -->
 <style>
@@ -161,6 +161,50 @@
     padding: 2px 7px;
     border-radius: 6px;
     white-space: nowrap;
+  }
+
+  .cut-history-mini-box {
+    margin-top: 6px;
+    padding: 6px 9px;
+    background: rgba(6, 10, 20, 0.75);
+    border: 1px solid rgba(56, 189, 248, 0.14);
+    border-radius: 8px;
+    font-size: 0.69rem;
+    line-height: 1.5;
+    color: #94a3b8;
+  }
+  .cut-history-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cut-history-step-tag {
+    display: inline-block;
+    min-width: 44px;
+    text-align: center;
+    font-size: 0.63rem;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .cut-step-latest {
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #38bdf8;
+  }
+  .cut-step-prev {
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #cbd5e1;
+  }
+  .cut-step-older {
+    background: rgba(100, 116, 139, 0.12);
+    border: 1px solid rgba(100, 116, 139, 0.25);
+    color: #94a3b8;
   }
 
   .btn-cut-now {
@@ -352,6 +396,9 @@
         <strong class="text-white fs-6 text-truncate" id="reserveTargetBossName">보스명</strong>
         <span class="badge-type-cool" id="reserveTargetBossCycle">쿨타임 0분</span>
       </div>
+      <div class="text-secondary mt-1" style="font-size: 0.72rem;">
+        등록자: <strong class="text-info" id="reserveActorNameText">-</strong>
+      </div>
     </div>
 
     <div class="mb-2">
@@ -414,6 +461,46 @@
     if (!val) return NaN;
     const d = new Date(val);
     return isValidDateObj(d) ? d.getTime() : NaN;
+  }
+
+  function getTimerCurrentActorName() {
+    const memberName = (localStorage.getItem("eclipse_member_name") || "").trim();
+    if (memberName) return memberName;
+    if (typeof isAdminLoggedIn === "function" && isAdminLoggedIn()) return "관리자";
+    return "길드원";
+  }
+
+  function normalizeCutHistoryArray(rawHistory) {
+    if (Array.isArray(rawHistory)) return rawHistory.slice(0, 3);
+    if (typeof rawHistory === "string" && rawHistory.trim()) {
+      try {
+        const parsed = JSON.parse(rawHistory);
+        if (Array.isArray(parsed)) return parsed.slice(0, 3);
+      } catch (e) {}
+    }
+    return [];
+  }
+
+  function buildUpdatedCutHistory(bossId, actorName, cutTimeIso, actionType) {
+    const target = window.bossTimerList.find(b => Number(b.id) === Number(bossId));
+    const prevList = target ? normalizeCutHistoryArray(target.cut_history) : [];
+
+    // 기존 cut_history가 비어 있고 직전 last_cut_time이 있었다면 이전 기록으로 보존
+    if (prevList.length === 0 && target && target.last_cut_time) {
+      prevList.push({
+        by: (target.last_cut_by || "기존기록").trim(),
+        time: target.last_cut_time,
+        type: "기존"
+      });
+    }
+
+    const newEntry = {
+      by: actorName,
+      time: cutTimeIso,
+      type: actionType
+    };
+
+    return [newEntry, ...prevList].slice(0, 3);
   }
 
   window.__currentModuleCleanup = function() {
@@ -497,19 +584,16 @@
 
     const dayMap = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
 
-    // "화 20:00, 목 21:00" 처럼 쉼표/슬래시로 구분된 복수 스케줄 지원
     const segments = raw.split(/[,/]/).map(s => s.trim()).filter(Boolean);
     let candidateTimestamps = [];
     let activeDays = new Set();
 
     for (const seg of segments) {
-      // 요일 키워드 추출 ("매일" 또는 일~토)
       if (seg.includes('매일')) {
         activeDays = new Set([0, 1, 2, 3, 4, 5, 6]);
       } else {
         const foundDays = seg.match(/[일월화수목금토]/g);
         if (foundDays && foundDays.length > 0) {
-          // 새 요일 토큰이 나오면 해당 세그먼트 요일로 갱신 (예: "화,목 21:00" 의 경우 화 -> 화,목 누적)
           const hasTimeInPrev = candidateTimestamps.length > 0 && /\d{1,2}\s*[:시]/.test(seg);
           if (hasTimeInPrev) activeDays.clear();
           foundDays.forEach(dChar => {
@@ -518,7 +602,6 @@
         }
       }
 
-      // 시각 추출 ("18:30", "18시 30분", "18시")
       let h = NaN;
       let m = 0;
       const colonMatch = seg.match(/(\d{1,2})\s*:\s*(\d{1,2})/);
@@ -555,6 +638,45 @@
     const earliestMs = Math.min(...candidateTimestamps);
     const earliestDate = new Date(earliestMs);
     return isValidDateObj(earliestDate) ? earliestDate.toISOString() : null;
+  }
+
+  function renderCutHistoryMiniHtml(bossObj) {
+    const historyArr = normalizeCutHistoryArray(bossObj.cut_history);
+    const stepLabels = ["최신컷", "이전컷", "이전전"];
+    const stepClasses = ["cut-step-latest", "cut-step-prev", "cut-step-older"];
+
+    if (historyArr.length > 0) {
+      const rowsHtml = historyArr.slice(0, 3).map((item, idx) => {
+        const timeText = item.time ? formatDisplayTime(item.time) : "-";
+        const byText = item.by ? escapeTimerHtml(item.by) : "미상";
+        const typeText = item.type ? ` · ${escapeTimerHtml(item.type)}` : "";
+        return `
+          <div class="cut-history-row">
+            <span class="cut-history-step-tag ${stepClasses[idx]}">${stepLabels[idx]}</span>
+            <span class="text-light">${timeText}</span>
+            <strong class="${idx === 0 ? 'text-info' : 'text-secondary'}">(${byText}${typeText})</strong>
+          </div>
+        `;
+      }).join("");
+
+      return `<div class="cut-history-mini-box">${rowsHtml}</div>`;
+    }
+
+    if (bossObj.last_cut_time) {
+      const lastCutStr = formatDisplayTime(bossObj.last_cut_time);
+      const bySuffix = bossObj.last_cut_by ? ` (${escapeTimerHtml(bossObj.last_cut_by)})` : "";
+      return `
+        <div class="cut-history-mini-box">
+          <div class="cut-history-row">
+            <span class="cut-history-step-tag cut-step-latest">최신컷</span>
+            <span class="text-light">${lastCutStr}</span>
+            <strong class="text-info">${bySuffix}</strong>
+          </div>
+        </div>
+      `;
+    }
+
+    return "";
   }
 
   window.renderBossTimers = function() {
@@ -617,6 +739,7 @@
       let typeBadge = '';
       let actionArea = '';
       let infoLine = '';
+      let historyMiniHtml = '';
       let cardExtraClass = '';
 
       const spawnMs = safeParseTimestamp(b.next_spawn_time);
@@ -647,7 +770,9 @@
         `;
 
         const lastCutStr = b.last_cut_time ? formatDisplayTime(b.last_cut_time) : '기록 없음';
-        infoLine = `<span>최근 컷: <strong>${lastCutStr}</strong></span>`;
+        const lastActorStr = b.last_cut_by ? ` <span class="text-info">(${escapeTimerHtml(b.last_cut_by)})</span>` : '';
+        infoLine = `<span>최근 컷: <strong>${lastCutStr}</strong>${lastActorStr}</span>`;
+        historyMiniHtml = renderCutHistoryMiniHtml(b);
       }
 
       const nextGenStr = !isNaN(spawnMs)
@@ -673,6 +798,7 @@
               <span class="badge-waiting">계산 중...</span>
             </div>
           </div>
+          ${historyMiniHtml}
         </div>
       `;
     }).join('');
@@ -732,16 +858,21 @@
   };
 
   window.recordCutNow = async function(id, bossName, cycleMin) {
+    const actorName = getTimerCurrentActorName();
     const cutTime = new Date();
+    const cutIso = cutTime.toISOString();
     const nextSpawn = new Date(cutTime.getTime() + (cycleMin * 60 * 1000));
+    const updatedHistory = buildUpdatedCutHistory(id, actorName, cutIso, "지금컷");
 
     try {
       await apiRequest(`boss_timers?id=eq.${id}`, "PATCH", {
-        last_cut_time: cutTime.toISOString(),
-        next_spawn_time: nextSpawn.toISOString()
+        last_cut_time: cutIso,
+        next_spawn_time: nextSpawn.toISOString(),
+        last_cut_by: actorName,
+        cut_history: updatedHistory
       });
 
-      window.showTimerToast(`[${bossName}] 지금 컷 처리 완료! 다음 젠이 계산되었습니다.`, "⚔️");
+      window.showTimerToast(`[${bossName}] 지금 컷 처리 완료! (등록: ${actorName})`, "⚔️");
       await window.loadBossTimers();
     } catch (err) {
       window.showTimerToast("컷 등록 실패: " + err.message, "❌");
@@ -749,8 +880,10 @@
   };
 
   window.openReserveCutModal = function(id, bossName, cycleMin) {
+    const actorName = getTimerCurrentActorName();
     window.currentReservingBoss = { id, bossName, cycleMin };
     document.getElementById("reserveTargetBossName").innerText = bossName;
+    document.getElementById("reserveActorNameText").innerText = actorName;
     
     const cycleHours = Math.floor(cycleMin / 60);
     const cycleMins = cycleMin % 60;
@@ -800,15 +933,21 @@
 
     const cutDate = new Date(inputVal);
     if (!isValidDateObj(cutDate)) return window.showTimerToast("올바른 일시를 선택해주세요.", "⚠️");
+
+    const actorName = getTimerCurrentActorName();
+    const cutIso = cutDate.toISOString();
     const nextSpawnDate = new Date(cutDate.getTime() + (window.currentReservingBoss.cycleMin * 60 * 1000));
+    const updatedHistory = buildUpdatedCutHistory(window.currentReservingBoss.id, actorName, cutIso, "예약컷");
 
     try {
       await apiRequest(`boss_timers?id=eq.${window.currentReservingBoss.id}`, "PATCH", {
-        last_cut_time: cutDate.toISOString(),
-        next_spawn_time: nextSpawnDate.toISOString()
+        last_cut_time: cutIso,
+        next_spawn_time: nextSpawnDate.toISOString(),
+        last_cut_by: actorName,
+        cut_history: updatedHistory
       });
 
-      window.showTimerToast(`[${window.currentReservingBoss.bossName}] 컷 예약이 반영되었습니다!`, "🎉");
+      window.showTimerToast(`[${window.currentReservingBoss.bossName}] 컷 예약 반영 완료! (등록: ${actorName})`, "🎉");
       window.closeReserveCutModal();
       await window.loadBossTimers();
     } catch (err) {
