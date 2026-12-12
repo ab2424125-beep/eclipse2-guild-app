@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 보스타임 & 리젠 현황 모듈 (실명 기록 & 최근 3회 컷 이력 지원)
+     [ECLIPSE 길드관리] 보스타임 & 리젠 현황 모듈 (실명 기록 · 최근 3회 컷 이력 · 변경 신호 연동)
      경로: pages/PageTimer.html
      ========================================== -->
 <style>
@@ -503,6 +503,15 @@
     return [newEntry, ...prevList].slice(0, 3);
   }
 
+  // 안드로이드 기기들이 무거운 보스 목록 대신 타임스탬프 1줄만 보고 변경을 감지할 수 있도록 신호 갱신
+  async function notifyBossTimerSignal() {
+    try {
+      await apiRequest("guild_settings?key=eq.boss_updated_at", "PATCH", {
+        value: String(Date.now())
+      });
+    } catch (e) {}
+  }
+
   window.__currentModuleCleanup = function() {
     if (window.timerInterval) {
       clearInterval(window.timerInterval);
@@ -573,10 +582,6 @@
     }
   };
 
-  /**
-   * 다양한 고정젠 스케줄 포맷("금 18:30", "화,목 21:00", "매일 20:00", "금요일 18시 30분" 등)을
-   * 안전하게 파싱하여 가장 가까운 다음 젠 시각(ISO String)을 반환합니다.
-   */
   function calculateNextDayFixedSpawn(schedStr, now) {
     if (!schedStr || !isValidDateObj(now)) return null;
     const raw = String(schedStr).trim();
@@ -871,6 +876,7 @@
         last_cut_by: actorName,
         cut_history: updatedHistory
       });
+      await notifyBossTimerSignal();
 
       window.showTimerToast(`[${bossName}] 지금 컷 처리 완료! (등록: ${actorName})`, "⚔️");
       await window.loadBossTimers();
@@ -946,6 +952,7 @@
         last_cut_by: actorName,
         cut_history: updatedHistory
       });
+      await notifyBossTimerSignal();
 
       window.showTimerToast(`[${window.currentReservingBoss.bossName}] 컷 예약 반영 완료! (등록: ${actorName})`, "🎉");
       window.closeReserveCutModal();
