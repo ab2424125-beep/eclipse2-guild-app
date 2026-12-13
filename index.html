@@ -658,7 +658,7 @@
       </div>
       <h6 class="fw-bold text-white mb-2" style="font-size: 1.05rem;">필수 앱 업데이트 안내</h6>
       <p class="text-secondary small mb-3" style="font-size: 0.8rem; line-height: 1.5; word-break: keep-all;">
-        앱이 꺼진 상태에서도 버스트콜 · 사망 기상 · 보스 알람이 즉시 울리고 개인 알람음을 설정할 수 있는 <strong>최신 버전</strong>이 출시되었습니다.<br><br>
+        앱이 꺼진 상태에서도 버스트콜 · 사망 기상 · 보스 알람이 즉시 울리고 기기 소리·진동 모드와 연동되는 <strong>최신 버전</strong>이 출시되었습니다.<br><br>
         원활한 길드 이용을 위해 구글 플레이스토어에서 업데이트 후 이용해 주세요.
       </p>
       <button type="button" class="btn w-100 fw-bold py-2" style="background: linear-gradient(135deg, #e11d48 0%, #f97316 100%); color: #fff; border: none; font-size: 0.9rem; border-radius: 10px;" onclick="openPlayStoreForUpdate()">
@@ -861,7 +861,6 @@
       const minVer = parseInt(minVerStr || "0", 10) || 0;
       if (minVer <= 0) return;
 
-      // 카톡 인앱 브라우저 및 일반 웹 브라우저는 제외하고 전용 안드로이드 앱(AndroidApp 브릿지 존재)일 때만 체크
       if (!window.AndroidApp || typeof window.AndroidApp.getAppVersionCode !== "function") {
         return;
       }
@@ -913,13 +912,6 @@
               parsed.burstCall !== false,
               parsed.deathAlert !== false,
               parsed.bossTimer !== false
-            );
-          }
-          if (typeof window.AndroidApp.setAlertSounds === "function") {
-            window.AndroidApp.setAlertSounds(
-              parsed.burstSound || "alarm1.mp3",
-              parsed.deathSound || "alarm2.mp3",
-              parsed.bossSound || "alarm3.mp3"
             );
           }
         }
@@ -1187,24 +1179,15 @@
     }
 
     /* ==========================================
-       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (Egress 최적화 적용)
+       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (기기 기본 시스템 알림 연동)
        ========================================== */
-    function playSelectedAlertAudio(soundFileName) {
-      try {
-        const file = soundFileName || "alarm1.mp3";
-        const audio = new Audio(`sounds/${file}`);
-        audio.play().catch(() => {});
-      } catch (e) {}
-    }
-
     async function pollIncomingBurstAlerts() {
-      if (document.hidden) return; // 백그라운드 탭/화면 꺼짐 시 중복 웹 폴링 생략
+      if (document.hidden) return;
       const me = getLoggedMemberInfo();
       const isAdmin = isAdminLoggedIn();
       if (!me && !isAdmin) return;
 
       try {
-        // limit=3 및 필요한 컬럼만 조회해 Egress 절감
         const rows = await apiRequest("guild_settings?key=like.burst_log_%25&select=key,value&order=key.desc&limit=3");
         if (!rows || rows.length === 0) return;
 
@@ -1227,22 +1210,14 @@
           const data = JSON.parse(row.value || "{}");
           if (!data || !data.title) continue;
 
-          // 본인이 발송한 알림은 본인에게 울리지 않음
           if (me && data.sender === me.name) continue;
 
-          let targetSound = prefs.burstSound || "alarm1.mp3";
-
           if (data.type === "death") {
-            // 1:1 사망 기상호출: 수신 대상자 본인 닉네임과 정확히 일치할 때만 알림 발송
             if (!me || data.target_member !== me.name) continue;
             if (prefs.deathAlert === false) continue;
-            targetSound = prefs.deathSound || "alarm2.mp3";
           } else {
-            // 관리자 전체 외치기 / 버스트콜
             if (prefs.burstCall === false) continue;
           }
-
-          playSelectedAlertAudio(targetSound);
 
           if (!window.AndroidApp && "Notification" in window && Notification.permission === "granted") {
             new Notification(data.title, { body: data.content });
@@ -1283,7 +1258,6 @@
       }
 
       try {
-        // 캐시가 이미 있으면 재조회하지 않고 재활용하여 Egress 절감
         if (forceRefreshSettings || cachedGuildSettingsMap["use_guild_auction"] === undefined) {
           const rows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position)&select=key,value");
           (rows || []).forEach(r => {
@@ -1565,7 +1539,6 @@
       let finalVisitCount = 1;
 
       try {
-        // burst_log_ 제외한 설정 행만 조회하여 초기 Egress 절감
         const settings = await apiRequest("guild_settings?key=not.like.burst_log_%25&select=key,value");
         if (settings && settings.length > 0) {
           settings.forEach(s => {
@@ -1613,7 +1586,6 @@
       if (isSuperAdminLoggedIn()) return true;
       if (pageName === "PageBurstCall" || pageName === "PageMySettings" || pageName === "PageSettle" || pageName === "PageEvents" || pageName === "PageAuction") return true;
 
-      // 캐시가 비어 있을 때만 DB에서 권한 설정을 조회하고, 이후에는 캐시 재활용
       if (Object.keys(cachedGuildSettingsMap).length === 0) {
         try {
           const settings = await apiRequest("guild_settings?key=not.like.burst_log_%25&select=key,value");
