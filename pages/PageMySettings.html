@@ -37,7 +37,7 @@
     border: 1px solid rgba(234, 179, 8, 0.22);
     border-radius: 9px;
     padding: 6px 10px;
-    margin-bottom: 8px;
+    margin-top: 8px;
   }
   .boss-stage-check-item {
     display: inline-flex;
@@ -72,34 +72,6 @@
   .input-myset:focus {
     border-color: #38bdf8 !important;
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
-  }
-
-  .btn-preview-sound {
-    background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    color: #38bdf8;
-    font-size: 0.78rem;
-    font-weight: 700;
-    border-radius: 10px;
-    height: 38px;
-    padding: 0 12px;
-    white-space: nowrap;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    transition: all 0.15s;
-    flex-shrink: 0;
-  }
-  .btn-preview-sound:hover {
-    background: rgba(56, 189, 248, 0.28);
-    color: #ffffff;
-  }
-  .btn-preview-sound.playing {
-    background: rgba(244, 63, 94, 0.22);
-    border-color: #fb7185;
-    color: #fda4af;
   }
 
   .form-switch .form-check-input {
@@ -141,31 +113,26 @@
           <h6 class="fw-bold text-white m-0" id="mySetMemberName" style="font-size: 0.98rem;">길드원</h6>
           <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-50" id="mySetMemberRole" style="font-size: 0.68rem;">일반</span>
         </div>
-        <div class="text-secondary" style="font-size: 0.7rem;">내 알람 소리 · 개인 비밀번호 · 계정 설정</div>
+        <div class="text-secondary" style="font-size: 0.7rem;">개인 알림 수신 · 비밀번호 · 계정 설정</div>
       </div>
     </div>
-    <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-50" id="mySetSoundCountBadge" style="font-size: 0.68rem;">
-      알람음 로딩 중...
+    <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-50" style="font-size: 0.68rem;">
+      기기 알림 연동
     </span>
   </div>
 
-  <!-- 1. 개인 알람 수신 및 사운드 선택 영역 -->
+  <!-- 1. 개인 알림 수신 설정 영역 -->
   <div class="myset-section">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <div class="fw-bold text-info small">
-        <i class="fa-solid fa-volume-high me-1"></i> 개인 알람 수신 및 알람 소리 설정
-      </div>
-      <button type="button" class="btn btn-outline-secondary btn-xs py-0 px-2" style="font-size: 0.68rem;" onclick="reloadAvailableAlarmSounds(true)">
-        <i class="fa-solid fa-rotate me-1"></i>목록 새로고침
-      </button>
+    <div class="fw-bold text-info small mb-1">
+      <i class="fa-solid fa-bell me-1"></i> 개인 알림 수신 설정
     </div>
     <div class="text-secondary mb-3" style="font-size: 0.7rem; line-height: 1.4;">
-      각 알람별로 수신 여부와 원하는 알람음을 개별 선택할 수 있습니다. (새 사운드 파일 업로드 시 자동 반영)
+      알림 소리 및 진동은 휴대폰 시스템 설정(소리 / 진동 / 무음 모드)을 그대로 따릅니다.
     </div>
 
     <!-- 🚨 버스트콜 (전체 집결) -->
     <div class="alarm-sound-card" style="border-color: rgba(244, 63, 94, 0.35);">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="d-flex justify-content-between align-items-center">
         <div>
           <div class="text-white fw-bold" style="font-size: 0.84rem;">🚨 버스트콜 (전체 집결)</div>
           <div class="text-secondary" style="font-size: 0.68rem;">길드 긴급 집결 및 전체 외치기 호출</div>
@@ -174,46 +141,34 @@
           <input class="form-check-input ms-0" type="checkbox" id="chkMyNotiBurst" checked>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <select id="selMySoundBurst" class="form-select input-myset flex-fill" onchange="stopPreviewSound()"></select>
-        <button type="button" class="btn-preview-sound" id="btnPreviewBurst" onclick="togglePreviewAlarmSound('selMySoundBurst', 'btnPreviewBurst')">
-          <i class="fa-solid fa-play"></i><span>미리듣기</span>
-        </button>
-      </div>
     </div>
 
     <!-- 💀 1:1 사망 기상호출 -->
     <div class="alarm-sound-card" style="border-color: rgba(168, 85, 247, 0.35);">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="d-flex justify-content-between align-items-center">
         <div>
           <div class="text-white fw-bold" style="font-size: 0.84rem;">💀 1:1 사망 기상호출</div>
-          <div class="text-secondary" style="font-size: 0.68rem;">내 캐릭터 사망·피격 시 지목 호출 알람</div>
+          <div class="text-secondary" style="font-size: 0.68rem;">내 캐릭터 사망·피격 시 지목 호출 알림</div>
         </div>
         <div class="form-check form-switch m-0 ps-0">
           <input class="form-check-input ms-0" type="checkbox" id="chkMyNotiDeath" checked>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <select id="selMySoundDeath" class="form-select input-myset flex-fill" onchange="stopPreviewSound()"></select>
-        <button type="button" class="btn-preview-sound" id="btnPreviewDeath" onclick="togglePreviewAlarmSound('selMySoundDeath', 'btnPreviewDeath')">
-          <i class="fa-solid fa-play"></i><span>미리듣기</span>
-        </button>
-      </div>
     </div>
 
     <!-- ⏰ 보스 리젠 타이머 -->
     <div class="alarm-sound-card" style="border-color: rgba(234, 179, 8, 0.35);">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="d-flex justify-content-between align-items-center">
         <div>
           <div class="text-white fw-bold" style="font-size: 0.84rem;">⏰ 보스 리젠 타이머</div>
-          <div class="text-secondary" style="font-size: 0.68rem;">원하는 보스 알람 시점을 복수 선택할 수 있습니다</div>
+          <div class="text-secondary" style="font-size: 0.68rem;">원하는 보스 알림 시점을 복수 선택할 수 있습니다</div>
         </div>
         <div class="form-check form-switch m-0 ps-0">
           <input class="form-check-input ms-0" type="checkbox" id="chkMyNotiBoss" checked onchange="syncBossStageCheckboxesDisabled()">
         </div>
       </div>
 
-      <!-- 보스 알람 시점 복수 선택 체크박스 (전체알람 / 7분전 / 3분전 / 젠타임) -->
+      <!-- 보스 알림 시점 복수 선택 체크박스 (전체알람 / 7분전 / 3분전 / 젠타임) -->
       <div class="boss-stage-check-row" id="bossStageCheckRow">
         <label class="boss-stage-check-item text-warning">
           <input type="checkbox" id="chkBossStageAll" checked onchange="handleBossStageAllToggle(this.checked)">
@@ -232,17 +187,10 @@
           <span>젠타임</span>
         </label>
       </div>
-
-      <div class="d-flex align-items-center gap-2">
-        <select id="selMySoundBoss" class="form-select input-myset flex-fill" onchange="stopPreviewSound()"></select>
-        <button type="button" class="btn-preview-sound" id="btnPreviewBoss" onclick="togglePreviewAlarmSound('selMySoundBoss', 'btnPreviewBoss')">
-          <i class="fa-solid fa-play"></i><span>미리듣기</span>
-        </button>
-      </div>
     </div>
 
     <button type="button" class="btn-myset-primary mt-1" onclick="saveMyNotificationPreferences()">
-      <i class="fa-solid fa-floppy-disk me-1"></i> 내 알람 수신 및 소리 설정 저장
+      <i class="fa-solid fa-floppy-disk me-1"></i> 내 알림 수신 설정 저장
     </button>
   </div>
 
@@ -300,10 +248,6 @@
 </div>
 
 <script>
-  window.mySetPreviewAudio = null;
-  window.mySetPreviewBtnId = "";
-  window.discoveredAlarmSounds = [];
-
   function handleBossStageAllToggle(isChecked) {
     document.getElementById("chkBossStage7m").checked = isChecked;
     document.getElementById("chkBossStage3m").checked = isChecked;
@@ -325,131 +269,6 @@
       row.querySelectorAll("input[type='checkbox']").forEach(cb => {
         cb.disabled = !masterOn;
       });
-    }
-  }
-
-  function stopPreviewSound() {
-    if (window.mySetPreviewAudio) {
-      try {
-        window.mySetPreviewAudio.pause();
-        window.mySetPreviewAudio.currentTime = 0;
-      } catch (e) {}
-      window.mySetPreviewAudio = null;
-    }
-    if (window.mySetPreviewBtnId) {
-      const prevBtn = document.getElementById(window.mySetPreviewBtnId);
-      if (prevBtn) {
-        prevBtn.classList.remove("playing");
-        prevBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>미리듣기</span>`;
-      }
-      window.mySetPreviewBtnId = "";
-    }
-  }
-
-  function togglePreviewAlarmSound(selectId, btnId) {
-    const wasSameBtn = (window.mySetPreviewBtnId === btnId);
-    stopPreviewSound();
-    if (wasSameBtn) return;
-
-    const sel = document.getElementById(selectId);
-    const btn = document.getElementById(btnId);
-    if (!sel || !btn || !sel.value) return;
-
-    const soundUrl = `sounds/${sel.value}?_t=${Date.now()}`;
-    const audio = new Audio(soundUrl);
-    window.mySetPreviewAudio = audio;
-    window.mySetPreviewBtnId = btnId;
-
-    btn.classList.add("playing");
-    btn.innerHTML = `<i class="fa-solid fa-stop"></i><span>정지</span>`;
-
-    audio.onended = () => stopPreviewSound();
-    audio.onerror = () => {
-      stopPreviewSound();
-      if (typeof showGlobalToast === "function") {
-        showGlobalToast("⚠️ 사운드 파일을 재생할 수 없습니다.", "❌");
-      }
-    };
-    audio.play().catch(() => stopPreviewSound());
-  }
-
-  async function fetchDynamicAlarmSoundList() {
-    try {
-      const res = await fetch(`https://api.github.com/repos/ab2424125-beep/eclipse2-guild-app/contents/sounds?_t=${Date.now()}`);
-      if (res.ok) {
-        const items = await res.json();
-        if (Array.isArray(items)) {
-          const mp3Files = items
-            .filter(item => item && item.type === "file" && /^alarm\d+\.mp3$/i.test(item.name))
-            .map(item => {
-              const num = parseInt(item.name.replace(/^alarm(\d+)\.mp3$/i, "$1"), 10) || 0;
-              return { file: item.name, num: num, label: `알람 ${num}번 (${item.name})` };
-            })
-            .sort((a, b) => a.num - b.num);
-
-          if (mp3Files.length > 0) {
-            return mp3Files;
-          }
-        }
-      }
-    } catch (e) {}
-
-    const probed = [];
-    for (let i = 1; i <= 50; i++) {
-      const fileName = `alarm${i}.mp3`;
-      try {
-        const headRes = await fetch(`sounds/${fileName}`, { method: "HEAD" });
-        if (headRes.ok) {
-          probed.push({ file: fileName, num: i, label: `알람 ${i}번 (${fileName})` });
-        } else if (i > 19) {
-          break;
-        }
-      } catch (e) {
-        if (i > 19) break;
-      }
-    }
-    return probed.length > 0
-      ? probed
-      : Array.from({ length: 19 }, (_, idx) => ({
-          file: `alarm${idx + 1}.mp3`,
-          num: idx + 1,
-          label: `알람 ${idx + 1}번 (alarm${idx + 1}.mp3)`
-        }));
-  }
-
-  async function reloadAvailableAlarmSounds(showNotice = false) {
-    const badge = document.getElementById("mySetSoundCountBadge");
-    if (badge) badge.innerText = "목록 스캔 중...";
-
-    const list = await fetchDynamicAlarmSoundList();
-    window.discoveredAlarmSounds = list;
-
-    if (badge) {
-      badge.innerText = `총 ${list.length}종 알람음`;
-    }
-
-    const me = typeof getLoggedMemberInfo === "function" ? getLoggedMemberInfo() : null;
-    const rawPrefs = me && me.id ? localStorage.getItem(`eclipse_noti_prefs_${me.id}`) : null;
-    const savedPrefs = rawPrefs ? JSON.parse(rawPrefs) : {};
-
-    const defaultBurst = list[0]?.file || "alarm1.mp3";
-    const defaultDeath = list[1]?.file || defaultBurst;
-    const defaultBoss = list[2]?.file || defaultBurst;
-
-    const fillSelect = (selId, selectedVal) => {
-      const sel = document.getElementById(selId);
-      if (!sel) return;
-      sel.innerHTML = list.map(s => `<option value="${s.file}">${s.label}</option>`).join("");
-      const exists = list.some(s => s.file === selectedVal);
-      sel.value = exists ? selectedVal : list[0].file;
-    };
-
-    fillSelect("selMySoundBurst", savedPrefs.burstSound || defaultBurst);
-    fillSelect("selMySoundDeath", savedPrefs.deathSound || defaultDeath);
-    fillSelect("selMySoundBoss", savedPrefs.bossSound || defaultBoss);
-
-    if (showNotice && typeof showGlobalToast === "function") {
-      showGlobalToast(`🔊 최신 알람음 ${list.length}개 목록을 불러왔습니다!`, "✅");
     }
   }
 
@@ -485,7 +304,6 @@
   }
 
   function saveMyNotificationPreferences() {
-    stopPreviewSound();
     const me = typeof getLoggedMemberInfo === "function" ? getLoggedMemberInfo() : null;
     if (!me || !me.id) {
       return alert("길드원 로그인 정보가 없습니다.");
@@ -506,10 +324,7 @@
       bossTimer: bossOn,
       bossAlert7m: s7,
       bossAlert3m: s3,
-      bossAlert0m: s0,
-      burstSound: document.getElementById("selMySoundBurst").value || "alarm1.mp3",
-      deathSound: document.getElementById("selMySoundDeath").value || "alarm2.mp3",
-      bossSound: document.getElementById("selMySoundBoss").value || "alarm3.mp3"
+      bossAlert0m: s0
     };
 
     localStorage.setItem(`eclipse_noti_prefs_${me.id}`, JSON.stringify(prefs));
@@ -519,7 +334,7 @@
     }
 
     if (typeof showGlobalToast === "function") {
-      showGlobalToast("✅ 개인 알람 수신 및 소리 설정이 저장되었습니다!", "🔔");
+      showGlobalToast("✅ 개인 알림 수신 설정이 저장되었습니다!", "🔔");
     }
   }
 
@@ -597,7 +412,6 @@
 
   function logoutCurrentMember() {
     if (!confirm("이 기기에서 길드원 로그아웃 하시겠습니까?")) return;
-    stopPreviewSound();
     localStorage.removeItem("eclipse_member_id");
     localStorage.removeItem("eclipse_member_name");
     localStorage.removeItem("eclipse_member_role");
@@ -607,12 +421,7 @@
     if (typeof goHome === "function") goHome();
   }
 
-  window.__currentModuleCleanup = function() {
-    stopPreviewSound();
-  };
+  window.__currentModuleCleanup = function() {};
 
-  (async function initMySettingsPage() {
-    loadMySettingsState();
-    await reloadAvailableAlarmSounds(false);
-  })();
+  loadMySettingsState();
 </script>
