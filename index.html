@@ -847,7 +847,7 @@
     }
 
     /* ==========================================
-       구버전 안드로이드 앱 강제 업데이트 체크
+       구버전 안드로이드 앱 강제 업데이트 체크 (전용 앱 WebView에서만 동작)
        ========================================== */
     function openPlayStoreForUpdate() {
       if (window.AndroidApp && typeof window.AndroidApp.openPlayStore === "function") {
@@ -861,14 +861,12 @@
       const minVer = parseInt(minVerStr || "0", 10) || 0;
       if (minVer <= 0) return;
 
-      const ua = navigator.userAgent || "";
-      const isAndroidWv = /Android/i.test(ua) && (/wv/i.test(ua) || !!window.AndroidApp);
-      if (!isAndroidWv) return;
-
-      let curVer = 0;
-      if (window.AndroidApp && typeof window.AndroidApp.getAppVersionCode === "function") {
-        curVer = Number(window.AndroidApp.getAppVersionCode()) || 0;
+      // 카톡 인앱 브라우저 및 일반 웹 브라우저는 제외하고 전용 안드로이드 앱(AndroidApp 브릿지 존재)일 때만 체크
+      if (!window.AndroidApp || typeof window.AndroidApp.getAppVersionCode !== "function") {
+        return;
       }
+
+      const curVer = Number(window.AndroidApp.getAppVersionCode()) || 0;
 
       if (curVer < minVer) {
         const modal = document.getElementById("forceAppUpdateModal");
