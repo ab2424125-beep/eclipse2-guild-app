@@ -765,7 +765,8 @@
         window.aucAntiSnipeMin = (!isNaN(snipe) && snipe >= 0) ? snipe : 1;
       }
 
-      window.aucUseAllianceMode = (map["use_alliance_mode"] === "true");
+      const rawAllianceFlag = String(map["use_alliance_mode"] || "").trim().toLowerCase();
+      window.aucUseAllianceMode = (rawAllianceFlag === "true" || rawAllianceFlag === "1");
       const count = Math.min(10, Math.max(2, parseInt(map["alliance_guild_count"], 10) || 2));
       let parsedGuilds = [];
       try {
@@ -775,7 +776,7 @@
       if (window.aucUseAllianceMode && Array.isArray(parsedGuilds) && parsedGuilds.length > 0) {
         window.aucAllianceGuilds = parsedGuilds.slice(0, count).map((g, i) => ({
           id: g.id || `G${i + 1}`,
-          name: g.name || (i === 0 ? window.aucGuildName : `${i + 1}길드`)
+          name: (g.name || (i === 0 ? window.aucGuildName : `${i + 1}길드`)).trim()
         }));
       } else {
         window.aucAllianceGuilds = [{ id: "G1", name: window.aucGuildName }];
@@ -801,38 +802,74 @@
     if (!sel) return;
 
     try {
-      const [settledRows, raidsRows, openAucRows] = await Promise.all([
+      const [settledRows, raidsRows, aucRows] = await Promise.all([
         apiRequest("item_distributions?select=item_key").catch(() => []),
-        apiRequest("boss_participations?select=*&order=id.desc&limit=80").catch(() => []),
-        apiRequest("guild_auctions?select=source_item_key&status=in.(open,closed,pending_approval,approved,settled)").catch(() => [])
+        apiRequest("boss_participations?select=*&order=id.desc").catch(() => []),
+        apiRequest("guild_auctions?select=id,source_item_key,status,bid_count,start_price,end_time&order=id.desc").catch(() => [])
       ]);
 
+      const now = Date.now();
       const settledSet = new Set((settledRows || []).map(s => s.item_key));
-      const inAucSet = new Set((openAucRows || []).map(a => a.source_item_key).filter(Boolean));
+      const blockedAucSet = new Set();
+      const failedAucPriceMap = {};
+
+      (aucRows || []).forEach(a => {
+        if (!a.source_item_key) return;
+        const endMs = a.end_time ? new Date(a.end_time).getTime() : 0;
+        const isOpenNow = (a.status === "open") && (endMs > now);
+        const isWonOrSettled = (a.status === "approved" || a.status === "settled");
+        const isPendingWithBids = !isOpenNow && !isWonOrSettled && Number(a.bid_count) > 0;
+
+        if (isOpenNow || isWonOrSettled || isPendingWithBids) {
+          blockedAucSet.add(a.source_item_key);
+        } else {
+          // 입찰자가 0명인 유찰 마감 건: 최신(id.desc) 직전 시작가 기록
+          if (failedAucPriceMap[a.source_item_key] === undefined) {
+            failedAucPriceMap[a.source_item_key] = Number(a.start_price) || 0;
+          }
+        }
+      });
+
       window.aucUnsettledDrops = [];
 
       (raidsRows || []).forEach(r => {
         if (!r.drop_items || r.drop_items === "없음") return;
         const items = r.drop_items.split(",").map(s => s.trim()).filter(Boolean);
-        let mems = Array.isArray(r.members) ? r.members : [];
+
+        // PageWish.html과 동일하게 문자열 형식 members 방어
+        let mems = [];
+        if (Array.isArray(r.members)) {
+          mems = r.members;
+        } else if (typeof r.members === "string") {
+          const raw = r.members.replace(/[\{\}\[\]"]/g, "").trim();
+          mems = raw ? raw.split(",").map(s => s.trim()).filter(Boolean) : [];
+        }
 
         items.forEach((itemName, idx) => {
           const itemKey = `${r.id}_${idx}_${itemName}`;
-          if (!settledSet.has(itemKey) && !inAucSet.has(itemKey)) {
+          if (!settledSet.has(itemKey) && !blockedAucSet.has(itemKey)) {
+            const prevStartPrice = failedAucPriceMap[itemKey] || 0;
             window.aucUnsettledDrops.push({
               itemKey,
               raidId: r.id,
               bossName: r.boss_name || "보스",
               itemName,
               guildId: window.detectGuildIdFromItemText(itemName),
-              members: mems
+              members: mems,
+              isFailedBefore: (failedAucPriceMap[itemKey] !== undefined),
+              prevStartPrice
             });
           }
         });
       });
 
       sel.innerHTML = '<option value="">직접 입력 (또는 미정산 보스 드랍템 선택)...</option>' +
-        window.aucUnsettledDrops.map((d, i) => `<option value="${i}">[${escapeAucHtml(d.bossName)}] ${escapeAucHtml(d.itemName)} (참여 ${d.members.length}명)</option>`).join('');
+        window.aucUnsettledDrops.map((d, i) => {
+          const failedTag = d.isFailedBefore
+            ? ` (유찰 · 직전 ${d.prevStartPrice.toLocaleString()}D → 가격 조정 가능)`
+            : ` (참여 ${d.members.length}명)`;
+          return `<option value="${i}">[${escapeAucHtml(d.bossName)}] ${escapeAucHtml(d.itemName)}${failedTag}</option>`;
+        }).join('');
     } catch (e) {}
   };
 
@@ -848,6 +885,10 @@
     const guildSel = document.getElementById("aucNewGuildId");
     if (guildSel && item.guildId) {
       guildSel.value = item.guildId;
+    }
+    if (item.isFailedBefore && item.prevStartPrice > 0) {
+      const startPriceInput = document.getElementById("aucNewStartPrice");
+      if (startPriceInput) startPriceInput.value = item.prevStartPrice;
     }
   };
 
@@ -1055,6 +1096,10 @@
         ? `<span class="badge bg-dark text-info border border-info border-opacity-25 text-truncate" style="font-size:0.62rem; max-width:74px;">${escapeAucHtml(a.boss_name)}</span>`
         : "";
 
+      const guildBadge = window.aucUseAllianceMode
+        ? `<span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-30 text-truncate" style="font-size:0.62rem; max-width:74px;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
+        : "";
+
       let priceLabel = a.bid_count === 0 ? "시작가 (대기)" : (isApproved ? "최종 낙찰가" : "현재 최고가");
       let priceValText = `${Number(a.current_price || a.start_price).toLocaleString()} D`;
 
@@ -1098,6 +1143,7 @@
               <div class="d-flex align-items-center gap-1" style="min-width:0; overflow:hidden;">
                 ${modeBadge}
                 ${bossBadge}
+                ${guildBadge}
               </div>
               <span class="auc-timer-pill ${pillClass}" id="aucTimer_${Number(a.id)}" data-end="${escapeAucHtml(a.end_time)}" data-closed="${isOpen ? '0' : '1'}">
                 ${pillText}
