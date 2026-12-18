@@ -1097,7 +1097,7 @@
         : "";
 
       const guildBadge = window.aucUseAllianceMode
-        ? `<span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-30 text-truncate" style="font-size:0.62rem; max-width:74px;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
+        ? `<span class="badge text-truncate" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; font-size:0.62rem; max-width:74px;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
         : "";
 
       let priceLabel = a.bid_count === 0 ? "시작가 (대기)" : (isApproved ? "최종 낙찰가" : "현재 최고가");
@@ -1204,7 +1204,7 @@
       ? `<span class="badge bg-dark text-info border border-info border-opacity-25" style="font-size:0.66rem;">${escapeAucHtml(a.boss_name)}</span>`
       : "";
     const guildBadge = window.aucUseAllianceMode
-      ? `<span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-30" style="font-size:0.66rem;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
+      ? `<span class="badge" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; font-size:0.66rem;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
       : "";
 
     document.getElementById("detailAucBadges").innerHTML = `${modeBadge} ${bossBadge} ${guildBadge}`;
