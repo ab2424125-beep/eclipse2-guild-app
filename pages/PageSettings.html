@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 시스템 설정 제어 모듈 (연합관리 · 셀프등록 시간 · 경매 2분 연장 지원)
+     [ECLIPSE 길드관리] 시스템 설정 제어 모듈 (연합관리 · 셀프등록 시간 · 최근보스 표기시간 · 보스토벌 승인담당자 최대 7명 · 경매 2분 연장 지원)
      경로: pages/PageSettings.html
      ========================================== -->
 <style>
@@ -212,6 +212,55 @@
     gap: 8px;
   }
 
+  /* 보스 토벌 승인 담당자 (최대 7명) 체크 그리드 */
+  .approve-admins-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 8px;
+    background: #080d1a;
+    border: 1px solid #1e2c47;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+  .approve-admin-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid #1e2c47;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.72rem;
+    color: #cbd5e1;
+    user-select: none;
+    min-width: 0;
+  }
+  .approve-admin-chip.is-checked {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fbbf24;
+    font-weight: 700;
+  }
+  .approve-admin-chip input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: #f59e0b;
+  }
+  .approve-admin-chip span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;
+  }
+
   .alliance-guild-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -287,6 +336,7 @@
     .settings-section-box { padding: 12px 10px; }
     .boss-grid-container { grid-template-columns: repeat(1, minmax(0, 1fr)); }
     .alliance-guild-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .approve-admins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .settings-nav-btn { font-size: 0.7rem; padding: 7px 4px; }
   }
 </style>
@@ -384,8 +434,27 @@
         </select>
       </div>
 
+      <!-- 신규 추가: 최근 보스 토벌 목록 표기 시간 (최대 24시간) -->
+      <div class="score-item-box" style="border-color: rgba(56, 189, 248, 0.35);">
+        <div style="min-width:0; flex:1;">
+          <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+            <i class="fa-solid fa-clock-rotate-left text-info me-1"></i>최근 보스 토벌 목록 표기 시간
+          </div>
+          <div class="text-secondary" style="font-size: 0.68rem;">참여 체크 신청 페이지에 표시할 최근 토벌 시간 범위 (최대 24시간)</div>
+        </div>
+        <select id="cfgRecentBossHours" class="form-select input-custom-set" style="width: 108px; height: 36px; padding: 4px 10px !important; font-weight: 800; color: #38bdf8 !important;">
+          <option value="1">1시간</option>
+          <option value="2">2시간</option>
+          <option value="3">3시간</option>
+          <option value="6">6시간</option>
+          <option value="12" selected>12시간</option>
+          <option value="18">18시간</option>
+          <option value="24">24시간</option>
+        </select>
+      </div>
+
       <button type="button" class="btn-action-main w-100 mt-2" onclick="saveScoreSettings()">
-        <i class="fa-solid fa-floppy-disk me-1"></i> 기본 규정 및 셀프 등록 시간 저장
+        <i class="fa-solid fa-floppy-disk me-1"></i> 기본 규정 및 시간 설정 저장
       </button>
     </div>
 
@@ -668,6 +737,26 @@
           <input class="form-check-input ms-0" type="checkbox" id="permNoticeWrite" role="switch">
         </div>
       </div>
+
+      <!-- 신규 추가: 보스 토벌 승인 관리자 지정 (최대 7명) -->
+      <div class="perm-switch-item" style="display: block; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.06);">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+          <div style="min-width:0; flex:1;">
+            <div class="text-white fw-bold small" style="font-size: 0.8rem;">
+              <i class="fa-solid fa-user-check text-warning me-1"></i>보스 토벌 승인 관리자 지정 (최대 7명)
+            </div>
+            <div class="text-secondary" style="font-size: 0.68rem; line-height: 1.35;">
+              지정된 인원은 <strong>보스 토벌 승인</strong> 버튼 표시 및 참여 신청 <strong>알림(🔔·푸시)</strong>을 수신합니다.
+            </div>
+          </div>
+          <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50" id="approveAdminsCountBadge" style="font-size: 0.7rem;">
+            0 / 7명
+          </span>
+        </div>
+        <div id="approveAdminsCheckboxContainer" class="approve-admins-grid">
+          <div class="text-secondary small text-center py-2" style="grid-column: 1 / -1;">길드원 목록 불러오는 중...</div>
+        </div>
+      </div>
     </div>
 
     <button type="button" class="btn-action-super w-100" onclick="saveAdminPermissionsSettings()">
@@ -800,6 +889,7 @@
   window.cachedBosses = window.cachedBosses || [];
   window.cachedGuildMembersForReset = window.cachedGuildMembersForReset || [];
   window.savedAllianceGuildsList = [];
+  window.selectedApproveAdmins = [];
   window.toastTimer = null;
 
   function escapeHtmlAttr(str) {
@@ -977,11 +1067,54 @@
     container.innerHTML = html;
   }
 
+  function renderApproveAdminsCheckboxes() {
+    const container = document.getElementById("approveAdminsCheckboxContainer");
+    const badge = document.getElementById("approveAdminsCountBadge");
+    if (!container) return;
+
+    const members = window.cachedGuildMembersForReset || [];
+    if (members.length === 0) {
+      container.innerHTML = '<div class="text-secondary small text-center py-2" style="grid-column: 1 / -1;">등록된 길드원이 없습니다.</div>';
+      if (badge) badge.innerText = "0 / 7명";
+      return;
+    }
+
+    const selectedSet = new Set((window.selectedApproveAdmins || []).map(s => String(s || "").trim()).filter(Boolean));
+    if (badge) badge.innerText = `${selectedSet.size} / 7명`;
+
+    container.innerHTML = members.map(m => {
+      const name = String(m.name || "").trim();
+      const isChecked = selectedSet.has(name);
+      return `
+        <label class="approve-admin-chip ${isChecked ? 'is-checked' : ''}">
+          <input type="checkbox" class="approve-admin-chk" value="${escapeHtmlAttr(name)}" ${isChecked ? 'checked' : ''} onchange="onToggleApproveAdminChk(this)">
+          <span title="${escapeHtmlAttr(name)}">${escapeHtmlAttr(name)}</span>
+        </label>
+      `;
+    }).join("");
+  }
+
+  function onToggleApproveAdminChk(chkEl) {
+    const allChecked = Array.from(document.querySelectorAll('.approve-admin-chk:checked'));
+    if (chkEl.checked && allChecked.length > 7) {
+      chkEl.checked = false;
+      showToast("보스 토벌 승인 관리자는 최대 7명까지만 지정할 수 있습니다.", "⚠️");
+      return;
+    }
+
+    const label = chkEl.closest('.approve-admin-chip');
+    if (label) label.classList.toggle('is-checked', chkEl.checked);
+
+    window.selectedApproveAdmins = Array.from(document.querySelectorAll('.approve-admin-chk:checked')).map(el => el.value);
+    const badge = document.getElementById("approveAdminsCountBadge");
+    if (badge) badge.innerText = `${window.selectedApproveAdmins.length} / 7명`;
+  }
+
   async function loadCurrentSettingsToForm() {
     try {
       const [data, extraRows] = await Promise.all([
         apiRequest("rpc/get_safe_guild_settings", "POST").catch(() => []),
-        apiRequest("guild_settings?key=in.(self_checkin_minutes,use_guild_auction,auction_reveal_bidders,auction_reveal_winner,perm_settings_auction,auction_min_increment,auction_anti_snipe_min,auction_float_position,use_alliance_mode,alliance_guild_count,alliance_guilds)").catch(() => [])
+        apiRequest("guild_settings?key=in.(self_checkin_minutes,recent_boss_hours,boss_approve_admins,use_guild_auction,auction_reveal_bidders,auction_reveal_winner,perm_settings_auction,auction_min_increment,auction_anti_snipe_min,auction_float_position,use_alliance_mode,alliance_guild_count,alliance_guilds)").catch(() => [])
       ]);
 
       window.currentSettingsMap = {};
@@ -995,6 +1128,17 @@
       const savedSelfMin = Math.min(60, Math.max(5, Math.round((parseInt(window.currentSettingsMap['self_checkin_minutes'], 10) || 5) / 5) * 5));
       const selfMinSel = document.getElementById('cfgSelfCheckinMinutes');
       if (selfMinSel) selfMinSel.value = String(savedSelfMin);
+
+      const savedRecentHours = Math.min(24, Math.max(1, parseInt(window.currentSettingsMap['recent_boss_hours'], 10) || 12));
+      const recentHoursSel = document.getElementById('cfgRecentBossHours');
+      if (recentHoursSel) recentHoursSel.value = String(savedRecentHours);
+
+      try {
+        const parsedAdmins = JSON.parse(window.currentSettingsMap['boss_approve_admins'] || '[]');
+        window.selectedApproveAdmins = Array.isArray(parsedAdmins) ? parsedAdmins.slice(0, 7) : [];
+      } catch (e) {
+        window.selectedApproveAdmins = [];
+      }
 
       const mainGuildName = window.currentSettingsMap['guild_name'] || '불편한사람들';
       document.getElementById('cfgGuildName').value = mainGuildName;
@@ -1041,6 +1185,7 @@
       selectAuctionFloatPos(window.currentSettingsMap['auction_float_position'] || 'bottom-right');
 
       applyMemberPinResetUI();
+      renderApproveAdminsCheckboxes();
     } catch (e) {}
   }
 
@@ -1097,6 +1242,8 @@
     const score_war_inter = document.getElementById('cfgScoreInter').value.trim() || '2';
     const rawSelfMin = parseInt(document.getElementById('cfgSelfCheckinMinutes')?.value || '5', 10) || 5;
     const self_checkin_minutes = String(Math.min(60, Math.max(5, Math.round(rawSelfMin / 5) * 5)));
+    const rawRecentHours = parseInt(document.getElementById('cfgRecentBossHours')?.value || '12', 10) || 12;
+    const recent_boss_hours = String(Math.min(24, Math.max(1, rawRecentHours)));
 
     try {
       await apiRequest("rpc/bulk_upsert_guild_settings", "POST", {
@@ -1104,11 +1251,13 @@
           { key: "score_base", value: score_base },
           { key: "score_war_internal", value: score_war_internal },
           { key: "score_war_inter", value: score_war_inter },
-          { key: "self_checkin_minutes", value: self_checkin_minutes }
+          { key: "self_checkin_minutes", value: self_checkin_minutes },
+          { key: "recent_boss_hours", value: recent_boss_hours }
         ]
       });
       window.currentSettingsMap['self_checkin_minutes'] = self_checkin_minutes;
-      showToast(`배점 규정 및 셀프 등록 시간(${self_checkin_minutes}분)이 저장되었습니다!`);
+      window.currentSettingsMap['recent_boss_hours'] = recent_boss_hours;
+      showToast(`기본 규정 · 셀프등록(${self_checkin_minutes}분) · 최근보스(${recent_boss_hours}시간) 저장 완료!`);
     } catch (err) {
       showToast("저장 실패: " + err.message, "❌");
     }
@@ -1236,6 +1385,11 @@
     const isSuper = (sessionStorage.getItem("admin_role") === "super");
     if (!isSuper) return showToast("슈퍼관리자만 권한 정책을 저장할 수 있습니다.", "⚠️");
 
+    const approveAdminsArr = Array.from(document.querySelectorAll('.approve-admin-chk:checked'))
+      .map(el => el.value)
+      .slice(0, 7);
+    const approveAdminsJson = JSON.stringify(approveAdminsArr);
+
     const settingsPayload = [
       { key: "perm_settings_security", value: document.getElementById('permSettingsSecurity').checked ? 'true' : 'false' },
       { key: "perm_settings_boss_ground", value: document.getElementById('permSettingsBossGround').checked ? 'true' : 'false' },
@@ -1247,14 +1401,19 @@
       { key: "perm_wish_distribute", value: document.getElementById('permWishDistribute').checked ? 'true' : 'false' },
       { key: "perm_settle_fund_dist", value: document.getElementById('permSettleFundDist').checked ? 'true' : 'false' },
       { key: "perm_finance_input", value: document.getElementById('permFinanceInput').checked ? 'true' : 'false' },
-      { key: "perm_notice_write", value: document.getElementById('permNoticeWrite').checked ? 'true' : 'false' }
+      { key: "perm_notice_write", value: document.getElementById('permNoticeWrite').checked ? 'true' : 'false' },
+      { key: "boss_approve_admins", value: approveAdminsJson }
     ];
 
     try {
       await apiRequest("rpc/bulk_upsert_guild_settings", "POST", { p_settings: settingsPayload });
       settingsPayload.forEach(item => { window.currentSettingsMap[item.key] = item.value; });
+      if (typeof cachedGuildSettingsMap !== "undefined") {
+        cachedGuildSettingsMap["boss_approve_admins"] = approveAdminsJson;
+      }
+      window.selectedApproveAdmins = approveAdminsArr;
       applyMemberPinResetUI();
-      showToast("👑 관리자 권한 정책이 일괄 반영되었습니다!");
+      showToast(`👑 관리자 권한 및 보스 승인 담당자(${approveAdminsArr.length}명) 저장 완료!`);
     } catch (err) {
       showToast("권한 정책 저장 실패: " + err.message, "❌");
     }
@@ -1307,6 +1466,7 @@
       window.cachedGuildMembersForReset = data || [];
       select.innerHTML = '<option value="">길드원 선택...</option>' +
         window.cachedGuildMembersForReset.map(m => `<option value="${escapeHtmlAttr(m.id)}">${escapeHtmlAttr(m.name)}</option>`).join('');
+      renderApproveAdminsCheckboxes();
     } catch (e) {}
   }
 
