@@ -292,6 +292,15 @@
     return [];
   }
 
+  function parseSafeTimestampMs(isoStr) {
+    if (!isoStr) return 0;
+    const raw = String(isoStr).trim();
+    const d = new Date(raw);
+    if (!isNaN(d.getTime())) return d.getTime();
+    const dReplaced = new Date(raw.replace(" ", "T"));
+    return !isNaN(dReplaced.getTime()) ? dReplaced.getTime() : 0;
+  }
+
   function formatCheckRaidTime(isoStr) {
     if (!isoStr) return "-";
     const d = new Date(isoStr);
@@ -388,13 +397,18 @@
       const isRejected = latestReq && latestReq.status === "rejected";
 
       const bossName = r.boss_name || "보스";
-      const raidTimeRaw = r.raid_time || r.created_at;
-      const raidMs = raidTimeRaw ? new Date(raidTimeRaw).getTime() : 0;
-      const elapsedMs = raidMs > 0 ? (nowMs - raidMs) : Infinity;
-      const isWithinSelfTime = elapsedMs >= 0 && elapsedMs <= selfLimitMs;
-      const remainMin = isWithinSelfTime ? Math.max(1, Math.ceil((selfLimitMs - elapsedMs) / 60000)) : 0;
+      // 화면 표시는 토벌 시각(raid_time), 셀프 등록 제한 시간 계산은 등록된 시각(created_at) 우선 적용
+      const displayTimeRaw = r.raid_time || r.created_at;
+      const selfBaseTimeRaw = r.created_at || r.raid_time;
+      const selfBaseMs = parseSafeTimestampMs(selfBaseTimeRaw);
+      const elapsedMs = selfBaseMs > 0 ? (nowMs - selfBaseMs) : Infinity;
 
-      const raidTimeText = formatCheckRaidTime(raidTimeRaw);
+      // 서버-기기 간 미세 시계 오차(-1분)를 허용하여 방금 등록한 보스도 셀프 등록 버튼이 정상 노출되도록 보정
+      const isWithinSelfTime = elapsedMs >= -60000 && elapsedMs <= selfLimitMs;
+      const clampedElapsed = Math.max(0, elapsedMs);
+      const remainMin = isWithinSelfTime ? Math.max(1, Math.ceil((selfLimitMs - clampedElapsed) / 60000)) : 0;
+
+      const raidTimeText = formatCheckRaidTime(displayTimeRaw);
       const dropText = (r.drop_items && r.drop_items !== "없음") ? r.drop_items : "드랍 없음";
 
       let itemClass = "";
