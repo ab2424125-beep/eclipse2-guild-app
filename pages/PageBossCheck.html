@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈
-     (KST 9시간 오차 보정 & 셀프 등록/신청 취소 PIN 확인 모달 적용)
+     (KST 9시간 오차 보정 & 셀프 등록/신청 취소 PIN 확인 모달 & 자체 시계 10초 자동 갱신)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_members, guild_settings
      ========================================== -->
@@ -347,6 +347,19 @@
   window.bossCheckTargetRaid = null;
   window.bossCheckCancelTarget = null; // { mode: 'self' | 'request', raidId, bossName, reqId }
   window.bossCheckToastTimer = null;
+  window.bossCheckLocalTickTimer = null;
+
+  // 다른 메뉴로 이동할 때 자체 시계 타이머 정리
+  window.__currentModuleCleanup = function() {
+    if (window.bossCheckLocalTickTimer) {
+      clearInterval(window.bossCheckLocalTickTimer);
+      window.bossCheckLocalTickTimer = null;
+    }
+    if (window.bossCheckToastTimer) {
+      clearTimeout(window.bossCheckToastTimer);
+      window.bossCheckToastTimer = null;
+    }
+  };
 
   function escapeCheckHtml(str) {
     return String(str ?? "")
@@ -395,6 +408,16 @@
     if (!isoStr) return 0;
     const d = new Date(String(isoStr).trim());
     return !isNaN(d.getTime()) ? d.getTime() : 0;
+  }
+
+  function isRaidWithinSelfTime(raidObj, nowMs = Date.now()) {
+    const selfLimitMs = window.bossCheckSelfMinutes * 60 * 1000;
+    const selfBaseMs = raidObj.created_at ? parseUtcTimestampMs(raidObj.created_at) : parseKstLocalMs(raidObj.raid_time);
+    const elapsedMs = selfBaseMs > 0 ? (nowMs - selfBaseMs) : Infinity;
+    return {
+      isWithin: elapsedMs >= -60000 && elapsedMs <= selfLimitMs,
+      remainMin: Math.max(1, Math.ceil((selfLimitMs - Math.max(0, elapsedMs)) / 60000))
+    };
   }
 
   function formatCheckRaidTime(isoStr, isRaidTimeField = true) {
@@ -494,14 +517,15 @@
     const container = document.getElementById("bossCheckListContainer");
     if (!container) return;
 
+    const currentName = (myName || localStorage.getItem("eclipse_member_name") || "").trim();
+    if (!currentName) return;
+
     if (window.bossCheckRaids.length === 0) {
       container.innerHTML = `<div class="text-secondary small text-center py-4">최근 ${window.bossCheckRecentHours}시간 이내에 등록된 보스 토벌 내역이 없습니다.</div>`;
       return;
     }
 
     const nowMs = Date.now();
-    const selfLimitMs = window.bossCheckSelfMinutes * 60 * 1000;
-
     const reqByRaidMap = {};
     window.bossCheckMyRequests.forEach(req => {
       const rId = Number(req.raid_id);
@@ -510,7 +534,7 @@
 
     container.innerHTML = window.bossCheckRaids.map(r => {
       const members = parseRaidMembers(r.members);
-      const isAlreadyJoined = members.includes(myName);
+      const isAlreadyJoined = members.includes(currentName);
       const latestReq = reqByRaidMap[Number(r.id)] || null;
       const isPending = latestReq && latestReq.status === "pending";
       const isRejected = latestReq && latestReq.status === "rejected";
@@ -519,14 +543,9 @@
       const isRaidFieldUsed = !!r.raid_time;
       const displayTimeRaw = r.raid_time || r.created_at;
 
-      // 셀프 등록 제한 시간 계산은 실제 등록된 시각(created_at, UTC) 우선 적용
-      const selfBaseMs = r.created_at ? parseUtcTimestampMs(r.created_at) : parseKstLocalMs(r.raid_time);
-      const elapsedMs = selfBaseMs > 0 ? (nowMs - selfBaseMs) : Infinity;
-
-      // 서버-기기 간 미세 시계 오차(-1분) 허용
-      const isWithinSelfTime = elapsedMs >= -60000 && elapsedMs <= selfLimitMs;
-      const clampedElapsed = Math.max(0, elapsedMs);
-      const remainMin = isWithinSelfTime ? Math.max(1, Math.ceil((selfLimitMs - clampedElapsed) / 60000)) : 0;
+      const selfCheck = isRaidWithinSelfTime(r, nowMs);
+      const isWithinSelfTime = selfCheck.isWithin;
+      const remainMin = selfCheck.remainMin;
 
       const raidTimeText = formatCheckRaidTime(displayTimeRaw, isRaidFieldUsed);
       const dropText = (r.drop_items && r.drop_items !== "없음") ? r.drop_items : "드랍 없음";
@@ -593,7 +612,7 @@
     }).join("");
   };
 
-  // 셀프 등록 시간 내 즉시 본인 추가
+  // 셀프 등록 시간 내 즉시 본인 추가 (클릭 시점 자체 시계 이중 검증)
   window.handleSelfCheckinDirect = async function(raidId) {
     const raid = window.bossCheckRaids.find(r => Number(r.id) === Number(raidId));
     if (!raid) return;
@@ -601,6 +620,14 @@
     const myName = (localStorage.getItem("eclipse_member_name") || "").trim();
     if (!myName) {
       return window.showBossCheckToast("로그인 정보가 없습니다. 다시 로그인해 주세요.", "⚠️");
+    }
+
+    // DB 조회 없이 브라우저 자체 시계로 만료 여부 즉시 검증
+    const selfCheck = isRaidWithinSelfTime(raid, Date.now());
+    if (!selfCheck.isWithin) {
+      window.showBossCheckToast("셀프 등록 시간이 만료되었습니다. [참여 신청]을 이용해 주세요.", "⏰");
+      window.renderBossCheckList(myName);
+      return;
     }
 
     if (!confirm(`[${raid.boss_name || "보스"}] 토벌 참여 명단에 [${myName}] 님을 셀프 등록하시겠습니까?\n(※ 부정 등록 시 불이익을 받을 수 있습니다.)`)) {
@@ -828,5 +855,13 @@
 
   (function initBossCheckPage() {
     window.loadBossCheckList();
+
+    // Supabase 조회 없이 브라우저 자체 시계로만 10초마다 버튼 상태([셀프 등록] ↔ [참여 신청]) 갱신
+    if (window.bossCheckLocalTickTimer) clearInterval(window.bossCheckLocalTickTimer);
+    window.bossCheckLocalTickTimer = setInterval(() => {
+      if (document.hidden) return;
+      if (!document.getElementById("bossCheckListContainer")) return;
+      window.renderBossCheckList();
+    }, 10000);
   })();
 </script>
