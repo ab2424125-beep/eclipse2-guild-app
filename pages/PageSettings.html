@@ -434,7 +434,7 @@
         </select>
       </div>
 
-      <!-- 신규 추가: 최근 보스 토벌 목록 표기 시간 (최대 24시간) -->
+      <!-- 최근 보스 토벌 목록 표기 시간 (최대 24시간) -->
       <div class="score-item-box" style="border-color: rgba(56, 189, 248, 0.35);">
         <div style="min-width:0; flex:1;">
           <div class="text-white fw-bold small" style="font-size: 0.8rem;">
@@ -738,7 +738,7 @@
         </div>
       </div>
 
-      <!-- 신규 추가: 보스 토벌 승인 관리자 지정 (최대 7명) -->
+      <!-- 보스 토벌 승인 관리자 지정 (최대 7명) -->
       <div class="perm-switch-item" style="display: block; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.06);">
         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
           <div style="min-width:0; flex:1;">
@@ -1224,9 +1224,9 @@
   }
 
   async function upsertGuildSettingKey(key, value) {
-    const row = await apiRequest(`guild_settings?key=eq.${key}`);
+    const row = await apiRequest(`guild_settings?key=eq.${encodeURIComponent(key)}`);
     if (row && row.length > 0) {
-      await apiRequest(`guild_settings?key=eq.${key}`, "PATCH", { value: String(value) });
+      await apiRequest(`guild_settings?key=eq.${encodeURIComponent(key)}`, "PATCH", { value: String(value) });
     } else {
       await apiRequest("guild_settings", "POST", [{ key: key, value: String(value) }]);
     }
@@ -1245,21 +1245,31 @@
     const rawRecentHours = parseInt(document.getElementById('cfgRecentBossHours')?.value || '12', 10) || 12;
     const recent_boss_hours = String(Math.min(24, Math.max(1, rawRecentHours)));
 
+    const payload = [
+      { key: "score_base", value: score_base },
+      { key: "score_war_internal", value: score_war_internal },
+      { key: "score_war_inter", value: score_war_inter },
+      { key: "self_checkin_minutes", value: self_checkin_minutes },
+      { key: "recent_boss_hours", value: recent_boss_hours }
+    ];
+
     try {
-      await apiRequest("rpc/bulk_upsert_guild_settings", "POST", {
-        p_settings: [
-          { key: "score_base", value: score_base },
-          { key: "score_war_internal", value: score_war_internal },
-          { key: "score_war_inter", value: score_war_inter },
-          { key: "self_checkin_minutes", value: self_checkin_minutes },
-          { key: "recent_boss_hours", value: recent_boss_hours }
-        ]
-      });
+      await apiRequest("rpc/bulk_upsert_guild_settings", "POST", { p_settings: payload });
       window.currentSettingsMap['self_checkin_minutes'] = self_checkin_minutes;
       window.currentSettingsMap['recent_boss_hours'] = recent_boss_hours;
       showToast(`기본 규정 · 셀프등록(${self_checkin_minutes}분) · 최근보스(${recent_boss_hours}시간) 저장 완료!`);
-    } catch (err) {
-      showToast("저장 실패: " + err.message, "❌");
+    } catch (rpcErr) {
+      // RPC 실패 시 개별 upsertGuildSettingKey로 안전하게 직접 저장 (Fallback)
+      try {
+        for (const item of payload) {
+          await upsertGuildSettingKey(item.key, item.value);
+        }
+        window.currentSettingsMap['self_checkin_minutes'] = self_checkin_minutes;
+        window.currentSettingsMap['recent_boss_hours'] = recent_boss_hours;
+        showToast(`기본 규정 · 셀프등록(${self_checkin_minutes}분) · 최근보스(${recent_boss_hours}시간) 저장 완료!`);
+      } catch (err) {
+        showToast("저장 실패: " + err.message, "❌");
+      }
     }
   }
 
