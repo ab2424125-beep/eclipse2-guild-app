@@ -176,7 +176,7 @@
       </span>
     </div>
     <div class="d-flex gap-1">
-      <button type="button" class="btn btn-outline-info btn-xs py-1 px-2" style="font-size: 0.74rem;" onclick="if(typeof loadPage==='function') loadPage('PageStats')">
+      <button type="button" class="btn btn-outline-info btn-xs py-1 px-2" style="font-size: 0.74rem;" onclick="if(typeof openModule==='function') openModule('PageRecords')">
         <i class="fa-solid fa-arrow-left me-1"></i>통계로
       </button>
       <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2" style="font-size: 0.74rem;" onclick="window.loadBossApproveList()">
@@ -389,7 +389,8 @@
         if (!members.includes(req.applicant_name)) {
           members.push(req.applicant_name);
           await apiRequest(`boss_participations?id=eq.${Number(req.raid_id)}`, "PATCH", {
-            members: members
+            members: members,
+            member_count: members.length
           });
         }
       }
