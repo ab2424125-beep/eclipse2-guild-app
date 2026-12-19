@@ -1,7 +1,8 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈 (KST 9시간 오차 보정 & 셀프 등록/최근 시간 필터)
+     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈
+     (KST 9시간 오차 보정 & 셀프 등록/신청 취소 PIN 확인 모달 적용)
      경로: pages/PageBossCheck.html
-     연동 테이블: boss_participations, boss_checkin_requests, guild_settings
+     연동 테이블: boss_participations, boss_checkin_requests, guild_members, guild_settings
      ========================================== -->
 <style>
   .boss-check-card {
@@ -41,7 +42,7 @@
     background: #0d162d;
   }
   .boss-check-item.is-joined {
-    opacity: 0.72;
+    opacity: 0.85;
     border-color: rgba(16, 185, 129, 0.35);
     background: rgba(16, 185, 129, 0.04);
   }
@@ -72,6 +73,13 @@
     color: #94a3b8;
     font-size: 0.74rem;
     line-height: 1.45;
+  }
+
+  .checkin-action-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .btn-checkin-self {
@@ -111,6 +119,24 @@
     cursor: not-allowed;
     border: 1px solid #334155;
     box-shadow: none;
+  }
+
+  .btn-checkin-cancel {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    font-weight: 800;
+    font-size: 0.72rem;
+    padding: 6px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .btn-checkin-cancel:hover {
+    background: rgba(239, 68, 68, 0.28);
+    color: #ffffff;
   }
 
   .checkin-badge-done {
@@ -162,6 +188,9 @@
     padding: 20px 18px;
     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.92);
   }
+  .checkin-modal-box.is-cancel-modal {
+    border-color: #f43f5e;
+  }
   .checkin-warn-box {
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.4);
@@ -172,6 +201,20 @@
     font-weight: 700;
     margin-top: 10px;
     line-height: 1.45;
+  }
+  .input-cancel-pin {
+    background: #080d1a !important;
+    border: 1px solid #f43f5e !important;
+    color: #38bdf8 !important;
+    font-size: 1.15rem !important;
+    letter-spacing: 5px;
+    text-align: center;
+    border-radius: 10px !important;
+    padding: 9px 12px !important;
+  }
+  .input-cancel-pin:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.35) !important;
   }
 
   .checkin-toast {
@@ -200,7 +243,10 @@
   @media (max-width: 480px) {
     .boss-check-card { padding: 14px 12px; }
     .boss-check-item { flex-direction: column; align-items: stretch; gap: 9px; }
-    .btn-checkin-self, .btn-checkin-apply, .checkin-badge-done, .checkin-badge-pending { text-align: center; width: 100%; }
+    .checkin-action-group { width: 100%; }
+    .checkin-action-group .checkin-badge-done,
+    .checkin-action-group .checkin-badge-pending { flex: 1; text-align: center; }
+    .btn-checkin-self, .btn-checkin-apply { text-align: center; width: 100%; }
   }
 </style>
 
@@ -219,8 +265,8 @@
   </div>
 
   <div class="boss-check-info-banner">
-    <div>• <strong>셀프 등록 시간 이내</strong> 보스는 <span class="text-success fw-bold">[셀프 등록]</span> 버튼으로 즉시 참여 명단에 추가할 수 있습니다.</div>
-    <div>• 셀프 등록 시간이 지난 보스는 <span class="text-info fw-bold">[참여 신청]</span>으로 요청하며, <strong>관리자 승인</strong> 후 반영됩니다.</div>
+    <div>• <strong>셀프 등록 시간 이내</strong> 보스는 <span class="text-success fw-bold">[셀프 등록]</span> / <span class="text-danger fw-bold">[등록 취소]</span>가 가능합니다.</div>
+    <div>• 셀프 등록 시간이 지난 보스는 <span class="text-info fw-bold">[참여 신청]</span>으로 요청하며, 승인 전까지 <span class="text-danger fw-bold">[신청 취소]</span>할 수 있습니다.</div>
   </div>
 
   <div id="bossCheckListContainer">
@@ -258,6 +304,36 @@
   </div>
 </div>
 
+<!-- 참여등록 / 신청 취소 PIN 확인 모달 -->
+<div id="modalCancelBossCheckin" class="checkin-modal-backdrop" style="display: none;" onclick="if(event.target===this) window.closeCancelCheckinModal()">
+  <div class="checkin-modal-box is-cancel-modal">
+    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+      <h6 class="fw-bold text-danger m-0"><i class="fa-solid fa-rotate-left me-1"></i> 참여등록 취소 확인</h6>
+      <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="window.closeCancelCheckinModal()"></button>
+    </div>
+
+    <div class="p-2 rounded mb-3" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.8rem;" id="cancelCheckinTargetInfo"></div>
+
+    <div class="text-white fw-bold mb-2" style="font-size: 0.94rem; line-height: 1.5; word-break: keep-all;">
+      참여등록이 취소됩니다.
+    </div>
+    <div class="text-secondary small mb-3" style="font-size: 0.76rem; line-height: 1.45;">
+      본인 확인을 위해 <strong>개인 비밀번호(PIN)</strong>를 입력해 주세요.
+    </div>
+
+    <input type="password" id="cancelCheckinPinInput" class="form-control input-cancel-pin mb-2" maxlength="16" inputmode="numeric" placeholder="••••••" onkeypress="if(event.keyCode==13){ window.submitCancelBossCheckin(); }">
+
+    <div class="d-flex gap-2 mt-3">
+      <button type="button" class="btn btn-danger btn-sm flex-fill fw-bold py-2" id="btnSubmitCancelCheckin" onclick="window.submitCancelBossCheckin()">
+        취소 실행
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm flex-fill fw-bold py-2" onclick="window.closeCancelCheckinModal()">
+        닫기
+      </button>
+    </div>
+  </div>
+</div>
+
 <div id="bossCheckToastBox" class="checkin-toast">
   <span id="bossCheckToastIcon">✅</span>
   <span id="bossCheckToastMsg">알림</span>
@@ -269,6 +345,7 @@
   window.bossCheckRaids = [];
   window.bossCheckMyRequests = [];
   window.bossCheckTargetRaid = null;
+  window.bossCheckCancelTarget = null; // { mode: 'self' | 'request', raidId, bossName, reqId }
   window.bossCheckToastTimer = null;
 
   function escapeCheckHtml(str) {
@@ -394,7 +471,7 @@
       const nowMs = Date.now();
       const cutoffMs = nowMs - (hours * 60 * 60 * 1000);
 
-      // 9시간 타임존 오차를 감안해 서버에서는 최신 100건을 넉넉히 받아온 뒤 KST 기준으로 정확히 필터링
+      // 9시간 타임존 오차를 감안해 서버에서는 최신 100건을 받아온 뒤 KST 기준으로 정확히 필터링
       const [raids, myReqs] = await Promise.all([
         apiRequest("boss_participations?select=*&order=raid_time.desc,id.desc&limit=100").catch(() => []),
         apiRequest(`boss_checkin_requests?applicant_name=eq.${encodeURIComponent(myName)}&select=*&order=id.desc`).catch(() => [])
@@ -460,7 +537,17 @@
 
       if (isAlreadyJoined) {
         itemClass = "is-joined";
-        actionHtml = `<span class="checkin-badge-done"><i class="fa-solid fa-check me-1"></i>참여 완료</span>`;
+        if (isWithinSelfTime) {
+          actionHtml = `
+            <div class="checkin-action-group">
+              <span class="checkin-badge-done"><i class="fa-solid fa-check me-1"></i>참여 완료</span>
+              <button type="button" class="btn-checkin-cancel" onclick="window.openCancelCheckinModal('self', ${Number(r.id)}, 0)">
+                등록 취소
+              </button>
+            </div>`;
+        } else {
+          actionHtml = `<span class="checkin-badge-done"><i class="fa-solid fa-check me-1"></i>참여 완료</span>`;
+        }
       } else if (isWithinSelfTime) {
         itemClass = "is-self-open";
         actionHtml = `
@@ -469,7 +556,13 @@
           </button>`;
       } else if (isPending) {
         itemClass = "is-pending";
-        actionHtml = `<span class="checkin-badge-pending"><i class="fa-solid fa-hourglass-half me-1"></i>승인 대기중</span>`;
+        actionHtml = `
+          <div class="checkin-action-group">
+            <span class="checkin-badge-pending"><i class="fa-solid fa-hourglass-half me-1"></i>승인 대기중</span>
+            <button type="button" class="btn-checkin-cancel" onclick="window.openCancelCheckinModal('request', ${Number(r.id)}, ${Number(latestReq.id)})">
+              신청 취소
+            </button>
+          </div>`;
       } else {
         if (isRejected) {
           extraBadge = `<span class="checkin-badge-rejected">이전 반려됨</span>`;
@@ -609,6 +702,126 @@
       if (btn) {
         btn.disabled = false;
         btn.innerText = "참여신청";
+      }
+    }
+  };
+
+  /* ==========================================
+     셀프 등록 / 승인 대기 신청 취소 (PIN 확인 모달)
+     ========================================== */
+  window.openCancelCheckinModal = function(mode, raidId, reqId) {
+    const raid = window.bossCheckRaids.find(r => Number(r.id) === Number(raidId));
+    if (!raid) return;
+
+    window.bossCheckCancelTarget = {
+      mode: mode, // 'self' 또는 'request'
+      raidId: Number(raidId),
+      bossName: raid.boss_name || "보스",
+      reqId: Number(reqId) || 0
+    };
+
+    const isRaidFieldUsed = !!raid.raid_time;
+    const typeLabel = mode === "self" ? "셀프 등록 취소" : "참여 신청 취소";
+    const infoEl = document.getElementById("cancelCheckinTargetInfo");
+    if (infoEl) {
+      infoEl.innerHTML = `
+        <div>• <strong>구분:</strong> <span class="text-danger fw-bold">${escapeCheckHtml(typeLabel)}</span></div>
+        <div>• <strong>보스명:</strong> <span class="text-info fw-bold">${escapeCheckHtml(raid.boss_name || "보스")}</span></div>
+        <div>• <strong>토벌 일시:</strong> ${escapeCheckHtml(formatCheckRaidTime(raid.raid_time || raid.created_at, isRaidFieldUsed))}</div>
+      `;
+    }
+
+    const pinInput = document.getElementById("cancelCheckinPinInput");
+    if (pinInput) pinInput.value = "";
+
+    document.getElementById("modalCancelBossCheckin").style.display = "flex";
+    setTimeout(() => {
+      if (pinInput) pinInput.focus();
+    }, 100);
+  };
+
+  window.closeCancelCheckinModal = function() {
+    window.bossCheckCancelTarget = null;
+    const pinInput = document.getElementById("cancelCheckinPinInput");
+    if (pinInput) pinInput.value = "";
+    document.getElementById("modalCancelBossCheckin").style.display = "none";
+  };
+
+  window.submitCancelBossCheckin = async function() {
+    const target = window.bossCheckCancelTarget;
+    if (!target) return;
+
+    const myName = (localStorage.getItem("eclipse_member_name") || "").trim();
+    if (!myName) {
+      window.closeCancelCheckinModal();
+      return window.showBossCheckToast("로그인 정보가 없습니다. 다시 로그인해 주세요.", "⚠️");
+    }
+
+    const pinInput = document.getElementById("cancelCheckinPinInput");
+    const inputPin = (pinInput?.value || "").trim();
+    if (!inputPin) {
+      return window.showBossCheckToast("개인 비밀번호(PIN)를 입력해 주세요.", "⚠️");
+    }
+
+    const btn = document.getElementById("btnSubmitCancelCheckin");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "확인 중...";
+    }
+
+    try {
+      // 1) 본인 개인 비밀번호(PIN) 검증
+      const memberRows = await apiRequest(
+        `guild_members?name=eq.${encodeURIComponent(myName)}&select=id,name,pin`
+      ).catch(() => []);
+      const me = Array.isArray(memberRows) ? memberRows[0] : null;
+      const savedPin = me ? (String(me.pin ?? "").trim() || "0000") : "";
+
+      if (!me || savedPin !== inputPin) {
+        if (pinInput) {
+          pinInput.value = "";
+          pinInput.focus();
+        }
+        return window.showBossCheckToast("❌ 개인 비밀번호(PIN)가 일치하지 않습니다.", "❌");
+      }
+
+      // 2) 취소 처리 실행
+      if (target.mode === "self") {
+        const latestRows = await apiRequest(`boss_participations?id=eq.${Number(target.raidId)}&select=id,members`);
+        if (!latestRows || latestRows.length === 0) {
+          window.closeCancelCheckinModal();
+          return window.showBossCheckToast("원본 토벌 기록을 찾을 수 없습니다.", "⚠️");
+        }
+        const members = parseRaidMembers(latestRows[0].members).filter(n => n !== myName);
+        await apiRequest(`boss_participations?id=eq.${Number(target.raidId)}`, "PATCH", {
+          members: members,
+          member_count: members.length
+        });
+        window.closeCancelCheckinModal();
+        window.showBossCheckToast(`[${target.bossName}] 셀프 등록이 취소되었습니다.`, "✅");
+      } else {
+        if (target.reqId > 0) {
+          await apiRequest(`boss_checkin_requests?id=eq.${Number(target.reqId)}`, "DELETE");
+        } else {
+          await apiRequest(
+            `boss_checkin_requests?raid_id=eq.${Number(target.raidId)}&applicant_name=eq.${encodeURIComponent(myName)}&status=eq.pending`,
+            "DELETE"
+          );
+        }
+        window.closeCancelCheckinModal();
+        window.showBossCheckToast(`[${target.bossName}] 참여 신청이 취소되었습니다.`, "✅");
+        if (typeof window.refreshGlobalNotiBell === "function") {
+          window.refreshGlobalNotiBell();
+        }
+      }
+
+      await window.loadBossCheckList();
+    } catch (err) {
+      window.showBossCheckToast("취소 처리 실패: " + err.message, "❌");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "취소 실행";
       }
     }
   };
