@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈 (셀프 등록 시간 연동)
+     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈 (셀프 등록 시간 & 최근 시간 이중 필터 적용)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_settings
      ========================================== -->
@@ -335,7 +335,8 @@
     }
 
     try {
-      const setRows = await apiRequest("guild_settings?key=in.(recent_boss_hours,self_checkin_minutes)&select=key,value").catch(() => []);
+      // 단순하고 안전한 설정 전체 조회로 최근 보스 표기 시간 및 셀프 등록 시간 확보
+      const setRows = await apiRequest("guild_settings?select=key,value").catch(() => []);
       let hours = 12;
       let selfMin = 5;
 
@@ -355,14 +356,22 @@
       const hoursBadge = document.getElementById("bossCheckHoursBadge");
       if (hoursBadge) hoursBadge.innerText = `최근 ${hours}시간`;
 
-      const cutoffIso = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+      const nowMs = Date.now();
+      const cutoffMs = nowMs - (hours * 60 * 60 * 1000);
+      const cutoffIso = new Date(cutoffMs).toISOString();
 
       const [raids, myReqs] = await Promise.all([
         apiRequest(`boss_participations?select=*&raid_time=gte.${encodeURIComponent(cutoffIso)}&order=raid_time.desc`).catch(() => []),
         apiRequest(`boss_checkin_requests?applicant_name=eq.${encodeURIComponent(myName)}&select=*&order=id.desc`).catch(() => [])
       ]);
 
-      window.bossCheckRaids = Array.isArray(raids) ? raids : [];
+      // 서버 쿼리 외에 JS에서 설정 시간(hours) 이내 항목만 한 번 더 이중 필터링
+      window.bossCheckRaids = (Array.isArray(raids) ? raids : []).filter(r => {
+        const refTimeRaw = r.raid_time || r.created_at;
+        const refMs = parseSafeTimestampMs(refTimeRaw);
+        if (!refMs) return false;
+        return refMs >= cutoffMs;
+      });
       window.bossCheckMyRequests = Array.isArray(myReqs) ? myReqs : [];
 
       window.renderBossCheckList(myName);
