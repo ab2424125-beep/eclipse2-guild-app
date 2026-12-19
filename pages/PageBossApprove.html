@@ -1,5 +1,6 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈 (관리자/지정 담당자 전용)
+     [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈
+     (다크 테마 승인/반려 확인 모달 & KST 9시간 오차 보정 적용)
      경로: pages/PageBossApprove.html
      연동 테이블: boss_checkin_requests, boss_participations, guild_settings
      ========================================== -->
@@ -135,6 +136,28 @@
     color: #f87171;
   }
 
+  /* 다크 테마 승인/반려 확인 모달 */
+  .approve-modal-backdrop {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(6, 10, 20, 0.85);
+    backdrop-filter: blur(7px);
+    z-index: 999999;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .approve-modal-box {
+    background: #0d1527;
+    border: 1.5px solid #10b981;
+    border-radius: 18px;
+    width: 100%; max-width: 390px;
+    padding: 20px 18px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.92);
+  }
+  .approve-modal-box.is-reject {
+    border-color: #f43f5e;
+  }
+
   .approve-toast {
     position: fixed;
     top: 24px; left: 50%;
@@ -197,6 +220,31 @@
   </div>
 </div>
 
+<!-- 다크 테마 승인 / 반려 확인 모달 -->
+<div id="modalBossApproveConfirm" class="approve-modal-backdrop" style="display: none;" onclick="if(event.target===this) window.closeBossApproveModal()">
+  <div class="approve-modal-box" id="bossApproveModalBox">
+    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+      <h6 class="fw-bold text-white m-0" id="bossApproveModalTitle">✅ 토벌 참여 승인 확인</h6>
+      <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="window.closeBossApproveModal()"></button>
+    </div>
+
+    <div class="p-2 rounded mb-3" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.8rem;" id="bossApproveModalInfo"></div>
+
+    <div class="text-white fw-bold mb-3" style="font-size: 0.92rem; line-height: 1.5; word-break: keep-all;" id="bossApproveModalQuestion">
+      이 신청을 승인하시겠습니까?
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm flex-fill fw-bold py-2" id="btnConfirmBossApproveAction" onclick="window.executeBossCheckinDecision()">
+        확인
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm flex-fill fw-bold py-2" onclick="window.closeBossApproveModal()">
+        취소
+      </button>
+    </div>
+  </div>
+</div>
+
 <div id="bossApproveToastBox" class="approve-toast">
   <span id="bossApproveToastIcon">✅</span>
   <span id="bossApproveToastMsg">알림</span>
@@ -205,6 +253,7 @@
 <script>
   window.bossApproveRequests = [];
   window.bossApproveCurrentTab = "pending";
+  window.bossApprovePendingAction = null; // { reqId, action }
   window.bossApproveToastTimer = null;
 
   function escapeApproveHtml(str) {
@@ -228,13 +277,46 @@
     return [];
   }
 
-  function formatApproveTime(isoStr) {
+  /**
+   * raid_time 전용 파서 (UTC Z / +00:00 제거 후 한국 시간 그대로 해석)
+   */
+  function parseApproveKstLocalMs(isoStr) {
+    if (!isoStr) return 0;
+    const raw = String(isoStr).trim();
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (m) {
+      const y = m[1], mo = m[2], d = m[3], h = m[4], mi = m[5], s = m[6] || "00";
+      const kstDate = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}+09:00`);
+      if (!isNaN(kstDate.getTime())) return kstDate.getTime();
+    }
+    const fallback = new Date(raw);
+    return !isNaN(fallback.getTime()) ? fallback.getTime() : 0;
+  }
+
+  function formatApproveTime(isoStr, isRaidTimeField = false) {
     if (!isoStr) return "-";
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return "-";
-    const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
-    const pad = n => (n < 10 ? "0" + n : n);
-    return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}(${dayNames[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const ms = isRaidTimeField ? parseApproveKstLocalMs(isoStr) : new Date(isoStr).getTime();
+    if (!ms || isNaN(ms)) return "-";
+
+    const d = new Date(ms);
+    const kstParts = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(d);
+
+    const getPart = (type) => kstParts.find(p => p.type === type)?.value || "";
+    const mo = getPart("month");
+    const day = getPart("day");
+    const wk = getPart("weekday");
+    let hh = getPart("hour");
+    if (hh === "24") hh = "00";
+    const mm = getPart("minute");
+    return `${mo}/${day}(${wk}) ${hh}:${mm}`;
   }
 
   window.showBossApproveToast = function(msg, icon = "✅") {
@@ -334,8 +416,8 @@
         statusPill = `<span class="approve-status-pill pill-pending">⏳ 승인대기</span>`;
         actionHtml = `
           <div class="approve-actions">
-            <button type="button" class="btn-approve-ok" onclick="window.processBossCheckinRequest(${Number(r.id)}, 'approve')">승인</button>
-            <button type="button" class="btn-approve-no" onclick="window.processBossCheckinRequest(${Number(r.id)}, 'reject')">반려</button>
+            <button type="button" class="btn-approve-ok" onclick="window.openBossApproveModal(${Number(r.id)}, 'approve')">승인</button>
+            <button type="button" class="btn-approve-no" onclick="window.openBossApproveModal(${Number(r.id)}, 'reject')">반려</button>
           </div>`;
       } else if (r.status === "approved") {
         statusPill = `<span class="approve-status-pill pill-approved">✅ 승인완료</span>`;
@@ -346,7 +428,7 @@
       }
 
       const processedAtLine = (r.status !== "pending" && r.processed_at)
-        ? ` · 처리시각: ${escapeApproveHtml(formatApproveTime(r.processed_at))}`
+        ? ` · 처리시각: ${escapeApproveHtml(formatApproveTime(r.processed_at, false))}`
         : "";
 
       return `
@@ -359,7 +441,7 @@
               <strong class="text-white">${escapeApproveHtml(r.boss_name)}</strong>
             </div>
             <div class="approve-sub-row">
-              토벌시각: ${escapeApproveHtml(formatApproveTime(r.raid_time))} · 신청시각: ${escapeApproveHtml(formatApproveTime(r.created_at))}${processedAtLine}
+              토벌시각: ${escapeApproveHtml(formatApproveTime(r.raid_time, true))} · 신청시각: ${escapeApproveHtml(formatApproveTime(r.created_at, false))}${processedAtLine}
             </div>
           </div>
           ${actionHtml}
@@ -367,22 +449,76 @@
     }).join("");
   };
 
-  window.processBossCheckinRequest = async function(reqId, action) {
+  window.openBossApproveModal = function(reqId, action) {
     const req = window.bossApproveRequests.find(x => Number(x.id) === Number(reqId));
     if (!req) return;
 
-    const actor = window.getApproveActorName();
     const isApprove = (action === "approve");
-    const confirmMsg = isApprove
-      ? `[${req.applicant_name}] 님을 [${req.boss_name}] 토벌 참여자 명단에 추가하고 승인하시겠습니까?`
-      : `[${req.applicant_name}] 님의 [${req.boss_name}] 참여 체크 신청을 반려하시겠습니까?`;
+    window.bossApprovePendingAction = { reqId: Number(reqId), action: action };
 
-    if (!confirm(confirmMsg)) return;
+    const modalBox = document.getElementById("bossApproveModalBox");
+    const titleEl = document.getElementById("bossApproveModalTitle");
+    const infoEl = document.getElementById("bossApproveModalInfo");
+    const questionEl = document.getElementById("bossApproveModalQuestion");
+    const confirmBtn = document.getElementById("btnConfirmBossApproveAction");
+
+    if (modalBox) modalBox.classList.toggle("is-reject", !isApprove);
+    if (titleEl) {
+      titleEl.innerHTML = isApprove
+        ? `<i class="fa-solid fa-circle-check text-success me-1"></i> 토벌 참여 승인 확인`
+        : `<i class="fa-solid fa-circle-xmark text-danger me-1"></i> 토벌 참여 반려 확인`;
+    }
+    if (infoEl) {
+      infoEl.innerHTML = `
+        <div>• <strong>신청자:</strong> <span class="text-info fw-bold">${escapeApproveHtml(req.applicant_name)}</span></div>
+        <div>• <strong>대상 보스:</strong> <span class="text-white fw-bold">${escapeApproveHtml(req.boss_name)}</span></div>
+        <div>• <strong>토벌 시각:</strong> ${escapeApproveHtml(formatApproveTime(req.raid_time, true))}</div>
+      `;
+    }
+    if (questionEl) {
+      questionEl.innerText = isApprove
+        ? `[${req.applicant_name}] 님을 [${req.boss_name}] 토벌 참여자 명단에 추가하고 승인하시겠습니까?`
+        : `[${req.applicant_name}] 님의 [${req.boss_name}] 참여 체크 신청을 반려하시겠습니까?`;
+    }
+    if (confirmBtn) {
+      confirmBtn.className = isApprove
+        ? "btn btn-success btn-sm flex-fill fw-bold py-2"
+        : "btn btn-danger btn-sm flex-fill fw-bold py-2";
+      confirmBtn.innerText = isApprove ? "승인 확정" : "반려 확정";
+      confirmBtn.disabled = false;
+    }
+
+    document.getElementById("modalBossApproveConfirm").style.display = "flex";
+  };
+
+  window.closeBossApproveModal = function() {
+    window.bossApprovePendingAction = null;
+    document.getElementById("modalBossApproveConfirm").style.display = "none";
+  };
+
+  window.executeBossCheckinDecision = async function() {
+    const pending = window.bossApprovePendingAction;
+    if (!pending) return;
+
+    const req = window.bossApproveRequests.find(x => Number(x.id) === Number(pending.reqId));
+    if (!req) {
+      window.closeBossApproveModal();
+      return;
+    }
+
+    const actor = window.getApproveActorName();
+    const isApprove = (pending.action === "approve");
+    const confirmBtn = document.getElementById("btnConfirmBossApproveAction");
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = "처리 중...";
+    }
 
     try {
       if (isApprove) {
         const raids = await apiRequest(`boss_participations?id=eq.${Number(req.raid_id)}&select=id,members`);
         if (!raids || raids.length === 0) {
+          window.closeBossApproveModal();
           return window.showBossApproveToast("원본 보스 토벌 기록을 찾을 수 없습니다.", "⚠️");
         }
         const members = parseApproveMembers(raids[0].members);
@@ -401,6 +537,7 @@
         processed_at: new Date().toISOString()
       });
 
+      window.closeBossApproveModal();
       window.showBossApproveToast(
         isApprove
           ? `[${req.applicant_name}] 님 승인 및 참여 기록 반영 완료!`
@@ -414,6 +551,10 @@
       }
     } catch (err) {
       window.showBossApproveToast("처리 실패: " + err.message, "❌");
+    } finally {
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+      }
     }
   };
 
