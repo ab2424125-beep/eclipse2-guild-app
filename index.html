@@ -65,6 +65,47 @@
     }
     .btn-header-back:hover { background: rgba(56, 189, 248, 0.25); color: #ffffff; }
 
+    /* 우측 상단 통합 알림 종(🔔) 버튼 */
+    .btn-noti-bell {
+      position: relative;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      width: 30px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .btn-noti-bell:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .noti-bell-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 0.6rem;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      line-height: 16px;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0 4px;
+      border: 1.5px solid #060a14;
+      display: none;
+    }
+
     .btn-admin-pill {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.15);
@@ -92,7 +133,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .visit-counter-banner {
       background: #0b1324;
@@ -135,6 +176,35 @@
     }
     .btn-burst-call-banner:active {
       transform: scale(0.98);
+    }
+
+    /* 길드원목록 · 보스참여등록 바로 위 얇고 긴 '최근 보스 토벌 참여 체크 신청' 버튼 */
+    .btn-boss-checkin-banner {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(37, 99, 235, 0.14) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 11px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e0f2fe;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn-boss-checkin-banner:hover {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.26) 0%, rgba(37, 99, 235, 0.24) 100%);
+      border-color: #38bdf8;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .btn-boss-checkin-banner:active {
+      transform: scale(0.99);
     }
 
     .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
@@ -203,6 +273,53 @@
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
       text-align: center;
     }
+
+    /* 통합 알림 모달 아이템 */
+    .noti-item-row {
+      background: #080d1a;
+      border: 1px solid #1e2c47;
+      border-radius: 11px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .noti-item-row:hover {
+      border-color: #38bdf8;
+      background: #0f1a33;
+    }
+    .noti-item-row.is-unread {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .noti-item-row.is-burst { border-left: 3px solid #f43f5e; }
+    .noti-item-row.is-death { border-left: 3px solid #ef4444; }
+    .noti-item-row.is-checkin { border-left: 3px solid #f59e0b; }
+    .noti-item-row.is-approved { border-left: 3px solid #10b981; }
+    .noti-item-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .noti-item-body {
+      font-size: 0.73rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+    .noti-item-time {
+      font-size: 0.65rem;
+      color: #64748b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .btn-gate-init-pin {
       position: absolute;
       top: 14px;
@@ -246,17 +363,9 @@
       font-size: 0.84rem !important;
       color-scheme: dark;
     }
-    .input-custom-modal-text::placeholder {
-      color: #64748b !important;
-    }
-    .input-custom-modal-text:focus {
-      border-color: #38bdf8 !important;
-      outline: none !important;
-    }
-    select.input-custom-modal-text option {
-      background-color: #0d1527;
-      color: #ffffff;
-    }
+    .input-custom-modal-text::placeholder { color: #64748b !important; }
+    .input-custom-modal-text:focus { border-color: #38bdf8 !important; outline: none !important; }
+    select.input-custom-modal-text option { background-color: #0d1527; color: #ffffff; }
 
     .btn-emergency-icon {
       background: rgba(239, 68, 68, 0.15);
@@ -268,10 +377,7 @@
       cursor: pointer;
       transition: all 0.15s;
     }
-    .btn-emergency-icon:hover {
-      background: #ef4444;
-      color: #ffffff;
-    }
+    .btn-emergency-icon:hover { background: #ef4444; color: #ffffff; }
 
     .self-checkin-box {
       background: #0d1527;
@@ -296,7 +402,7 @@
       margin-bottom: 12px;
     }
 
-    /* 접이식 길드 경매 미니 플로팅 버튼 (4방향 지원 + PC 중앙 520px 영역 안쪽 정렬) */
+    /* 접이식 길드 경매 미니 플로팅 버튼 */
     .floating-auction-wrap {
       position: fixed;
       z-index: 9990;
@@ -311,84 +417,22 @@
       overflow: hidden;
       user-select: none;
     }
-
-    .floating-auction-wrap.pos-bottom-right {
-      bottom: 16px;
-      right: max(12px, calc(50vw - 260px + 12px));
-    }
-    .floating-auction-wrap.pos-top-right {
-      top: 56px;
-      right: max(12px, calc(50vw - 260px + 12px));
-    }
+    .floating-auction-wrap.pos-bottom-right { bottom: 16px; right: max(12px, calc(50vw - 260px + 12px)); }
+    .floating-auction-wrap.pos-top-right { top: 56px; right: max(12px, calc(50vw - 260px + 12px)); }
     .floating-auction-wrap.pos-bottom-right.is-collapsed,
-    .floating-auction-wrap.pos-top-right.is-collapsed {
-      right: max(0px, calc(50vw - 260px));
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
-      border-right: none;
-    }
-
-    .floating-auction-wrap.pos-bottom-left {
-      bottom: 16px;
-      left: max(12px, calc(50vw - 260px + 12px));
-      flex-direction: row-reverse;
-    }
-    .floating-auction-wrap.pos-top-left {
-      top: 56px;
-      left: max(12px, calc(50vw - 260px + 12px));
-      flex-direction: row-reverse;
-    }
+    .floating-auction-wrap.pos-top-right.is-collapsed { right: max(0px, calc(50vw - 260px)); border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none; }
+    .floating-auction-wrap.pos-bottom-left { bottom: 16px; left: max(12px, calc(50vw - 260px + 12px)); flex-direction: row-reverse; }
+    .floating-auction-wrap.pos-top-left { top: 56px; left: max(12px, calc(50vw - 260px + 12px)); flex-direction: row-reverse; }
     .floating-auction-wrap.pos-bottom-left.is-collapsed,
-    .floating-auction-wrap.pos-top-left.is-collapsed {
-      left: max(0px, calc(50vw - 260px));
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
-      border-left: none;
-    }
+    .floating-auction-wrap.pos-top-left.is-collapsed { left: max(0px, calc(50vw - 260px)); border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: none; }
 
-    .floating-auction-main-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      color: #fbbf24;
-      font-size: 0.78rem;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .floating-auction-main-btn:hover {
-      background: rgba(245, 158, 11, 0.15);
-    }
-    .floating-auction-badge {
-      background: #ef4444;
-      color: #ffffff;
-      font-size: 0.66rem;
-      font-weight: 800;
-      padding: 1px 6px;
-      border-radius: 10px;
-    }
-    .floating-auction-toggle-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: none;
-      border-left: 1px solid rgba(245, 158, 11, 0.3);
-      color: #94a3b8;
-      padding: 8px 8px;
-      font-size: 0.72rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .floating-auction-main-btn { display: flex; align-items: center; gap: 6px; padding: 8px 12px; color: #fbbf24; font-size: 0.78rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .floating-auction-main-btn:hover { background: rgba(245, 158, 11, 0.15); }
+    .floating-auction-badge { background: #ef4444; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 1px 6px; border-radius: 10px; }
+    .floating-auction-toggle-btn { background: rgba(255, 255, 255, 0.05); border: none; border-left: 1px solid rgba(245, 158, 11, 0.3); color: #94a3b8; padding: 8px 8px; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .floating-auction-wrap.pos-bottom-left .floating-auction-toggle-btn,
-    .floating-auction-wrap.pos-top-left .floating-auction-toggle-btn {
-      border-left: none;
-      border-right: 1px solid rgba(245, 158, 11, 0.3);
-    }
-    .floating-auction-toggle-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
-    }
+    .floating-auction-wrap.pos-top-left .floating-auction-toggle-btn { border-left: none; border-right: 1px solid rgba(245, 158, 11, 0.3); }
+    .floating-auction-toggle-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
 
     .custom-global-toast {
       position: fixed;
@@ -428,6 +472,7 @@
       .visit-value { font-size: 0.72rem; }
       .visit-value strong { font-size: 0.84rem; }
       .btn-burst-call-banner { font-size: 0.75rem; padding: 9px 8px; }
+      .btn-boss-checkin-banner { font-size: 0.76rem; padding: 7px 12px; }
       .dash-menu-card { padding: 16px 8px; border-radius: 14px; }
       .menu-icon-box { width: 40px; height: 40px; font-size: 1.15rem; margin-bottom: 8px; }
       .dash-menu-title { font-size: 0.86rem; }
@@ -455,6 +500,10 @@
       <button type="button" class="btn-header-back" id="btnHeaderBack" style="display: none;" onclick="goHome()">
         <i class="fa-solid fa-arrow-left"></i><span>뒤로</span>
       </button>
+      <button type="button" class="btn-noti-bell" id="btnNotiBell" title="최근 알림 목록" onclick="openNotiBellModal()" style="display: none;">
+        <i class="fa-solid fa-bell"></i>
+        <span class="noti-bell-badge" id="notiBellBadge">0</span>
+      </button>
       <button type="button" class="btn-admin-pill" id="btnAdminAuthStatus" onclick="handleHeaderAuthButtonClick()">
         <i class="fa-solid fa-lock"></i><span>로그인</span>
       </button>
@@ -479,6 +528,15 @@
           <span>버스트콜</span>
         </button>
       </div>
+
+      <!-- 길드원목록 · 보스참여등록 바로 위 얇고 긴 버튼 -->
+      <button type="button" class="btn-boss-checkin-banner" onclick="openModule('PageBossCheck')">
+        <span class="d-flex align-items-center gap-2">
+          <span>✅</span>
+          <span>최근 보스 토벌 참여 체크 신청</span>
+        </span>
+        <i class="fa-solid fa-chevron-right text-info" style="font-size: 0.72rem;"></i>
+      </button>
 
       <div class="dashboard-grid">
         <div class="dash-menu-card" onclick="openModule('PageMembers')">
@@ -596,7 +654,6 @@
         <input type="password" id="gateMemberPinInput" class="form-control input-pin-custom" maxlength="16" inputmode="numeric" placeholder="••••••" onkeypress="if(event.keyCode==13){ submitUnifiedLogin('gate'); }">
       </div>
 
-      <!-- 초기 비밀번호(0000) 등 동일 비번 중복 시에만 나타나는 예외 선택창 -->
       <div id="gateDuplicateSelectBox" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b;" class="p-2 rounded mb-2 text-start">
         <div class="text-warning fw-bold mb-1" style="font-size: 0.7rem;">⚠️ 동일한 초기 비밀번호를 사용 중인 길드원이 있습니다. 본인을 선택하세요:</div>
         <select id="gateDuplicateMemberSelect" class="form-select input-custom-modal-text"></select>
@@ -608,6 +665,28 @@
 
       <div class="text-secondary mt-3" style="font-size: 0.68rem;">
         * 한 번 인증하면 이 기기에서 자동 로그인이 유지됩니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔔 통합 최근 알림 목록 모달 -->
+  <div id="globalNotiBellModal" class="admin-auth-backdrop" style="display: none;" onclick="if(event.target===this) closeNotiBellModal()">
+    <div class="admin-auth-box" style="max-width: 390px; max-height: 82vh; display: flex; flex-direction: column; padding: 18px 16px;">
+      <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-size: 1.15rem;">🔔</span>
+          <h6 class="fw-bold text-white m-0" style="font-size: 0.95rem;">최근 알림 목록</h6>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-info btn-xs py-0 px-2" style="font-size: 0.7rem; white-space: nowrap;" onclick="markAllNotiAsRead()">
+            모두 읽음
+          </button>
+          <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="closeNotiBellModal()"></button>
+        </div>
+      </div>
+
+      <div id="globalNotiListContainer" style="overflow-y: auto; max-height: 58vh; padding-right: 2px;">
+        <div class="text-secondary small text-center py-4">알림을 불러오는 중...</div>
       </div>
     </div>
   </div>
@@ -684,7 +763,7 @@
     <span id="globalToastMsg">알림 내용</span>
   </div>
 
-  <!-- 통합 로그인 모달 (상단 [로그인] 클릭 시) -->
+  <!-- 통합 로그인 모달 -->
   <div id="globalAuthModal" class="admin-auth-backdrop" style="display: none;">
     <div class="admin-auth-box">
       <div class="d-flex justify-content-between align-items-center mb-3">
@@ -827,11 +906,11 @@
     var cachedGuildSettingsMap = {};
     var isAuctionFloatCollapsed = false;
     var currentAuctionFloatPos = "bottom-right";
-    var lastSeenBurstKey = localStorage.getItem("eclipse_last_seen_burst_key") || "";
+    var globalNotiItemsCache = [];
 
     const ADMIN_SESSION_DURATION_MS = 120 * 60 * 1000;
     const ADMIN_AUTO_EXTEND_THRESHOLD_MS = 15 * 60 * 1000;
-    const BURST_POLL_INTERVAL_MS = 18000; // Egress 절감을 위해 18초 주기 조회
+    const NOTI_POLL_INTERVAL_MS = 20000; // 통합 알림 종 갱신 주기 (20초)
 
     function openTtsStudio() {
       window.location.href = "https://raidonbot.onrender.com/tts?admin=1";
@@ -846,8 +925,28 @@
       window.location.href = `https://raidonbot.onrender.com/index.html?adminToken=${encodeURIComponent(adminToken)}`;
     }
 
+    function escapeGlobalHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatNotiRelativeTime(tsMs) {
+      if (!tsMs || isNaN(tsMs)) return "";
+      const diffMin = Math.floor((Date.now() - tsMs) / 60000);
+      if (diffMin < 1) return "방금 전";
+      if (diffMin < 60) return `${diffMin}분 전`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}시간 전`;
+      const d = new Date(tsMs);
+      return `${d.getMonth() + 1}/${d.getDate()}`;
+    }
+
     /* ==========================================
-       구버전 안드로이드 앱 강제 업데이트 체크 (전용 앱 WebView에서만 동작)
+       구버전 안드로이드 앱 강제 업데이트 체크
        ========================================== */
     function openPlayStoreForUpdate() {
       if (window.AndroidApp && typeof window.AndroidApp.openPlayStore === "function") {
@@ -860,13 +959,9 @@
     function checkLegacyAppForceUpdate(minVerStr) {
       const minVer = parseInt(minVerStr || "0", 10) || 0;
       if (minVer <= 0) return;
-
-      if (!window.AndroidApp || typeof window.AndroidApp.getAppVersionCode !== "function") {
-        return;
-      }
+      if (!window.AndroidApp || typeof window.AndroidApp.getAppVersionCode !== "function") return;
 
       const curVer = Number(window.AndroidApp.getAppVersionCode()) || 0;
-
       if (curVer < minVer) {
         const modal = document.getElementById("forceAppUpdateModal");
         if (modal) modal.style.display = "flex";
@@ -918,16 +1013,212 @@
       } catch (e) {}
     }
 
+    /* ==========================================
+       🔔 통합 알림 종 시스템 (중복 팝업 제거 · 버스트콜/사망/참여신청/승인완료 피드백 통합)
+       ========================================== */
+    function getNotiReadSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem("eclipse_read_noti_ids") || "[]");
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveNotiReadSet(readSet) {
+      const trimmed = Array.from(readSet).slice(-120);
+      localStorage.setItem("eclipse_read_noti_ids", JSON.stringify(trimmed));
+    }
+
+    window.refreshGlobalNotiBell = async function() {
+      const bellBtn = document.getElementById("btnNotiBell");
+      const badge = document.getElementById("notiBellBadge");
+      const me = getLoggedMemberInfo();
+      const isAdmin = isAdminLoggedIn();
+
+      if (!bellBtn) return;
+      if (!me && !isAdmin) {
+        bellBtn.style.display = "none";
+        return;
+      }
+      bellBtn.style.display = "inline-flex";
+
+      if (document.hidden) return;
+
+      const myName = me ? (me.name || "").trim() : "";
+      const prefs = me ? JSON.parse(localStorage.getItem(`eclipse_noti_prefs_${me.id}`) || "{}") : {};
+      const items = [];
+
+      try {
+        // 1) 지정 승인 담당자 목록 확인
+        let isDesignatedApprover = isAdmin;
+        if (!isDesignatedApprover && myName) {
+          const rawAdmins = cachedGuildSettingsMap["boss_approve_admins"];
+          let adminsArr = [];
+          if (rawAdmins) {
+            try { adminsArr = JSON.parse(rawAdmins); } catch (e) {}
+          } else {
+            const adminRows = await apiRequest("guild_settings?key=eq.boss_approve_admins&select=value").catch(() => []);
+            if (adminRows && adminRows.length > 0 && adminRows[0].value) {
+              cachedGuildSettingsMap["boss_approve_admins"] = adminRows[0].value;
+              try { adminsArr = JSON.parse(adminRows[0].value); } catch (e) {}
+            }
+          }
+          if (Array.isArray(adminsArr) && adminsArr.map(s => String(s || "").trim()).includes(myName)) {
+            isDesignatedApprover = true;
+          }
+        }
+
+        // 2) 최근 버스트콜 / 1:1 사망 기상호출 조회
+        const burstRows = await apiRequest("guild_settings?key=like.burst_log_%25&select=key,value&order=key.desc&limit=10").catch(() => []);
+        (burstRows || []).forEach(row => {
+          try {
+            const data = JSON.parse(row.value || "{}");
+            if (!data || !data.title) return;
+            if (myName && data.sender === myName) return;
+
+            const ts = Number(data.ts) || Number(String(row.key).replace("burst_log_", "")) || Date.now();
+            if (data.type === "death") {
+              if (!myName || data.target_member !== myName) return;
+              if (prefs.deathAlert === false) return;
+              items.push({
+                id: `burst_${row.key}`,
+                type: "death",
+                title: data.title,
+                body: data.content || "긴급 기상 호출이 도착했습니다.",
+                ts,
+                targetPage: "PageBurstCall"
+              });
+            } else {
+              if (prefs.burstCall === false) return;
+              items.push({
+                id: `burst_${row.key}`,
+                type: "burst",
+                title: data.title,
+                body: data.content || "긴급 버스트콜이 도착했습니다.",
+                ts,
+                targetPage: "PageBurstCall"
+              });
+            }
+          } catch (e) {}
+        });
+
+        // 3) 관리자 / 지정 담당자용: 대기 중인 보스 토벌 참여 체크 신청
+        if (isDesignatedApprover) {
+          const pendingReqs = await apiRequest("boss_checkin_requests?status=eq.pending&select=id,boss_name,applicant_name,created_at&order=created_at.desc&limit=15").catch(() => []);
+          (pendingReqs || []).forEach(req => {
+            items.push({
+              id: `checkin_pending_${req.id}`,
+              type: "checkin",
+              title: "📋 보스 토벌 참여 신청 대기",
+              body: `[${req.applicant_name}] 님이 [${req.boss_name}] 참여 체크 승인을 요청했습니다.`,
+              ts: req.created_at ? new Date(req.created_at).getTime() : Date.now(),
+              targetPage: "PageBossApprove"
+            });
+          });
+        }
+
+        // 4) 신청자 본인용: [보스명] 토벌등록이 승인이 완료되었습니다. 피드백 알림
+        if (myName) {
+          const approvedReqs = await apiRequest(
+            `boss_checkin_requests?applicant_name=eq.${encodeURIComponent(myName)}&status=eq.approved&select=id,boss_name,processed_at,created_at&order=processed_at.desc.nullslast,id.desc&limit=10`
+          ).catch(() => []);
+          (approvedReqs || []).forEach(req => {
+            const tStr = req.processed_at || req.created_at;
+            items.push({
+              id: `checkin_approved_${req.id}`,
+              type: "approved",
+              title: "✅ 토벌 참여 승인 완료",
+              body: `[${req.boss_name}] 토벌등록이 승인이 완료되었습니다.`,
+              ts: tStr ? new Date(tStr).getTime() : Date.now(),
+              targetPage: "PageRecords"
+            });
+          });
+        }
+
+        items.sort((a, b) => b.ts - a.ts);
+        globalNotiItemsCache = items.slice(0, 25);
+
+        const readSet = getNotiReadSet();
+        const unreadCount = globalNotiItemsCache.filter(item => !readSet.has(item.id)).length;
+
+        if (badge) {
+          if (unreadCount > 0) {
+            badge.innerText = unreadCount > 99 ? "99+" : String(unreadCount);
+            badge.style.display = "inline-block";
+          } else {
+            badge.style.display = "none";
+          }
+        }
+      } catch (e) {}
+    };
+
+    async function openNotiBellModal() {
+      const modal = document.getElementById("globalNotiBellModal");
+      const container = document.getElementById("globalNotiListContainer");
+      if (!modal || !container) return;
+
+      modal.style.display = "flex";
+      await window.refreshGlobalNotiBell();
+
+      const readSet = getNotiReadSet();
+      if (!globalNotiItemsCache || globalNotiItemsCache.length === 0) {
+        container.innerHTML = `<div class="text-secondary small text-center py-4">최근 도착한 알림이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = globalNotiItemsCache.map((item, idx) => {
+        const isUnread = !readSet.has(item.id);
+        return `
+          <div class="noti-item-row is-${item.type} ${isUnread ? 'is-unread' : ''}" onclick="handleNotiItemClick(${idx})">
+            <div class="noti-item-title">
+              <span class="text-truncate">${isUnread ? '🔵 ' : ''}${escapeGlobalHtml(item.title)}</span>
+              <span class="noti-item-time">${escapeGlobalHtml(formatNotiRelativeTime(item.ts))}</span>
+            </div>
+            <div class="noti-item-body">${escapeGlobalHtml(item.body)}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function closeNotiBellModal() {
+      const modal = document.getElementById("globalNotiBellModal");
+      if (modal) modal.style.display = "none";
+    }
+
+    function handleNotiItemClick(idx) {
+      const item = globalNotiItemsCache[idx];
+      if (!item) return;
+
+      const readSet = getNotiReadSet();
+      readSet.add(item.id);
+      saveNotiReadSet(readSet);
+      closeNotiBellModal();
+      window.refreshGlobalNotiBell();
+
+      if (item.targetPage) {
+        openModule(item.targetPage);
+      }
+    }
+
+    function markAllNotiAsRead() {
+      const readSet = getNotiReadSet();
+      globalNotiItemsCache.forEach(item => readSet.add(item.id));
+      saveNotiReadSet(readSet);
+      const badge = document.getElementById("notiBellBadge");
+      if (badge) badge.style.display = "none";
+      const container = document.getElementById("globalNotiListContainer");
+      if (container) {
+        container.querySelectorAll(".noti-item-row.is-unread").forEach(el => {
+          el.classList.remove("is-unread");
+        });
+      }
+      showGlobalToast("모든 알림을 읽음 처리했습니다.", "✅");
+    }
+
     function validateGatePinRules(pin) {
-      if (!/^\d+$/.test(pin)) {
-        return "비밀번호는 숫자만 입력 가능합니다.";
-      }
-      if (pin.length < 6) {
-        return "비밀번호는 숫자 6자리 이상이어야 합니다.";
-      }
-      if (/(\d)\1\1/.test(pin)) {
-        return "동일한 숫자를 3회 이상 연속으로 사용할 수 없습니다 (예: 000, 111).";
-      }
+      if (!/^\d+$/.test(pin)) return "비밀번호는 숫자만 입력 가능합니다.";
+      if (pin.length < 6) return "비밀번호는 숫자 6자리 이상이어야 합니다.";
+      if (/(\d)\1\1/.test(pin)) return "동일한 숫자를 3회 이상 연속으로 사용할 수 없습니다 (예: 000, 111).";
       for (let i = 0; i < pin.length - 2; i++) {
         const c1 = parseInt(pin[i], 10);
         const c2 = parseInt(pin[i + 1], 10);
@@ -946,9 +1237,7 @@
 
       if (oldInput) oldInput.value = "0000";
       if (newInput) newInput.value = "";
-      if (sel) {
-        sel.innerHTML = `<option value="">초기 비번 길드원 불러오는 중...</option>`;
-      }
+      if (sel) sel.innerHTML = `<option value="">초기 비번 길드원 불러오는 중...</option>`;
 
       document.getElementById("initialPinSetupModal").style.display = "flex";
 
@@ -1015,9 +1304,7 @@
           return alert("⚠️ 이미 비밀번호가 변경된 계정입니다. 변경하신 비밀번호로 로그인해주세요.");
         }
 
-        await apiRequest(`guild_members?id=eq.${encodeURIComponent(target.id)}`, "PATCH", {
-          pin: newPin
-        });
+        await apiRequest(`guild_members?id=eq.${encodeURIComponent(target.id)}`, "PATCH", { pin: newPin });
 
         localStorage.setItem("eclipse_member_id", String(target.id));
         localStorage.setItem("eclipse_member_name", target.name);
@@ -1026,6 +1313,7 @@
         closeInitialPinSetupModal();
         checkMemberLoginGate();
         syncMemberToAndroidService();
+        window.refreshGlobalNotiBell();
         showGlobalToast(`🎉 [${target.name}] 님 비밀번호 설정 및 로그인 완료!`, "✅");
 
         const hash = window.location.hash.replace("#", "");
@@ -1060,9 +1348,12 @@
         if (gateView) gateView.style.display = "none";
         if (mainContainer) mainContainer.style.display = "block";
         syncMemberToAndroidService();
+        window.refreshGlobalNotiBell();
       } else {
         if (mainContainer) mainContainer.style.display = "none";
         if (gateView) gateView.style.display = "block";
+        const bellBtn = document.getElementById("btnNotiBell");
+        if (bellBtn) bellBtn.style.display = "none";
       }
       updateAdminAuthUI();
     }
@@ -1108,7 +1399,6 @@
       if (!pin) return alert("비밀번호(PIN)를 입력해주세요.");
 
       try {
-        // 1) 길드원 개인 PIN 조회
         const matchedMembers = await apiRequest(`guild_members?pin=eq.${encodeURIComponent(pin)}&select=id,name,role`);
 
         if (Array.isArray(matchedMembers) && matchedMembers.length > 0) {
@@ -1138,6 +1428,7 @@
           closeGlobalAuthModal();
           checkMemberLoginGate();
           syncMemberToAndroidService();
+          window.refreshGlobalNotiBell();
           showGlobalToast(`👋 [${chosen.name}] 님 환영합니다!`, "✅");
 
           const hash = window.location.hash.replace("#", "");
@@ -1147,7 +1438,6 @@
           return;
         }
 
-        // 2) 길드원 개인 PIN이 아니면 관리자 PIN 검증
         const adminRes = await apiRequest("rpc/verify_admin_pin", "POST", { input_pin: pin });
         if (adminRes && adminRes.success) {
           sessionStorage.setItem("admin_auth", "true");
@@ -1158,6 +1448,7 @@
           if (dupBox) dupBox.style.display = "none";
           closeGlobalAuthModal();
           checkMemberLoginGate();
+          window.refreshGlobalNotiBell();
 
           if (adminRes.role === "super") {
             showGlobalToast("👑 슈퍼관리자(Master)로 인증되었습니다.");
@@ -1176,56 +1467,6 @@
       } catch (err) {
         alert("인증 오류: " + err.message);
       }
-    }
-
-    /* ==========================================
-       🚨 실시간 버스트콜 & 1:1 사망 기상호출 감지 (기기 기본 시스템 알림 연동)
-       ========================================== */
-    async function pollIncomingBurstAlerts() {
-      if (document.hidden) return;
-      const me = getLoggedMemberInfo();
-      const isAdmin = isAdminLoggedIn();
-      if (!me && !isAdmin) return;
-
-      try {
-        const rows = await apiRequest("guild_settings?key=like.burst_log_%25&select=key,value&order=key.desc&limit=3");
-        if (!rows || rows.length === 0) return;
-
-        rows.sort((a, b) => String(a.key).localeCompare(String(b.key)));
-
-        if (!lastSeenBurstKey) {
-          lastSeenBurstKey = rows[rows.length - 1].key;
-          localStorage.setItem("eclipse_last_seen_burst_key", lastSeenBurstKey);
-          return;
-        }
-
-        const prefs = me ? JSON.parse(localStorage.getItem(`eclipse_noti_prefs_${me.id}`) || "{}") : {};
-
-        for (const row of rows) {
-          if (!row.key || row.key <= lastSeenBurstKey) continue;
-
-          lastSeenBurstKey = row.key;
-          localStorage.setItem("eclipse_last_seen_burst_key", row.key);
-
-          const data = JSON.parse(row.value || "{}");
-          if (!data || !data.title) continue;
-
-          if (me && data.sender === me.name) continue;
-
-          if (data.type === "death") {
-            if (!me || data.target_member !== me.name) continue;
-            if (prefs.deathAlert === false) continue;
-          } else {
-            if (prefs.burstCall === false) continue;
-          }
-
-          if (!window.AndroidApp && "Notification" in window && Notification.permission === "granted") {
-            new Notification(data.title, { body: data.content });
-          }
-
-          showGlobalToast(`${data.title} - ${data.content}`, "🚨");
-        }
-      } catch (e) {}
     }
 
     function updateFloatingAuctionArrowIcon() {
@@ -1260,9 +1501,7 @@
       try {
         if (forceRefreshSettings || cachedGuildSettingsMap["use_guild_auction"] === undefined) {
           const rows = await apiRequest("guild_settings?key=in.(use_guild_auction,auction_float_position)&select=key,value");
-          (rows || []).forEach(r => {
-            cachedGuildSettingsMap[r.key] = r.value;
-          });
+          (rows || []).forEach(r => { cachedGuildSettingsMap[r.key] = r.value; });
         }
 
         const enabled = (cachedGuildSettingsMap["use_guild_auction"] === "true");
@@ -1319,11 +1558,7 @@
 
     function runCurrentModuleCleanup() {
       if (typeof window.__currentModuleCleanup === "function") {
-        try {
-          window.__currentModuleCleanup();
-        } catch (e) {
-          console.warn("모듈 정리 중 예외 발생:", e);
-        }
+        try { window.__currentModuleCleanup(); } catch (e) { console.warn("모듈 정리 중 예외 발생:", e); }
         window.__currentModuleCleanup = null;
       }
     }
@@ -1339,9 +1574,7 @@
       toast.classList.add("show");
 
       if (globalToastTimer) clearTimeout(globalToastTimer);
-      globalToastTimer = setTimeout(() => {
-        toast.classList.remove("show");
-      }, 2600);
+      globalToastTimer = setTimeout(() => { toast.classList.remove("show"); }, 2600);
     }
 
     function getAuthStatus() {
@@ -1358,14 +1591,8 @@
       };
     }
 
-    function isAdminLoggedIn() {
-      return getAuthStatus().isAuth;
-    }
-
-    function isSuperAdminLoggedIn() {
-      const status = getAuthStatus();
-      return status.isAuth && status.role === "super";
-    }
+    function isAdminLoggedIn() { return getAuthStatus().isAuth; }
+    function isSuperAdminLoggedIn() { const status = getAuthStatus(); return status.isAuth && status.role === "super"; }
 
     function touchAdminSessionIfNearExpiry() {
       const status = getAuthStatus();
@@ -1425,11 +1652,8 @@
           sessionStorage.removeItem("admin_auth_expire");
           updateAdminAuthUI();
           showGlobalToast("관리자 권한 시간이 만료되어 일반 길드원 모드로 전환되었습니다.", "🔒");
-          if (currentActiveModule === "PageSettings") {
-            goHome();
-          } else if (currentActiveModule) {
-            openModule(currentActiveModule, false);
-          }
+          if (currentActiveModule === "PageSettings") goHome();
+          else if (currentActiveModule) openModule(currentActiveModule, false);
         } else {
           updateAdminAuthUI();
         }
@@ -1439,11 +1663,7 @@
     }
 
     function handleAdminAuthToggle() {
-      if (isAdminLoggedIn()) {
-        openAdminSessionManageModal();
-        return;
-      }
-
+      if (isAdminLoggedIn()) { openAdminSessionManageModal(); return; }
       const modal = document.getElementById("globalAuthModal");
       const pinInput = document.getElementById("globalAuthPinInput");
       const dupBox = document.getElementById("modalDuplicateSelectBox");
@@ -1457,24 +1677,16 @@
       const isSuper = isSuperAdminLoggedIn();
       const expireAt = parseInt(sessionStorage.getItem("admin_auth_expire") || "0", 10);
       const remainingMin = Math.max(1, Math.round((expireAt - Date.now()) / 60000));
-
       document.getElementById("sessionManageRoleEmoji").innerText = isSuper ? "👑" : "🛡️";
       document.getElementById("sessionManageRoleTitle").innerText = isSuper ? "슈퍼관리자 인증 유지 중" : "관리자 인증 유지 중";
-      document.getElementById("sessionManageRemainDesc").innerHTML =
-        `현재 남은 로그인 시간: <strong class="text-info">${remainingMin}분</strong><br>시간을 연장하거나 관리자 권한을 해제할 수 있습니다.`;
-
+      document.getElementById("sessionManageRemainDesc").innerHTML = `현재 남은 로그인 시간: <strong class="text-info">${remainingMin}분</strong><br>시간을 연장하거나 관리자 권한을 해제할 수 있습니다.`;
       document.getElementById("adminSessionManageModal").style.display = "flex";
     }
 
-    function closeAdminSessionManageModal() {
-      document.getElementById("adminSessionManageModal").style.display = "none";
-    }
+    function closeAdminSessionManageModal() { document.getElementById("adminSessionManageModal").style.display = "none"; }
 
     function extendAdminSessionTime() {
-      if (!isAdminLoggedIn()) {
-        closeAdminSessionManageModal();
-        return;
-      }
+      if (!isAdminLoggedIn()) { closeAdminSessionManageModal(); return; }
       sessionStorage.setItem("admin_auth_expire", String(Date.now() + ADMIN_SESSION_DURATION_MS));
       updateAdminAuthUI();
       closeAdminSessionManageModal();
@@ -1488,34 +1700,22 @@
       sessionStorage.removeItem("admin_auth_expire");
       checkMemberLoginGate();
       showGlobalToast("관리자 권한이 해제되었습니다.");
-      if (currentActiveModule === "PageSettings") {
-        goHome();
-      } else if (currentActiveModule) {
-        openModule(currentActiveModule, false);
-      }
+      if (currentActiveModule === "PageSettings") goHome();
+      else if (currentActiveModule) openModule(currentActiveModule, false);
     }
 
-    function closeGlobalAuthModal() {
-      document.getElementById("globalAuthModal").style.display = "none";
-    }
-
+    function closeGlobalAuthModal() { document.getElementById("globalAuthModal").style.display = "none"; }
     function openGlobalRecoveryModal() {
       closeGlobalAuthModal();
       document.getElementById("globalRecoveryKeyInput").value = "";
       document.getElementById("globalRecoveryModal").style.display = "flex";
       setTimeout(() => document.getElementById("globalRecoveryKeyInput").focus(), 100);
     }
-
-    function closeGlobalRecoveryModal() {
-      document.getElementById("globalRecoveryModal").style.display = "none";
-    }
+    function closeGlobalRecoveryModal() { document.getElementById("globalRecoveryModal").style.display = "none"; }
 
     async function submitGlobalRecoveryReset() {
       const inputCode = document.getElementById("globalRecoveryKeyInput").value.trim();
-      if (!inputCode) {
-        return alert("시크릿 코드를 입력해주세요.");
-      }
-
+      if (!inputCode) return alert("시크릿 코드를 입력해주세요.");
       try {
         const res = await apiRequest("rpc/reset_master_key_emergency", "POST", { secret_code: inputCode });
         if (res && res.success) {
@@ -1525,9 +1725,7 @@
         } else {
           alert("❌ " + (res?.message || "비상 복구 시크릿 코드가 올바르지 않습니다."));
         }
-      } catch (err) {
-        alert("초기화 실패: " + err.message);
-      }
+      } catch (err) { alert("초기화 실패: " + err.message); }
     }
 
     async function initSystemSettings() {
@@ -1537,61 +1735,41 @@
       const todayKst = `${kstTime.getFullYear()}-${pad(kstTime.getMonth() + 1)}-${pad(kstTime.getDate())}`;
 
       let finalVisitCount = 1;
-
       try {
         const settings = await apiRequest("guild_settings?key=not.like.burst_log_%25&select=key,value");
         if (settings && settings.length > 0) {
-          settings.forEach(s => {
-            cachedGuildSettingsMap[s.key] = s.value;
-          });
+          settings.forEach(s => { cachedGuildSettingsMap[s.key] = s.value; });
 
           if (cachedGuildSettingsMap['guild_name']) {
             const guildName = cachedGuildSettingsMap['guild_name'];
             document.getElementById("topHeaderTitle").innerText = `${guildName} 길드관리`;
             document.title = `ECLIPSE ${guildName} 길드관리`;
           }
-
           if (cachedGuildSettingsMap['android_min_version']) {
             checkLegacyAppForceUpdate(cachedGuildSettingsMap['android_min_version']);
           }
         }
 
-        const rpcCount = await apiRequest("rpc/increment_today_visits", "POST", {
-          p_today_kst: todayKst
-        });
-
-        if (typeof rpcCount === "number" && rpcCount > 0) {
-          finalVisitCount = rpcCount;
-        } else if (cachedGuildSettingsMap["today_visits"]) {
-          finalVisitCount = parseInt(cachedGuildSettingsMap["today_visits"], 10) || 1;
-        }
-      } catch (e) {
-        console.warn("방문자수 카운트 오류:", e);
-      }
+        const rpcCount = await apiRequest("rpc/increment_today_visits", "POST", { p_today_kst: todayKst });
+        if (typeof rpcCount === "number" && rpcCount > 0) finalVisitCount = rpcCount;
+        else if (cachedGuildSettingsMap["today_visits"]) finalVisitCount = parseInt(cachedGuildSettingsMap["today_visits"], 10) || 1;
+      } catch (e) { console.warn("방문자수 카운트 오류:", e); }
 
       const displayElem = document.getElementById("todayVisitCount");
-      if (displayElem) {
-        displayElem.innerText = finalVisitCount.toLocaleString();
-      }
+      if (displayElem) displayElem.innerText = finalVisitCount.toLocaleString();
 
       await window.refreshAuctionFloatingButton(false);
     }
 
     async function checkPermissionBeforeOpen(pageName) {
-      if (!getLoggedMemberInfo() && !isAdminLoggedIn()) {
-        checkMemberLoginGate();
-        return false;
-      }
-
+      if (!getLoggedMemberInfo() && !isAdminLoggedIn()) { checkMemberLoginGate(); return false; }
       if (isSuperAdminLoggedIn()) return true;
-      if (pageName === "PageBurstCall" || pageName === "PageMySettings" || pageName === "PageSettle" || pageName === "PageEvents" || pageName === "PageAuction") return true;
+      if (["PageBurstCall","PageMySettings","PageSettle","PageEvents","PageAuction","PageBossCheck","PageBossApprove"].includes(pageName)) return true;
 
       if (Object.keys(cachedGuildSettingsMap).length === 0) {
         try {
           const settings = await apiRequest("guild_settings?key=not.like.burst_log_%25&select=key,value");
-          if (settings && settings.length > 0) {
-            settings.forEach(s => cachedGuildSettingsMap[s.key] = s.value);
-          }
+          if (settings && settings.length > 0) settings.forEach(s => cachedGuildSettingsMap[s.key] = s.value);
         } catch (e) {}
       }
 
@@ -1608,7 +1786,6 @@
           return false;
         }
       }
-
       return true;
     }
 
@@ -1618,11 +1795,8 @@
       if (pageName === "PageSettings") {
         if (!isAdminLoggedIn()) {
           showGlobalToast("⚠️ 시스템설정은 관리자 권한 활성화 후 진입할 수 있습니다.", "🔒");
-          if (getLoggedMemberInfo()) {
-            openModule("PageMySettings", pushHistory);
-          } else {
-            handleAdminAuthToggle();
-          }
+          if (getLoggedMemberInfo()) openModule("PageMySettings", pushHistory);
+          else handleAdminAuthToggle();
           return;
         }
       }
@@ -1637,10 +1811,7 @@
       document.getElementById("detailPageView").style.display = "block";
       document.getElementById("btnHeaderBack").style.display = "inline-flex";
 
-      if (pushHistory) {
-        history.pushState({ page: pageName }, "", `#${pageName}`);
-      }
-
+      if (pushHistory) history.pushState({ page: pageName }, "", `#${pageName}`);
       window.refreshAuctionFloatingButton(false);
 
       const container = document.getElementById("moduleContentArea");
@@ -1658,11 +1829,8 @@
         scripts.forEach(s => {
           const newScript = document.createElement("script");
           newScript.className = "dynamic-module-script";
-          if (s.src) {
-            newScript.src = s.src;
-          } else {
-            newScript.textContent = s.textContent;
-          }
+          if (s.src) newScript.src = s.src;
+          else newScript.textContent = s.textContent;
           document.body.appendChild(newScript);
         });
       } catch (err) {
@@ -1679,13 +1847,9 @@
       document.getElementById("detailPageView").style.display = "none";
       document.getElementById("homeDashboardView").style.display = "block";
       document.getElementById("moduleContentArea").innerHTML = "";
-
       document.querySelectorAll(".dynamic-module-script").forEach(el => el.remove());
 
-      if (pushHistory && window.location.hash) {
-        history.pushState(null, "", window.location.pathname);
-      }
-
+      if (pushHistory && window.location.hash) history.pushState(null, "", window.location.pathname);
       checkMemberLoginGate();
       window.refreshAuctionFloatingButton(false);
     }
@@ -1693,18 +1857,15 @@
     async function checkSelfCheckinUrlHash() {
       const hash = window.location.hash;
       if (!hash || !hash.includes("SelfCheckin")) return;
-
       const aucWrap = document.getElementById("floatingAuctionWrap");
       if (aucWrap) aucWrap.style.display = "none";
 
       const paramsPart = hash.split("?")[1];
       if (!paramsPart) return;
-
       const params = new URLSearchParams(paramsPart);
       const raidId = params.get("id");
       const createdTime = parseInt(params.get("t"), 10) || 0;
       const urlMinutes = parseInt(params.get("m"), 10) || 0;
-
       if (!raidId || !createdTime) return;
 
       let limitMinutes = (urlMinutes >= 5 && urlMinutes <= 60) ? urlMinutes : 0;
@@ -1713,9 +1874,7 @@
           const minRow = await apiRequest("guild_settings?key=eq.self_checkin_minutes&select=value");
           if (minRow && minRow.length > 0) {
             const dbMin = parseInt(minRow[0].value, 10);
-            if (!isNaN(dbMin) && dbMin >= 5 && dbMin <= 60) {
-              limitMinutes = dbMin;
-            }
+            if (!isNaN(dbMin) && dbMin >= 5 && dbMin <= 60) limitMinutes = dbMin;
           }
         } catch (e) {}
       }
@@ -1723,7 +1882,6 @@
 
       const elapsedMs = Date.now() - createdTime;
       const expireLimitMs = limitMinutes * 60 * 1000;
-
       if (elapsedMs > expireLimitMs) {
         alert(`⚠️ 자가 추가 가능 시간(${limitMinutes}분)이 이미 만료되었습니다.\n명단 추가가 필요한 경우 길드 관리자에게 문의하세요.`);
         terminateSelfCheckinWindow();
@@ -1732,18 +1890,14 @@
 
       try {
         const raidData = await apiRequest(`boss_participations?id=eq.${raidId}&select=id,raid_time,boss_name,war_type`);
-
         if (!raidData || raidData.length === 0) {
           alert("해당 토벌 기록을 찾을 수 없습니다.");
           terminateSelfCheckinWindow();
           return;
         }
-
         targetSelfRaidData = raidData[0];
-
         const raidTimeStr = (targetSelfRaidData.raid_time || "").replace("T", " ").slice(0, 16);
         document.getElementById("selfRaidInfoText").innerText = `[${raidTimeStr}] ${targetSelfRaidData.boss_name} (${targetSelfRaidData.war_type || '일반'})`;
-
         document.getElementById("selfCheckinInputCard").style.display = "block";
         document.getElementById("selfCheckinSuccessCard").style.display = "none";
 
@@ -1751,9 +1905,7 @@
         pinInput.value = "";
         document.getElementById("selfCheckinModal").style.display = "flex";
         setTimeout(() => pinInput.focus(), 150);
-
         startSelfTimerCountdown(createdTime + expireLimitMs, limitMinutes);
-
       } catch (err) {
         alert("데이터 로드 실패: " + err.message);
       }
@@ -1761,7 +1913,6 @@
 
     function startSelfTimerCountdown(expireAt, limitMinutes = 5) {
       if (selfTimerInterval) clearInterval(selfTimerInterval);
-
       const updateTimer = () => {
         const remainMs = expireAt - Date.now();
         if (remainMs <= 0) {
@@ -1771,13 +1922,11 @@
           terminateSelfCheckinWindow();
           return;
         }
-
         const sec = Math.floor(remainMs / 1000);
         const m = Math.floor(sec / 60);
         const s = sec % 60;
         document.getElementById("selfTimerCountdown").innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
       };
-
       updateTimer();
       selfTimerInterval = setInterval(updateTimer, 1000);
     }
@@ -1792,28 +1941,19 @@
 
     async function submitSelfCheckin() {
       const inputPin = document.getElementById("selfMemberPin").value.trim();
-
       if (!inputPin) return alert("개인 비밀번호를 입력해주세요.");
-      if (inputPin === "0000") {
-        return alert("⚠️ 초기 비밀번호(0000)는 사용할 수 없습니다.\n길드원목록 또는 내 설정에서 개인 비밀번호를 6자리 이상으로 변경 후 이용해주세요.");
-      }
+      if (inputPin === "0000") return alert("⚠️ 초기 비밀번호(0000)는 사용할 수 없습니다.\n길드원목록 또는 내 설정에서 개인 비밀번호를 6자리 이상으로 변경 후 이용해주세요.");
       if (inputPin.length < 4) return alert("비밀번호는 숫자 4자리 이상이어야 합니다.");
-      if (!targetSelfRaidData || !targetSelfRaidData.id) {
-        return alert("토벌 정보를 찾을 수 없습니다.");
-      }
+      if (!targetSelfRaidData || !targetSelfRaidData.id) return alert("토벌 정보를 찾을 수 없습니다.");
 
       const btn = document.getElementById("btnSubmitSelfCheckinAction");
-      if (btn) {
-        btn.disabled = true;
-        btn.innerText = "등록 중...";
-      }
+      if (btn) { btn.disabled = true; btn.innerText = "등록 중..."; }
 
       try {
         const res = await apiRequest("rpc/append_raid_self_checkin", "POST", {
           p_raid_id: Number(targetSelfRaidData.id),
           p_member_pin: inputPin
         });
-
         if (!res || !res.success) {
           if (res?.already_exists && res?.member_name) {
             showSuccessConfirmCard(res.member_name, true);
@@ -1822,27 +1962,20 @@
           alert("❌ " + (res?.message || "등록에 실패했습니다. 비밀번호를 다시 확인해주세요."));
           return;
         }
-
         showSuccessConfirmCard(res.member_name, false);
-
       } catch (err) {
         alert("추가 실패: " + err.message);
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = "추가하기";
-        }
+        if (btn) { btn.disabled = false; btn.innerText = "추가하기"; }
       }
     }
 
     function showSuccessConfirmCard(memberName, isAlready) {
       if (selfTimerInterval) clearInterval(selfTimerInterval);
-
       document.getElementById("selfCheckinInputCard").style.display = "none";
       const successCard = document.getElementById("selfCheckinSuccessCard");
       const titleElem = document.getElementById("selfSuccessTitle");
       const subElem = document.getElementById("selfSuccessSubText");
-
       const dateTimeStr = (targetSelfRaidData.raid_time || "").replace("T", " ").slice(0, 16);
       const bossStr = targetSelfRaidData.boss_name || "보스";
 
@@ -1853,7 +1986,6 @@
         titleElem.innerText = `추가 등록 완료`;
         subElem.innerHTML = `<strong>${dateTimeStr} [${bossStr}]</strong>에<br><strong>[${memberName}]</strong> 님이 추가 등록 완료되었습니다.<br><br>확인 버튼을 누르면 창이 닫힙니다.`;
       }
-
       successCard.style.display = "block";
     }
 
@@ -1861,31 +1993,16 @@
       if (selfTimerInterval) clearInterval(selfTimerInterval);
       const modal = document.getElementById("selfCheckinModal");
       if (modal) modal.style.display = "none";
-
-      try {
-        window.location.href = "kakaotalk://inappbrowser/close";
-      } catch (e) {}
-
+      try { window.location.href = "kakaotalk://inappbrowser/close"; } catch (e) {}
       setTimeout(() => {
-        try {
-          window.open('', '_self', '');
-          window.close();
-        } catch (e) {}
-
+        try { window.open('', '_self', ''); window.close(); } catch (e) {}
         document.body.innerHTML = `
           <div style="min-height: 100vh; background: #060a14; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;">
-            <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 16px;">
-              ✅
-            </div>
+            <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 16px;">✅</div>
             <h5 style="font-weight: 800; margin-bottom: 8px;">토벌 참여 처리 완료</h5>
-            <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 20px;">
-              이 창을 닫고 카카오톡으로 돌아가셔도 좋습니다.
-            </p>
-            <button onclick="try{window.location.href='kakaotalk://inappbrowser/close';}catch(e){} setTimeout(()=>window.close(), 150);" style="background: #0284c7; border: none; color: #ffffff; font-size: 0.85rem; font-weight: 700; padding: 10px 24px; border-radius: 10px; cursor: pointer;">
-              창 닫기
-            </button>
-          </div>
-        `;
+            <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 20px;">이 창을 닫고 카카오톡으로 돌아가셔도 좋습니다.</p>
+            <button onclick="try{window.location.href='kakaotalk://inappbrowser/close';}catch(e){} setTimeout(()=>window.close(), 150);" style="background: #0284c7; border: none; color: #ffffff; font-size: 0.85rem; font-weight: 700; padding: 10px 24px; border-radius: 10px; cursor: pointer;">창 닫기</button>
+          </div>`;
       }, 220);
     }
 
@@ -1897,11 +2014,8 @@
     });
 
     window.addEventListener("popstate", (event) => {
-      if (event.state && event.state.page) {
-        openModule(event.state.page, false);
-      } else {
-        goHome(false);
-      }
+      if (event.state && event.state.page) openModule(event.state.page, false);
+      else goHome(false);
     });
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -1911,7 +2025,7 @@
       syncMemberToAndroidService();
 
       setInterval(checkAdminSessionExpiry, 10000);
-      setInterval(pollIncomingBurstAlerts, BURST_POLL_INTERVAL_MS);
+      setInterval(() => window.refreshGlobalNotiBell(), NOTI_POLL_INTERVAL_MS);
 
       if (window.location.hash.includes("SelfCheckin")) {
         checkSelfCheckinUrlHash();
