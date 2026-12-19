@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈 (셀프 등록 시간 & 최근 시간 이중 필터 적용)
+     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈 (KST 9시간 오차 보정 & 셀프 등록/최근 시간 필터)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_settings
      ========================================== -->
@@ -292,22 +292,58 @@
     return [];
   }
 
-  function parseSafeTimestampMs(isoStr) {
+  /**
+   * raid_time 전용 파서:
+   * PageRegister.html이 한국 시간(KST) 문자열을 타임존 없이 저장했기 때문에
+   * Supabase timestamptz에서 붙는 Z / +00:00을 떼고 숫자 그대로 한국 시간(+09:00)으로 해석
+   */
+  function parseKstLocalMs(isoStr) {
     if (!isoStr) return 0;
     const raw = String(isoStr).trim();
-    const d = new Date(raw);
-    if (!isNaN(d.getTime())) return d.getTime();
-    const dReplaced = new Date(raw.replace(" ", "T"));
-    return !isNaN(dReplaced.getTime()) ? dReplaced.getTime() : 0;
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (m) {
+      const y = m[1], mo = m[2], d = m[3], h = m[4], mi = m[5], s = m[6] || "00";
+      const kstDate = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}+09:00`);
+      if (!isNaN(kstDate.getTime())) return kstDate.getTime();
+    }
+    const fallback = new Date(raw);
+    return !isNaN(fallback.getTime()) ? fallback.getTime() : 0;
   }
 
-  function formatCheckRaidTime(isoStr) {
+  /**
+   * created_at 전용 파서:
+   * Supabase가 자동 생성한 실제 UTC 타임스탬프이므로 표준 Date 파싱 사용
+   */
+  function parseUtcTimestampMs(isoStr) {
+    if (!isoStr) return 0;
+    const d = new Date(String(isoStr).trim());
+    return !isNaN(d.getTime()) ? d.getTime() : 0;
+  }
+
+  function formatCheckRaidTime(isoStr, isRaidTimeField = true) {
     if (!isoStr) return "-";
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return "-";
-    const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
-    const pad = n => (n < 10 ? "0" + n : n);
-    return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}(${dayNames[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const ms = isRaidTimeField ? parseKstLocalMs(isoStr) : parseUtcTimestampMs(isoStr);
+    if (!ms) return "-";
+
+    const d = new Date(ms);
+    const kstParts = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(d);
+
+    const getPart = (type) => kstParts.find(p => p.type === type)?.value || "";
+    const mo = getPart("month");
+    const day = getPart("day");
+    const wk = getPart("weekday");
+    let hh = getPart("hour");
+    if (hh === "24") hh = "00";
+    const mm = getPart("minute");
+    return `${mo}/${day}(${wk}) ${hh}:${mm}`;
   }
 
   window.showBossCheckToast = function(msg, icon = "✅") {
@@ -335,7 +371,6 @@
     }
 
     try {
-      // 단순하고 안전한 설정 전체 조회로 최근 보스 표기 시간 및 셀프 등록 시간 확보
       const setRows = await apiRequest("guild_settings?select=key,value").catch(() => []);
       let hours = 12;
       let selfMin = 5;
@@ -358,17 +393,15 @@
 
       const nowMs = Date.now();
       const cutoffMs = nowMs - (hours * 60 * 60 * 1000);
-      const cutoffIso = new Date(cutoffMs).toISOString();
 
+      // 9시간 타임존 오차를 감안해 서버에서는 최신 100건을 넉넉히 받아온 뒤 KST 기준으로 정확히 필터링
       const [raids, myReqs] = await Promise.all([
-        apiRequest(`boss_participations?select=*&raid_time=gte.${encodeURIComponent(cutoffIso)}&order=raid_time.desc`).catch(() => []),
+        apiRequest("boss_participations?select=*&order=raid_time.desc,id.desc&limit=100").catch(() => []),
         apiRequest(`boss_checkin_requests?applicant_name=eq.${encodeURIComponent(myName)}&select=*&order=id.desc`).catch(() => [])
       ]);
 
-      // 서버 쿼리 외에 JS에서 설정 시간(hours) 이내 항목만 한 번 더 이중 필터링
       window.bossCheckRaids = (Array.isArray(raids) ? raids : []).filter(r => {
-        const refTimeRaw = r.raid_time || r.created_at;
-        const refMs = parseSafeTimestampMs(refTimeRaw);
+        const refMs = r.raid_time ? parseKstLocalMs(r.raid_time) : parseUtcTimestampMs(r.created_at);
         if (!refMs) return false;
         return refMs >= cutoffMs;
       });
@@ -406,18 +439,19 @@
       const isRejected = latestReq && latestReq.status === "rejected";
 
       const bossName = r.boss_name || "보스";
-      // 화면 표시는 토벌 시각(raid_time), 셀프 등록 제한 시간 계산은 등록된 시각(created_at) 우선 적용
+      const isRaidFieldUsed = !!r.raid_time;
       const displayTimeRaw = r.raid_time || r.created_at;
-      const selfBaseTimeRaw = r.created_at || r.raid_time;
-      const selfBaseMs = parseSafeTimestampMs(selfBaseTimeRaw);
+
+      // 셀프 등록 제한 시간 계산은 실제 등록된 시각(created_at, UTC) 우선 적용
+      const selfBaseMs = r.created_at ? parseUtcTimestampMs(r.created_at) : parseKstLocalMs(r.raid_time);
       const elapsedMs = selfBaseMs > 0 ? (nowMs - selfBaseMs) : Infinity;
 
-      // 서버-기기 간 미세 시계 오차(-1분)를 허용하여 방금 등록한 보스도 셀프 등록 버튼이 정상 노출되도록 보정
+      // 서버-기기 간 미세 시계 오차(-1분) 허용
       const isWithinSelfTime = elapsedMs >= -60000 && elapsedMs <= selfLimitMs;
       const clampedElapsed = Math.max(0, elapsedMs);
       const remainMin = isWithinSelfTime ? Math.max(1, Math.ceil((selfLimitMs - clampedElapsed) / 60000)) : 0;
 
-      const raidTimeText = formatCheckRaidTime(displayTimeRaw);
+      const raidTimeText = formatCheckRaidTime(displayTimeRaw, isRaidFieldUsed);
       const dropText = (r.drop_items && r.drop_items !== "없음") ? r.drop_items : "드랍 없음";
 
       let itemClass = "";
@@ -511,11 +545,12 @@
     if (!raid) return;
 
     window.bossCheckTargetRaid = raid;
+    const isRaidFieldUsed = !!raid.raid_time;
     const infoEl = document.getElementById("confirmCheckinTargetInfo");
     if (infoEl) {
       infoEl.innerHTML = `
         <div>• <strong>보스명:</strong> <span class="text-info fw-bold">${escapeCheckHtml(raid.boss_name || "보스")}</span></div>
-        <div>• <strong>토벌 일시:</strong> ${escapeCheckHtml(formatCheckRaidTime(raid.raid_time || raid.created_at))}</div>
+        <div>• <strong>토벌 일시:</strong> ${escapeCheckHtml(formatCheckRaidTime(raid.raid_time || raid.created_at, isRaidFieldUsed))}</div>
       `;
     }
     document.getElementById("modalConfirmBossCheckin").style.display = "flex";
