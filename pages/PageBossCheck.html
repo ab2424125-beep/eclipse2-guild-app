@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈
+     [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈 (셀프 등록 시간 연동)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_settings
      ========================================== -->
@@ -49,6 +49,10 @@
     border-color: rgba(245, 158, 11, 0.45);
     background: rgba(245, 158, 11, 0.05);
   }
+  .boss-check-item.is-self-open {
+    border-color: rgba(16, 185, 129, 0.55);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, #090e1c 100%);
+  }
 
   .boss-check-meta {
     min-width: 0;
@@ -70,6 +74,22 @@
     line-height: 1.45;
   }
 
+  .btn-checkin-self {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border: none;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.76rem;
+    padding: 8px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+    box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+  }
+  .btn-checkin-self:hover { opacity: 0.92; }
+
   .btn-checkin-apply {
     background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
     border: none;
@@ -83,14 +103,14 @@
     flex-shrink: 0;
     transition: opacity 0.15s;
   }
-  .btn-checkin-apply:hover {
-    opacity: 0.92;
-  }
-  .btn-checkin-apply:disabled {
+  .btn-checkin-apply:hover { opacity: 0.92; }
+  .btn-checkin-apply:disabled,
+  .btn-checkin-self:disabled {
     background: #1e293b;
     color: #64748b;
     cursor: not-allowed;
     border: 1px solid #334155;
+    box-shadow: none;
   }
 
   .checkin-badge-done {
@@ -180,7 +200,7 @@
   @media (max-width: 480px) {
     .boss-check-card { padding: 14px 12px; }
     .boss-check-item { flex-direction: column; align-items: stretch; gap: 9px; }
-    .btn-checkin-apply, .checkin-badge-done, .checkin-badge-pending { text-align: center; width: 100%; }
+    .btn-checkin-self, .btn-checkin-apply, .checkin-badge-done, .checkin-badge-pending { text-align: center; width: 100%; }
   }
 </style>
 
@@ -199,8 +219,8 @@
   </div>
 
   <div class="boss-check-info-banner">
-    <div>• 설정된 최근 시간 이내의 토벌 기록에서 본인이 누락된 경우 참여 체크를 신청할 수 있습니다.</div>
-    <div>• 신청 시 <strong>관리자 및 지정 담당자</strong>에게 알림이 전송되며, 승인되면 참여 기록에 자동 반영됩니다.</div>
+    <div>• <strong>셀프 등록 시간 이내</strong> 보스는 <span class="text-success fw-bold">[셀프 등록]</span> 버튼으로 즉시 참여 명단에 추가할 수 있습니다.</div>
+    <div>• 셀프 등록 시간이 지난 보스는 <span class="text-info fw-bold">[참여 신청]</span>으로 요청하며, <strong>관리자 승인</strong> 후 반영됩니다.</div>
   </div>
 
   <div id="bossCheckListContainer">
@@ -245,6 +265,7 @@
 
 <script>
   window.bossCheckRecentHours = 12;
+  window.bossCheckSelfMinutes = 5;
   window.bossCheckRaids = [];
   window.bossCheckMyRequests = [];
   window.bossCheckTargetRaid = null;
@@ -305,15 +326,22 @@
     }
 
     try {
-      const setRows = await apiRequest("guild_settings?key=eq.recent_boss_hours&select=value");
+      const setRows = await apiRequest("guild_settings?key=in.(recent_boss_hours,self_checkin_minutes)&select=key,value").catch(() => []);
       let hours = 12;
-      if (setRows && setRows.length > 0) {
-        const parsed = parseInt(setRows[0].value, 10);
-        if (!isNaN(parsed)) {
-          hours = Math.min(24, Math.max(1, parsed));
+      let selfMin = 5;
+
+      (setRows || []).forEach(row => {
+        if (row.key === "recent_boss_hours") {
+          const parsed = parseInt(row.value, 10);
+          if (!isNaN(parsed)) hours = Math.min(24, Math.max(1, parsed));
+        } else if (row.key === "self_checkin_minutes") {
+          const parsed = parseInt(row.value, 10);
+          if (!isNaN(parsed)) selfMin = Math.min(60, Math.max(5, parsed));
         }
-      }
+      });
+
       window.bossCheckRecentHours = hours;
+      window.bossCheckSelfMinutes = selfMin;
 
       const hoursBadge = document.getElementById("bossCheckHoursBadge");
       if (hoursBadge) hoursBadge.innerText = `최근 ${hours}시간`;
@@ -321,7 +349,7 @@
       const cutoffIso = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
       const [raids, myReqs] = await Promise.all([
-        apiRequest(`boss_participations?select=*&created_at=gte.${encodeURIComponent(cutoffIso)}&order=created_at.desc`).catch(() => []),
+        apiRequest(`boss_participations?select=*&raid_time=gte.${encodeURIComponent(cutoffIso)}&order=raid_time.desc`).catch(() => []),
         apiRequest(`boss_checkin_requests?applicant_name=eq.${encodeURIComponent(myName)}&select=*&order=id.desc`).catch(() => [])
       ]);
 
@@ -343,12 +371,13 @@
       return;
     }
 
+    const nowMs = Date.now();
+    const selfLimitMs = window.bossCheckSelfMinutes * 60 * 1000;
+
     const reqByRaidMap = {};
     window.bossCheckMyRequests.forEach(req => {
       const rId = Number(req.raid_id);
-      if (!reqByRaidMap[rId]) {
-        reqByRaidMap[rId] = req;
-      }
+      if (!reqByRaidMap[rId]) reqByRaidMap[rId] = req;
     });
 
     container.innerHTML = window.bossCheckRaids.map(r => {
@@ -359,7 +388,13 @@
       const isRejected = latestReq && latestReq.status === "rejected";
 
       const bossName = r.boss_name || "보스";
-      const raidTimeText = formatCheckRaidTime(r.created_at || r.raid_time);
+      const raidTimeRaw = r.raid_time || r.created_at;
+      const raidMs = raidTimeRaw ? new Date(raidTimeRaw).getTime() : 0;
+      const elapsedMs = raidMs > 0 ? (nowMs - raidMs) : Infinity;
+      const isWithinSelfTime = elapsedMs >= 0 && elapsedMs <= selfLimitMs;
+      const remainMin = isWithinSelfTime ? Math.max(1, Math.ceil((selfLimitMs - elapsedMs) / 60000)) : 0;
+
+      const raidTimeText = formatCheckRaidTime(raidTimeRaw);
       const dropText = (r.drop_items && r.drop_items !== "없음") ? r.drop_items : "드랍 없음";
 
       let itemClass = "";
@@ -369,6 +404,12 @@
       if (isAlreadyJoined) {
         itemClass = "is-joined";
         actionHtml = `<span class="checkin-badge-done"><i class="fa-solid fa-check me-1"></i>참여 완료</span>`;
+      } else if (isWithinSelfTime) {
+        itemClass = "is-self-open";
+        actionHtml = `
+          <button type="button" class="btn-checkin-self" onclick="window.handleSelfCheckinDirect(${Number(r.id)})">
+            <i class="fa-solid fa-bolt me-1"></i>셀프 등록 (${remainMin}분 남음)
+          </button>`;
       } else if (isPending) {
         itemClass = "is-pending";
         actionHtml = `<span class="checkin-badge-pending"><i class="fa-solid fa-hourglass-half me-1"></i>승인 대기중</span>`;
@@ -402,6 +443,46 @@
     }).join("");
   };
 
+  // 셀프 등록 시간 내 즉시 본인 추가
+  window.handleSelfCheckinDirect = async function(raidId) {
+    const raid = window.bossCheckRaids.find(r => Number(r.id) === Number(raidId));
+    if (!raid) return;
+
+    const myName = (localStorage.getItem("eclipse_member_name") || "").trim();
+    if (!myName) {
+      return window.showBossCheckToast("로그인 정보가 없습니다. 다시 로그인해 주세요.", "⚠️");
+    }
+
+    if (!confirm(`[${raid.boss_name || "보스"}] 토벌 참여 명단에 [${myName}] 님을 셀프 등록하시겠습니까?\n(※ 부정 등록 시 불이익을 받을 수 있습니다.)`)) {
+      return;
+    }
+
+    try {
+      const latestRows = await apiRequest(`boss_participations?id=eq.${Number(raid.id)}&select=id,members`);
+      if (!latestRows || latestRows.length === 0) {
+        return window.showBossCheckToast("토벌 기록을 찾을 수 없습니다.", "⚠️");
+      }
+
+      const members = parseRaidMembers(latestRows[0].members);
+      if (members.includes(myName)) {
+        window.showBossCheckToast("이미 참여 명단에 등록되어 있습니다.", "ℹ️");
+        await window.loadBossCheckList();
+        return;
+      }
+
+      members.push(myName);
+      await apiRequest(`boss_participations?id=eq.${Number(raid.id)}`, "PATCH", {
+        members: members,
+        member_count: members.length
+      });
+
+      window.showBossCheckToast(`[${raid.boss_name}] 셀프 등록이 완료되었습니다!`, "✅");
+      await window.loadBossCheckList();
+    } catch (err) {
+      window.showBossCheckToast("셀프 등록 실패: " + err.message, "❌");
+    }
+  };
+
   window.openBossCheckinModal = function(raidId) {
     const raid = window.bossCheckRaids.find(r => Number(r.id) === Number(raidId));
     if (!raid) return;
@@ -411,7 +492,7 @@
     if (infoEl) {
       infoEl.innerHTML = `
         <div>• <strong>보스명:</strong> <span class="text-info fw-bold">${escapeCheckHtml(raid.boss_name || "보스")}</span></div>
-        <div>• <strong>토벌 일시:</strong> ${escapeCheckHtml(formatCheckRaidTime(raid.created_at || raid.raid_time))}</div>
+        <div>• <strong>토벌 일시:</strong> ${escapeCheckHtml(formatCheckRaidTime(raid.raid_time || raid.created_at))}</div>
       `;
     }
     document.getElementById("modalConfirmBossCheckin").style.display = "flex";
@@ -439,7 +520,6 @@
     }
 
     try {
-      // 중복 대기 요청 방지 체크
       const existing = await apiRequest(
         `boss_checkin_requests?raid_id=eq.${Number(raid.id)}&applicant_name=eq.${encodeURIComponent(myName)}&status=eq.pending&select=id`
       ).catch(() => []);
@@ -454,7 +534,7 @@
       await apiRequest("boss_checkin_requests", "POST", [{
         raid_id: Number(raid.id),
         boss_name: raid.boss_name || "보스",
-        raid_time: raid.created_at || new Date().toISOString(),
+        raid_time: raid.raid_time || raid.created_at || new Date().toISOString(),
         applicant_name: myName,
         status: "pending"
       }]);
