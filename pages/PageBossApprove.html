@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈
-     (다크 테마 승인/반려 확인 모달 & KST 9시간 오차 보정 적용)
+     (다크 테마 승인/반려 확인 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
      경로: pages/PageBossApprove.html
      연동 테이블: boss_checkin_requests, boss_participations, guild_settings
      ========================================== -->
@@ -515,10 +515,33 @@
     }
 
     try {
+      // 1) 다중 관리자 동시 승인/반려 방지: 현재 상태가 'pending'인 경우에만 선점 업데이트
+      const claimedRows = await apiRequest(
+        `boss_checkin_requests?id=eq.${Number(req.id)}&status=eq.pending`,
+        "PATCH",
+        {
+          status: isApprove ? "approved" : "rejected",
+          processed_by: actor,
+          processed_at: new Date().toISOString()
+        }
+      );
+
+      if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
+        window.closeBossApproveModal();
+        window.showBossApproveToast("이미 다른 관리자가 처리를 완료했거나 취소된 신청 건입니다.", "⚠️");
+        await window.loadBossApproveList();
+        if (typeof window.refreshGlobalNotiBell === "function") {
+          window.refreshGlobalNotiBell();
+        }
+        return;
+      }
+
+      // 2) 선점에 성공한 관리자만 보스 참여자 명단 업데이트 실행
       if (isApprove) {
         const raids = await apiRequest(`boss_participations?id=eq.${Number(req.raid_id)}&select=id,members`);
         if (!raids || raids.length === 0) {
           window.closeBossApproveModal();
+          await window.loadBossApproveList();
           return window.showBossApproveToast("원본 보스 토벌 기록을 찾을 수 없습니다.", "⚠️");
         }
         const members = parseApproveMembers(raids[0].members);
@@ -530,12 +553,6 @@
           });
         }
       }
-
-      await apiRequest(`boss_checkin_requests?id=eq.${Number(req.id)}`, "PATCH", {
-        status: isApprove ? "approved" : "rejected",
-        processed_by: actor,
-        processed_at: new Date().toISOString()
-      });
 
       window.closeBossApproveModal();
       window.showBossApproveToast(
