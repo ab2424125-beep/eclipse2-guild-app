@@ -1346,8 +1346,8 @@
         if (s && d < s) return;
         if (e && d > e) return;
 
-        // 수익금입금 + 아이템경매는 기간 순수익에 포함
-        if (t === '입금' && (cat === '수익금입금' || cat === '아이템경매')) {
+        // 수익금입금만 기간 순수익에 포함
+        if (t === '입금' && cat === '수익금입금') {
           netIncome += amt;
           periodIncomeByGuild[gid] += amt;
         }
@@ -1377,7 +1377,7 @@
               <div class="alliance-dist-row">
                 <span class="text-light fw-bold">${idx + 1}. ${escapeSettleHtml(g.name)}</span>
                 <span>
-                  기간수익 <strong class="text-success">+${pInc.toLocaleString()}D</strong> ·
+                  기간수익 <strong class="${pInc >= 0 ? 'text-success' : 'text-danger'}">${pInc >= 0 ? '+' : ''}${pInc.toLocaleString()}D</strong> ·
                   금고잔액 <strong class="text-info">${curBal.toLocaleString()}D</strong>
                 </span>
               </div>
