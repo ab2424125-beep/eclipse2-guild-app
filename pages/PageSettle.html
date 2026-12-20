@@ -1346,12 +1346,12 @@
         if (s && d < s) return;
         if (e && d > e) return;
 
-        // 수익금입금만 기간 순수익에 포함
+        // [방법 1] 수익금입금만 기간 순수익에 포함
         if (t === '입금' && cat === '수익금입금') {
           netIncome += amt;
           periodIncomeByGuild[gid] += amt;
         }
-        // 아이템 N/1 분배로 나간 출금만 기간 순수익에서 차감 (길드지출/이벤트비 등은 제외)
+        // 과거 선출금된 아이템 N/1 분배가 있는 경우에만 차감 (신규 건은 선출금이 없으므로 영향 없음)
         if (t === '출금' && (cat === '아이템분배' || cat === '토벌N/1분배')) {
           netIncome -= amt;
           periodIncomeByGuild[gid] -= amt;
@@ -1478,7 +1478,7 @@
     }
 
     const allianceNote = window.settleUseAllianceMode
-      ? `• 금고 차감 방식: 각 길드원의 소속 길드 금고에서 자동 분할 차감\n`
+      ? `• 금고 차감 방식: 각 길드원의 소속 길드 금고에서 자동 분할 차감 (주간 배당 + 미출금 아이템 N/1 합산)\n`
       : '';
 
     const confirmMsg = `[💰 길드 자금 정산 분배 실행]\n` +
@@ -1516,7 +1516,12 @@
         }
       }
 
-      const allRaids = await apiRequest("boss_participations?select=*&order=id.desc");
+      const [allRaids, existingDists, existingFinLogs] = await Promise.all([
+        apiRequest("boss_participations?select=*&order=id.desc"),
+        apiRequest("item_distributions?select=item_key,boss_name,per_share,members,created_at,guild_id"),
+        apiRequest("guild_finances?select=tx_type,category,amount,created_at,guild_id")
+      ]);
+
       const periodMemberStats = {};
 
       (window.allGuildMembers || []).forEach(m => {
@@ -1651,6 +1656,45 @@
         });
       }
 
+      // [방법 1] 해당 기간에 선출금되지 않은 아이템 N/1 분배금 합계도 금고 출금에 합산
+      const itemDistByGuild = {};
+      (existingDists || []).forEach(r => {
+        const d = (r.created_at || '').slice(0, 10);
+        if (start && d < start) return;
+        if (end && d > end) return;
+        const itemKey = String(r.item_key || '');
+        const bossName = String(r.boss_name || '');
+        const isWeekly = itemKey.startsWith('WEEKLY_') || bossName.includes('주간점수정산') || bossName.includes('임의자금정산') || bossName.includes('시트관리비');
+        if (isWeekly) return;
+
+        const perShare = Number(r.per_share) || 0;
+        const mems = Array.isArray(r.members) ? r.members : [];
+        mems.forEach(m => {
+          const gid = window.settleUseAllianceMode ? (window.memberGuildMap[m] || "G1") : "G1";
+          itemDistByGuild[gid] = (itemDistByGuild[gid] || 0) + perShare;
+        });
+      });
+
+      const alreadyDeductedItemByGuild = {};
+      (existingFinLogs || []).forEach(f => {
+        const d = f.created_at ? window.formatDateToYYYYMMDD(new Date(f.created_at)) : '';
+        if (start && d < start) return;
+        if (end && d > end) return;
+        if (f.tx_type === '출금' && (f.category === '아이템분배' || f.category === '토벌N/1분배')) {
+          const gid = window.settleUseAllianceMode ? (f.guild_id || "G1") : "G1";
+          alreadyDeductedItemByGuild[gid] = (alreadyDeductedItemByGuild[gid] || 0) + (Number(f.amount) || 0);
+        }
+      });
+
+      Object.keys(itemDistByGuild).forEach(gid => {
+        const unDeducted = Math.max(0, (itemDistByGuild[gid] || 0) - (alreadyDeductedItemByGuild[gid] || 0));
+        if (unDeducted > 0) {
+          if (!guildDeductionMap[gid]) guildDeductionMap[gid] = { amount: 0, count: 0 };
+          guildDeductionMap[gid].amount += unDeducted;
+          actualPaidTotal += unDeducted;
+        }
+      });
+
       if (distRecords.length > 0) {
         await apiRequest("item_distributions", "POST", distRecords);
       }
@@ -1667,19 +1711,18 @@
               tx_type: '출금',
               category: '길드자금분배',
               amount: info.amount,
-              reason: `[길드자금정산-${gName}] ${info.count}건 ${modeLabel}분배 차감 (${window.currentDistRate}%)`,
+              reason: `[길드자금정산-${gName}] ${info.count}건 ${modeLabel}분배+아이템N/1 차감 (${window.currentDistRate}%)`,
               created_at: recordDate,
               guild_id: gid
             });
           }
         });
       } else if (actualPaidTotal > 0) {
-        // 단일 길드 모드에서도 소수점 버림 후 실제 지급된 금액 합계만 차감 (1다이아 짜투리 오차 방지)
         financeWithdrawRows.push({
           tx_type: '출금',
           category: '길드자금분배',
           amount: actualPaidTotal,
-          reason: `[길드자금정산] ${targetMembers.length}명 ${modeLabel}분배 집행 (${window.currentDistRate}%)`,
+          reason: `[길드자금정산] ${targetMembers.length}명 ${modeLabel}분배+아이템N/1 집행 (${window.currentDistRate}%)`,
           created_at: recordDate,
           guild_id: 'G1'
         });
@@ -1693,7 +1736,7 @@
       window.isDistributingNow = false;
       window.updateDistSubmitButtonState();
 
-      window.showSettleToast(`✅ 정산 완료! (수령: ${targetMembers.length}명, 실지급 ${actualPaidTotal.toLocaleString()}D 반영)`, "🎉");
+      window.showSettleToast(`✅ 정산 완료! (수령: ${targetMembers.length}명, 총 출금 ${actualPaidTotal.toLocaleString()}D 반영)`, "🎉");
       document.getElementById('weeklyTotalAmount').value = '';
       document.getElementById('directDistBox').style.display = 'none';
 
