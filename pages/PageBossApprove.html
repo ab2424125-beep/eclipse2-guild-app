@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈
-     (다크 테마 승인/반려 확인 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
+     (기간별 조회 & 처리 관리자 필터 & 다크 테마 확인 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
      경로: pages/PageBossApprove.html
      연동 테이블: boss_checkin_requests, boss_participations, guild_settings
      ========================================== -->
@@ -18,7 +18,7 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
   .btn-approve-tab {
     background: #080d1a;
@@ -37,6 +37,66 @@
     background: rgba(245, 158, 11, 0.2);
     border-color: #f59e0b;
     color: #fbbf24;
+  }
+
+  /* 기간 & 처리 관리자 필터 박스 */
+  .approve-subfilter-box {
+    background: #080d1a;
+    border: 1px solid #1e2c47;
+    border-radius: 12px;
+    padding: 10px 11px;
+    margin-bottom: 12px;
+  }
+  .approve-quick-period-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .btn-approve-period {
+    background: #0d1527;
+    border: 1px solid #233554;
+    color: #94a3b8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 6px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .btn-approve-period.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .approve-date-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .approve-admin-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .input-approve-filter {
+    background-color: #0d1527 !important;
+    border: 1px solid #233554 !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+    padding: 5px 8px !important;
+    font-size: 0.74rem !important;
+    color-scheme: dark;
+    height: 32px;
+  }
+  .input-approve-filter:focus {
+    border-color: #38bdf8 !important;
+    outline: none !important;
   }
 
   .approve-item-card {
@@ -186,6 +246,13 @@
     .approve-item-card { flex-direction: column; align-items: stretch; gap: 10px; }
     .approve-actions { width: 100%; }
     .btn-approve-ok, .btn-approve-no { flex: 1; text-align: center; }
+    .approve-date-row {
+      grid-template-columns: 1fr auto 1fr;
+    }
+    .approve-date-row button {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
   }
 </style>
 
@@ -213,6 +280,35 @@
     <button type="button" class="btn-approve-tab" id="approveTab_approved" onclick="window.setApproveTab('approved')">✅ 승인됨</button>
     <button type="button" class="btn-approve-tab" id="approveTab_rejected" onclick="window.setApproveTab('rejected')">❌ 반려됨</button>
     <button type="button" class="btn-approve-tab" id="approveTab_all" onclick="window.setApproveTab('all')">📋 전체</button>
+  </div>
+
+  <!-- 기간별 & 처리 관리자 필터 (승인됨 / 반려됨 / 전체 탭에서만 표시) -->
+  <div id="approveSubFilterBox" class="approve-subfilter-box" style="display: none;">
+    <div class="approve-quick-period-row">
+      <button type="button" class="btn-approve-period" id="approvePeriod_today" onclick="window.setApprovePeriod('today')">오늘</button>
+      <button type="button" class="btn-approve-period active" id="approvePeriod_thisWeek" onclick="window.setApprovePeriod('thisWeek')">이번주</button>
+      <button type="button" class="btn-approve-period" id="approvePeriod_thisMonth" onclick="window.setApprovePeriod('thisMonth')">이번달</button>
+      <button type="button" class="btn-approve-period" id="approvePeriod_all" onclick="window.setApprovePeriod('all')">전체</button>
+    </div>
+
+    <div class="approve-date-row">
+      <input type="date" id="approveStartDate" class="form-control input-approve-filter">
+      <span class="text-secondary small">~</span>
+      <input type="date" id="approveEndDate" class="form-control input-approve-filter">
+      <button type="button" class="btn btn-outline-info btn-sm py-1 px-2 fw-bold" style="font-size: 0.72rem; height: 32px; white-space: nowrap;" onclick="window.applyApproveCustomDate()">
+        조회
+      </button>
+    </div>
+
+    <div class="approve-admin-filter-row">
+      <span class="text-secondary small" style="font-size: 0.72rem; white-space: nowrap;">
+        <i class="fa-solid fa-user-shield text-warning me-1"></i>처리 관리자
+      </span>
+      <select id="approveAdminFilterSelect" class="form-select input-approve-filter" style="max-width: 180px;" onchange="window.onChangeApproveAdminFilter()">
+        <option value="ALL">처리자: 전체</option>
+      </select>
+      <span class="text-info small ms-auto" id="approveFilteredCountText" style="font-size: 0.7rem; white-space: nowrap;">0건</span>
+    </div>
   </div>
 
   <div id="bossApproveListContainer">
@@ -253,6 +349,8 @@
 <script>
   window.bossApproveRequests = [];
   window.bossApproveCurrentTab = "pending";
+  window.bossApprovePeriodType = "thisWeek";
+  window.bossApproveSelectedAdmin = "ALL";
   window.bossApprovePendingAction = null; // { reqId, action }
   window.bossApproveToastTimer = null;
 
@@ -263,6 +361,11 @@
       .replace(/'/g, "&#39;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
+  }
+
+  function formatYmdLocal(d) {
+    const pad = n => (n < 10 ? "0" + n : n);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
   function parseApproveMembers(rawMembers) {
@@ -363,7 +466,86 @@
       const btn = document.getElementById(`approveTab_${k}`);
       if (btn) btn.classList.toggle("active", k === tab);
     });
+
+    const subFilterBox = document.getElementById("approveSubFilterBox");
+    if (subFilterBox) {
+      subFilterBox.style.display = (tab === "pending") ? "none" : "block";
+    }
+
+    window.loadBossApproveList();
+  };
+
+  window.setApprovePeriod = function(periodType) {
+    window.bossApprovePeriodType = periodType;
+    ["today", "thisWeek", "thisMonth", "all"].forEach(k => {
+      const btn = document.getElementById(`approvePeriod_${k}`);
+      if (btn) btn.classList.toggle("active", k === periodType);
+    });
+
+    const startEl = document.getElementById("approveStartDate");
+    const endEl = document.getElementById("approveEndDate");
+    const now = new Date();
+
+    if (periodType === "today") {
+      const ymd = formatYmdLocal(now);
+      if (startEl) startEl.value = ymd;
+      if (endEl) endEl.value = ymd;
+    } else if (periodType === "thisWeek") {
+      const day = now.getDay();
+      const diffToMon = (day === 0 ? -6 : 1 - day);
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+      if (startEl) startEl.value = formatYmdLocal(start);
+      if (endEl) endEl.value = formatYmdLocal(end);
+    } else if (periodType === "thisMonth") {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      if (startEl) startEl.value = formatYmdLocal(start);
+      if (endEl) endEl.value = formatYmdLocal(end);
+    } else {
+      if (startEl) startEl.value = "";
+      if (endEl) endEl.value = "";
+    }
+
+    window.loadBossApproveList();
+  };
+
+  window.applyApproveCustomDate = function() {
+    window.bossApprovePeriodType = "custom";
+    ["today", "thisWeek", "thisMonth", "all"].forEach(k => {
+      const btn = document.getElementById(`approvePeriod_${k}`);
+      if (btn) btn.classList.remove("active");
+    });
+    window.loadBossApproveList();
+  };
+
+  window.onChangeApproveAdminFilter = function() {
+    const sel = document.getElementById("approveAdminFilterSelect");
+    window.bossApproveSelectedAdmin = sel ? sel.value : "ALL";
     window.renderBossApproveList();
+  };
+
+  window.updateApproveAdminDropdownOptions = function(rows) {
+    const sel = document.getElementById("approveAdminFilterSelect");
+    if (!sel) return;
+
+    const prev = window.bossApproveSelectedAdmin || "ALL";
+    const adminSet = new Set();
+    (rows || []).forEach(r => {
+      const actor = String(r.processed_by || "").trim();
+      if (actor) adminSet.add(actor);
+    });
+
+    const sortedAdmins = Array.from(adminSet).sort((a, b) => a.localeCompare(b, "ko"));
+    sel.innerHTML = `<option value="ALL">처리자: 전체</option>` +
+      sortedAdmins.map(name => `<option value="${escapeApproveHtml(name)}">${escapeApproveHtml(name)}</option>`).join("");
+
+    if (prev !== "ALL" && adminSet.has(prev)) {
+      sel.value = prev;
+    } else {
+      sel.value = "ALL";
+      window.bossApproveSelectedAdmin = "ALL";
+    }
   };
 
   window.loadBossApproveList = async function() {
@@ -381,13 +563,46 @@
     }
 
     try {
-      const rows = await apiRequest("boss_checkin_requests?select=*&order=created_at.desc&limit=100");
+      // 대기 건수 배지는 항상 전체 pending 기준으로 정확히 조회
+      const pendingPromise = apiRequest("boss_checkin_requests?status=eq.pending&select=id").catch(() => []);
+
+      let query = "boss_checkin_requests?select=id,raid_id,boss_name,raid_time,applicant_name,status,processed_by,processed_at,created_at&order=created_at.desc";
+
+      if (window.bossApproveCurrentTab === "pending") {
+        query += "&status=eq.pending";
+      } else {
+        if (window.bossApproveCurrentTab === "approved") {
+          query += "&status=eq.approved";
+        } else if (window.bossApproveCurrentTab === "rejected") {
+          query += "&status=eq.rejected";
+        }
+
+        const startDate = document.getElementById("approveStartDate")?.value || "";
+        const endDate = document.getElementById("approveEndDate")?.value || "";
+
+        if (startDate) {
+          const startIso = new Date(`${startDate}T00:00:00+09:00`).toISOString();
+          query += `&created_at=gte.${encodeURIComponent(startIso)}`;
+        }
+        if (endDate) {
+          const endIso = new Date(`${endDate}T23:59:59+09:00`).toISOString();
+          query += `&created_at=lte.${encodeURIComponent(endIso)}`;
+        }
+        query += "&limit=150";
+      }
+
+      const [rows, pendingRows] = await Promise.all([
+        apiRequest(query),
+        pendingPromise
+      ]);
+
       window.bossApproveRequests = Array.isArray(rows) ? rows : [];
 
-      const pendingCount = window.bossApproveRequests.filter(r => r.status === "pending").length;
+      const pendingCount = Array.isArray(pendingRows) ? pendingRows.length : 0;
       const badge = document.getElementById("approvePendingCountBadge");
       if (badge) badge.innerText = `대기 ${pendingCount}건`;
 
+      window.updateApproveAdminDropdownOptions(window.bossApproveRequests);
       window.renderBossApproveList();
     } catch (err) {
       container.innerHTML = `<div class="text-danger small text-center py-4">목록 조회 실패: ${escapeApproveHtml(err.message)}</div>`;
@@ -398,10 +613,21 @@
     const container = document.getElementById("bossApproveListContainer");
     if (!container) return;
 
+    const selectedAdmin = window.bossApproveSelectedAdmin || "ALL";
     const filtered = window.bossApproveRequests.filter(r => {
-      if (window.bossApproveCurrentTab === "all") return true;
-      return r.status === window.bossApproveCurrentTab;
+      if (window.bossApproveCurrentTab !== "all" && r.status !== window.bossApproveCurrentTab) {
+        return false;
+      }
+      if (window.bossApproveCurrentTab !== "pending" && selectedAdmin !== "ALL") {
+        if (String(r.processed_by || "").trim() !== selectedAdmin) return false;
+      }
+      return true;
     });
+
+    const countTextEl = document.getElementById("approveFilteredCountText");
+    if (countTextEl) {
+      countTextEl.innerText = `${filtered.length}건`;
+    }
 
     if (filtered.length === 0) {
       container.innerHTML = '<div class="text-secondary small text-center py-4">해당 조건의 참여 신청 내역이 없습니다.</div>';
@@ -576,6 +802,17 @@
   };
 
   (function initBossApprovePage() {
+    // 기본 기간을 '이번주' 날짜로 미리 채워둠
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMon = (day === 0 ? -6 : 1 - day);
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    const startEl = document.getElementById("approveStartDate");
+    const endEl = document.getElementById("approveEndDate");
+    if (startEl) startEl.value = formatYmdLocal(start);
+    if (endEl) endEl.value = formatYmdLocal(end);
+
     window.loadBossApproveList();
   })();
 </script>
