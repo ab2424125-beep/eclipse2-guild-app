@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈
-     (기간별 조회 & 처리 관리자 필터 & 다크 테마 확인 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
+     (기간별 조회 & 처리 관리자 필터 & 슈퍼관리자 기간별/개별 삭제 & 다크 테마 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
      경로: pages/PageBossApprove.html
      연동 테이블: boss_checkin_requests, boss_participations, guild_settings
      ========================================== -->
@@ -83,6 +83,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+  .approve-super-del-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(244, 63, 94, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .input-approve-filter {
     background-color: #0d1527 !important;
@@ -121,7 +132,7 @@
   }
   .approve-item-card.status-rejected {
     border-color: rgba(239, 68, 68, 0.3);
-    opacity: 0.8;
+    opacity: 0.85;
   }
 
   .approve-meta {
@@ -144,6 +155,14 @@
   .approve-actions {
     display: flex;
     gap: 6px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .approve-done-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
     flex-shrink: 0;
   }
   .btn-approve-ok {
@@ -172,6 +191,21 @@
   .btn-approve-no:hover {
     background: rgba(239, 68, 68, 0.16);
   }
+  .btn-approve-del-item {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-approve-del-item:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #ffffff;
+  }
 
   .approve-status-pill {
     font-size: 0.68rem;
@@ -196,7 +230,7 @@
     color: #f87171;
   }
 
-  /* 다크 테마 승인/반려 확인 모달 */
+  /* 다크 테마 승인/반려/삭제 확인 모달 */
   .approve-modal-backdrop {
     position: fixed;
     top: 0; left: 0; width: 100vw; height: 100vh;
@@ -245,6 +279,7 @@
     .boss-approve-card { padding: 14px 12px; }
     .approve-item-card { flex-direction: column; align-items: stretch; gap: 10px; }
     .approve-actions { width: 100%; }
+    .approve-done-right { flex-direction: row; justify-content: space-between; align-items: center; }
     .btn-approve-ok, .btn-approve-no { flex: 1; text-align: center; }
     .approve-date-row {
       grid-template-columns: 1fr auto 1fr;
@@ -282,7 +317,7 @@
     <button type="button" class="btn-approve-tab" id="approveTab_all" onclick="window.setApproveTab('all')">📋 전체</button>
   </div>
 
-  <!-- 기간별 & 처리 관리자 필터 (승인됨 / 반려됨 / 전체 탭에서만 표시) -->
+  <!-- 기간별 & 처리 관리자 필터 + 슈퍼관리자 기간별 삭제 (승인됨 / 반려됨 / 전체 탭에서만 표시) -->
   <div id="approveSubFilterBox" class="approve-subfilter-box" style="display: none;">
     <div class="approve-quick-period-row">
       <button type="button" class="btn-approve-period" id="approvePeriod_today" onclick="window.setApprovePeriod('today')">오늘</button>
@@ -308,6 +343,16 @@
         <option value="ALL">처리자: 전체</option>
       </select>
       <span class="text-info small ms-auto" id="approveFilteredCountText" style="font-size: 0.7rem; white-space: nowrap;">0건</span>
+    </div>
+
+    <!-- 슈퍼관리자 전용: 현재 조회된 기간의 로그 일괄 삭제 -->
+    <div id="approveSuperBulkDelRow" class="approve-super-del-row" style="display: none;">
+      <span class="text-secondary" style="font-size: 0.69rem; line-height: 1.35;">
+        <i class="fa-solid fa-crown text-warning me-1"></i>원본 토벌 기록은 보존되고 신청 로그만 삭제됩니다.
+      </span>
+      <button type="button" class="btn btn-outline-danger btn-xs py-1 px-2 fw-bold" style="font-size: 0.71rem; white-space: nowrap;" onclick="window.openBulkDeleteApproveModal()">
+        <i class="fa-solid fa-trash-can me-1"></i>현재 목록 일괄 삭제
+      </button>
     </div>
   </div>
 
@@ -341,6 +386,34 @@
   </div>
 </div>
 
+<!-- 다크 테마 로그 삭제(개별 / 기간별 일괄) 확인 모달 (슈퍼관리자 전용) -->
+<div id="modalBossApproveDelete" class="approve-modal-backdrop" style="display: none;" onclick="if(event.target===this) window.closeApproveDeleteModal()">
+  <div class="approve-modal-box is-reject">
+    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+      <h6 class="fw-bold text-danger m-0"><i class="fa-solid fa-trash-can me-1"></i> 승인 로그 삭제 확인</h6>
+      <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="window.closeApproveDeleteModal()"></button>
+    </div>
+
+    <div class="p-2 rounded mb-3" style="background: #080d1a; border: 1px solid #1e2c47; font-size: 0.8rem;" id="bossApproveDeleteInfo"></div>
+
+    <div class="text-white fw-bold mb-2" style="font-size: 0.9rem; line-height: 1.5; word-break: keep-all;" id="bossApproveDeleteQuestion">
+      선택한 로그를 삭제하시겠습니까?
+    </div>
+    <div class="text-warning small mb-3" style="font-size: 0.73rem;">
+      * 삭제해도 이미 반영된 원본 보스 토벌 참여 기록은 유지됩니다.
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-danger btn-sm flex-fill fw-bold py-2" id="btnConfirmApproveDelete" onclick="window.executeApproveLogDelete()">
+        삭제 확정
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm flex-fill fw-bold py-2" onclick="window.closeApproveDeleteModal()">
+        취소
+      </button>
+    </div>
+  </div>
+</div>
+
 <div id="bossApproveToastBox" class="approve-toast">
   <span id="bossApproveToastIcon">✅</span>
   <span id="bossApproveToastMsg">알림</span>
@@ -352,6 +425,7 @@
   window.bossApprovePeriodType = "thisWeek";
   window.bossApproveSelectedAdmin = "ALL";
   window.bossApprovePendingAction = null; // { reqId, action }
+  window.bossApproveDeleteTarget = null;  // { mode: 'single' | 'bulk', ids: [], label: '' }
   window.bossApproveToastTimer = null;
 
   function escapeApproveHtml(str) {
@@ -361,6 +435,11 @@
       .replace(/'/g, "&#39;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
+  }
+
+  function isApproveSuperAdmin() {
+    if (typeof isSuperAdminLoggedIn === "function") return isSuperAdminLoggedIn();
+    return sessionStorage.getItem("admin_auth") === "true" && sessionStorage.getItem("admin_role") === "super";
   }
 
   function formatYmdLocal(d) {
@@ -460,6 +539,19 @@
     return "승인담당자";
   };
 
+  window.getCurrentFilteredApproveRows = function() {
+    const selectedAdmin = window.bossApproveSelectedAdmin || "ALL";
+    return window.bossApproveRequests.filter(r => {
+      if (window.bossApproveCurrentTab !== "all" && r.status !== window.bossApproveCurrentTab) {
+        return false;
+      }
+      if (window.bossApproveCurrentTab !== "pending" && selectedAdmin !== "ALL") {
+        if (String(r.processed_by || "").trim() !== selectedAdmin) return false;
+      }
+      return true;
+    });
+  };
+
   window.setApproveTab = function(tab) {
     window.bossApproveCurrentTab = tab;
     ["pending", "approved", "rejected", "all"].forEach(k => {
@@ -470,6 +562,11 @@
     const subFilterBox = document.getElementById("approveSubFilterBox");
     if (subFilterBox) {
       subFilterBox.style.display = (tab === "pending") ? "none" : "block";
+    }
+
+    const bulkDelRow = document.getElementById("approveSuperBulkDelRow");
+    if (bulkDelRow) {
+      bulkDelRow.style.display = (tab !== "pending" && isApproveSuperAdmin()) ? "flex" : "none";
     }
 
     window.loadBossApproveList();
@@ -562,8 +659,12 @@
       return;
     }
 
+    const bulkDelRow = document.getElementById("approveSuperBulkDelRow");
+    if (bulkDelRow) {
+      bulkDelRow.style.display = (window.bossApproveCurrentTab !== "pending" && isApproveSuperAdmin()) ? "flex" : "none";
+    }
+
     try {
-      // 대기 건수 배지는 항상 전체 pending 기준으로 정확히 조회
       const pendingPromise = apiRequest("boss_checkin_requests?status=eq.pending&select=id").catch(() => []);
 
       let query = "boss_checkin_requests?select=id,raid_id,boss_name,raid_time,applicant_name,status,processed_by,processed_at,created_at&order=created_at.desc";
@@ -613,16 +714,8 @@
     const container = document.getElementById("bossApproveListContainer");
     if (!container) return;
 
-    const selectedAdmin = window.bossApproveSelectedAdmin || "ALL";
-    const filtered = window.bossApproveRequests.filter(r => {
-      if (window.bossApproveCurrentTab !== "all" && r.status !== window.bossApproveCurrentTab) {
-        return false;
-      }
-      if (window.bossApproveCurrentTab !== "pending" && selectedAdmin !== "ALL") {
-        if (String(r.processed_by || "").trim() !== selectedAdmin) return false;
-      }
-      return true;
-    });
+    const isSuper = isApproveSuperAdmin();
+    const filtered = window.getCurrentFilteredApproveRows();
 
     const countTextEl = document.getElementById("approveFilteredCountText");
     if (countTextEl) {
@@ -637,6 +730,9 @@
     container.innerHTML = filtered.map(r => {
       let statusPill = "";
       let actionHtml = "";
+      const delBtnHtml = isSuper
+        ? `<button type="button" class="btn-approve-del-item" onclick="window.openSingleDeleteApproveModal(${Number(r.id)})">삭제</button>`
+        : "";
 
       if (r.status === "pending") {
         statusPill = `<span class="approve-status-pill pill-pending">⏳ 승인대기</span>`;
@@ -644,13 +740,22 @@
           <div class="approve-actions">
             <button type="button" class="btn-approve-ok" onclick="window.openBossApproveModal(${Number(r.id)}, 'approve')">승인</button>
             <button type="button" class="btn-approve-no" onclick="window.openBossApproveModal(${Number(r.id)}, 'reject')">반려</button>
+            ${delBtnHtml}
           </div>`;
       } else if (r.status === "approved") {
         statusPill = `<span class="approve-status-pill pill-approved">✅ 승인완료</span>`;
-        actionHtml = `<div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "-")}</div>`;
+        actionHtml = `
+          <div class="approve-done-right">
+            <div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "-")}</div>
+            ${delBtnHtml}
+          </div>`;
       } else {
         statusPill = `<span class="approve-status-pill pill-rejected">❌ 반려됨</span>`;
-        actionHtml = `<div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "-")}</div>`;
+        actionHtml = `
+          <div class="approve-done-right">
+            <div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "-")}</div>
+            ${delBtnHtml}
+          </div>`;
       }
 
       const processedAtLine = (r.status !== "pending" && r.processed_at)
@@ -675,6 +780,119 @@
     }).join("");
   };
 
+  /* ==========================================
+     슈퍼관리자 전용: 개별 / 기간별 로그 삭제 모달
+     ========================================== */
+  window.openSingleDeleteApproveModal = function(reqId) {
+    if (!isApproveSuperAdmin()) {
+      return window.showBossApproveToast("슈퍼관리자만 로그를 삭제할 수 있습니다.", "🔒");
+    }
+    const req = window.bossApproveRequests.find(x => Number(x.id) === Number(reqId));
+    if (!req) return;
+
+    window.bossApproveDeleteTarget = {
+      mode: "single",
+      ids: [Number(req.id)],
+      label: `[${req.applicant_name}] → [${req.boss_name}]`
+    };
+
+    const infoEl = document.getElementById("bossApproveDeleteInfo");
+    const qEl = document.getElementById("bossApproveDeleteQuestion");
+    if (infoEl) {
+      infoEl.innerHTML = `
+        <div>• <strong>구분:</strong> 개별 로그 삭제</div>
+        <div>• <strong>신청자:</strong> <span class="text-info fw-bold">${escapeApproveHtml(req.applicant_name)}</span></div>
+        <div>• <strong>대상 보스:</strong> <span class="text-white fw-bold">${escapeApproveHtml(req.boss_name)}</span></div>
+      `;
+    }
+    if (qEl) qEl.innerText = "이 신청/처리 로그 1건을 삭제하시겠습니까?";
+    document.getElementById("modalBossApproveDelete").style.display = "flex";
+  };
+
+  window.openBulkDeleteApproveModal = function() {
+    if (!isApproveSuperAdmin()) {
+      return window.showBossApproveToast("슈퍼관리자만 일괄 삭제할 수 있습니다.", "🔒");
+    }
+    const targets = window.getCurrentFilteredApproveRows();
+    if (!targets || targets.length === 0) {
+      return window.showBossApproveToast("현재 조회 조건에 삭제할 로그가 없습니다.", "ℹ️");
+    }
+
+    const startDate = document.getElementById("approveStartDate")?.value || "전체";
+    const endDate = document.getElementById("approveEndDate")?.value || "전체";
+    const adminFilter = window.bossApproveSelectedAdmin || "ALL";
+    const tabNames = { approved: "승인됨", rejected: "반려됨", all: "전체" };
+
+    window.bossApproveDeleteTarget = {
+      mode: "bulk",
+      ids: targets.map(r => Number(r.id)).filter(id => id > 0),
+      label: `${targets.length}건`
+    };
+
+    const infoEl = document.getElementById("bossApproveDeleteInfo");
+    const qEl = document.getElementById("bossApproveDeleteQuestion");
+    if (infoEl) {
+      infoEl.innerHTML = `
+        <div>• <strong>탭 구분:</strong> ${escapeApproveHtml(tabNames[window.bossApproveCurrentTab] || "전체")}</div>
+        <div>• <strong>조회 기간:</strong> ${escapeApproveHtml(startDate)} ~ ${escapeApproveHtml(endDate)}</div>
+        <div>• <strong>처리 관리자:</strong> ${escapeApproveHtml(adminFilter === "ALL" ? "전체" : adminFilter)}</div>
+        <div>• <strong>삭제 대상:</strong> <span class="text-danger fw-bold">총 ${targets.length}건</span></div>
+      `;
+    }
+    if (qEl) qEl.innerText = `현재 필터에 표시된 로그 ${targets.length}건을 모두 삭제하시겠습니까?`;
+    document.getElementById("modalBossApproveDelete").style.display = "flex";
+  };
+
+  window.closeApproveDeleteModal = function() {
+    window.bossApproveDeleteTarget = null;
+    document.getElementById("modalBossApproveDelete").style.display = "none";
+  };
+
+  window.executeApproveLogDelete = async function() {
+    if (!isApproveSuperAdmin()) {
+      window.closeApproveDeleteModal();
+      return window.showBossApproveToast("슈퍼관리자만 삭제할 수 있습니다.", "🔒");
+    }
+    const target = window.bossApproveDeleteTarget;
+    if (!target || !Array.isArray(target.ids) || target.ids.length === 0) {
+      window.closeApproveDeleteModal();
+      return;
+    }
+
+    const btn = document.getElementById("btnConfirmApproveDelete");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "삭제 중...";
+    }
+
+    try {
+      const idList = target.ids.join(",");
+      await apiRequest(`boss_checkin_requests?id=in.(${idList})`, "DELETE");
+
+      window.closeApproveDeleteModal();
+      window.showBossApproveToast(
+        target.mode === "single"
+          ? "해당 승인 로그가 삭제되었습니다."
+          : `총 ${target.ids.length}건의 승인 로그가 삭제되었습니다.`,
+        "🗑️"
+      );
+      await window.loadBossApproveList();
+      if (typeof window.refreshGlobalNotiBell === "function") {
+        window.refreshGlobalNotiBell();
+      }
+    } catch (err) {
+      window.showBossApproveToast("삭제 실패: " + err.message, "❌");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "삭제 확정";
+      }
+    }
+  };
+
+  /* ==========================================
+     승인 / 반려 확인 모달 & 동시 처리 방지 실행
+     ========================================== */
   window.openBossApproveModal = function(reqId, action) {
     const req = window.bossApproveRequests.find(x => Number(x.id) === Number(reqId));
     if (!req) return;
@@ -741,7 +959,6 @@
     }
 
     try {
-      // 1) 다중 관리자 동시 승인/반려 방지: 현재 상태가 'pending'인 경우에만 선점 업데이트
       const claimedRows = await apiRequest(
         `boss_checkin_requests?id=eq.${Number(req.id)}&status=eq.pending`,
         "PATCH",
@@ -762,7 +979,6 @@
         return;
       }
 
-      // 2) 선점에 성공한 관리자만 보스 참여자 명단 업데이트 실행
       if (isApprove) {
         const raids = await apiRequest(`boss_participations?id=eq.${Number(req.raid_id)}&select=id,members`);
         if (!raids || raids.length === 0) {
@@ -802,7 +1018,6 @@
   };
 
   (function initBossApprovePage() {
-    // 기본 기간을 '이번주' 날짜로 미리 채워둠
     const now = new Date();
     const day = now.getDay();
     const diffToMon = (day === 0 ? -6 : 1 - day);
