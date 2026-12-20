@@ -1005,7 +1005,7 @@
       const isIncomeTarget = (l.type === "입금" && cat === "수익금입금");
       const isItemDistOut = (l.type === "출금" && (cat === "아이템분배" || cat === "토벌N/1분배"));
 
-      // 주간 순수익: 수익금입금(+) - 아이템분배/토벌N/1분배(-) 만 집계 (일반 길드지출 미차감)
+      // [방법 1] 주간 순수익: 수익금입금(+)만 집계 (과거 선출금 아이템분배가 있는 경우에만 차감, 일반 길드지출 미차감)
       if (isIncomeTarget || isItemDistOut) {
         const delta = isIncomeTarget ? l.amount : -l.amount;
         pureFilteredSum += delta;
@@ -1121,7 +1121,7 @@
           totalIncome += l.amount;
           balanceByGuild[gid] += l.amount;
 
-          // 수익금입금만 기간 순수익에 포함
+          // [방법 1] 수익금입금만 기간 순수익에 포함
           if (l.inFilter && cat === '수익금입금') {
             filteredIncome += l.amount;
             const rsn = String(l.reason || '');
@@ -1134,7 +1134,7 @@
           totalExpense += l.amount;
           balanceByGuild[gid] -= l.amount;
 
-          // 아이템 N/1 분배 출금만 기간 순수익에서 차감 (길드지출/이벤트비 등은 금고 총 잔액에서만 차감)
+          // 과거 선출금 아이템분배가 있는 경우에만 차감 (길드지출/길드자금분배 등은 금고 총 잔액에서만 차감)
           if (l.inFilter && (cat === '아이템분배' || cat === '토벌N/1분배')) {
             filteredIncome -= l.amount;
           }
