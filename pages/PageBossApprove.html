@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈
-     (기간별 조회 & 처리 관리자 필터 & 취소됨 이력 표시 & 슈퍼관리자 기간별/개별 삭제 & 다크 테마 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
+     (기간별 조회 & 처리 관리자 필터 & 취소됨 이력 표시(은은한 로즈레드) & 슈퍼관리자 기간별/개별 삭제 & 다크 테마 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
      경로: pages/PageBossApprove.html
      연동 테이블: boss_checkin_requests, boss_participations, guild_settings
      ========================================== -->
@@ -131,13 +131,18 @@
     background: rgba(16, 185, 129, 0.04);
   }
   .approve-item-card.status-cancelled {
-    border-color: rgba(148, 163, 184, 0.35);
-    background: rgba(148, 163, 184, 0.04);
-    opacity: 0.85;
+    border-color: rgba(244, 63, 94, 0.28);
+    border-left: 4px solid rgba(244, 63, 94, 0.7);
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.08) 0%, rgba(9, 14, 28, 0.96) 100%);
   }
   .approve-item-card.status-rejected {
     border-color: rgba(239, 68, 68, 0.3);
     opacity: 0.85;
+  }
+  .approve-boss-cancelled {
+    color: #fda4af !important;
+    text-decoration: line-through;
+    opacity: 0.88;
   }
 
   .approve-meta {
@@ -230,9 +235,9 @@
     color: #34d399;
   }
   .pill-cancelled {
-    background: rgba(148, 163, 184, 0.16);
-    border: 1px solid rgba(148, 163, 184, 0.45);
-    color: #cbd5e1;
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fda4af;
   }
   .pill-rejected {
     background: rgba(239, 68, 68, 0.14);
@@ -740,6 +745,7 @@
     container.innerHTML = filtered.map(r => {
       let statusPill = "";
       let actionHtml = "";
+      const bossNameClass = (r.status === "cancelled") ? "approve-boss-cancelled" : "text-white";
       const delBtnHtml = isSuper
         ? `<button type="button" class="btn-approve-del-item" onclick="window.openSingleDeleteApproveModal(${Number(r.id)})">삭제</button>`
         : "";
@@ -763,7 +769,7 @@
         statusPill = `<span class="approve-status-pill pill-cancelled">↩️ 취소됨</span>`;
         actionHtml = `
           <div class="approve-done-right">
-            <div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "본인취소")}</div>
+            <div class="small text-end" style="font-size:0.7rem; color:#fda4af;">처리: ${escapeApproveHtml(r.processed_by || "본인취소")}</div>
             ${delBtnHtml}
           </div>`;
       } else {
@@ -786,7 +792,7 @@
               ${statusPill}
               <strong class="text-info">${escapeApproveHtml(r.applicant_name)}</strong>
               <span class="text-secondary small">→</span>
-              <strong class="text-white">${escapeApproveHtml(r.boss_name)}</strong>
+              <strong class="${bossNameClass}">${escapeApproveHtml(r.boss_name)}</strong>
             </div>
             <div class="approve-sub-row">
               토벌시각: ${escapeApproveHtml(formatApproveTime(r.raid_time, true))} · 신청시각: ${escapeApproveHtml(formatApproveTime(r.created_at, false))}${processedAtLine}
