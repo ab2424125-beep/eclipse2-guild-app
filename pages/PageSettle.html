@@ -1346,9 +1346,15 @@
         if (s && d < s) return;
         if (e && d > e) return;
 
-        if (t === '입금' && cat === '수익금입금') {
+        // 수익금입금 + 아이템경매는 기간 순수익에 포함
+        if (t === '입금' && (cat === '수익금입금' || cat === '아이템경매')) {
           netIncome += amt;
           periodIncomeByGuild[gid] += amt;
+        }
+        // 아이템 N/1 분배로 나간 출금만 기간 순수익에서 차감 (길드지출/이벤트비 등은 제외)
+        if (t === '출금' && (cat === '아이템분배' || cat === '토벌N/1분배')) {
+          netIncome -= amt;
+          periodIncomeByGuild[gid] -= amt;
         }
         if ((s || e) && t === '출금' && cat === '길드자금분배') {
           alreadySettledFound = true;
