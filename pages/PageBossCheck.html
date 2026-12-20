@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈
-     (KST 9시간 오차 보정 & 셀프 등록/참여 신청/취소 다크 테마 모달 통일 & 자체 시계 10초 자동 갱신 & 신청 취소 이력 보존)
+     (KST 9시간 오차 보정 & 셀프 등록/참여 신청/취소 다크 테마 모달 통일 & 자체 시계 10초 자동 갱신 & 신청 취소 이력 보존 & 승인 대기 초경량 자동 갱신)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_members, guild_settings
      ========================================== -->
@@ -382,12 +382,17 @@
   window.bossCheckCancelTarget = null; // { mode: 'self' | 'request', raidId, bossName, reqId }
   window.bossCheckToastTimer = null;
   window.bossCheckLocalTickTimer = null;
+  window.bossCheckPendingPollTimer = null;
 
-  // 다른 메뉴로 이동할 때 자체 시계 타이머 정리
+  // 다른 메뉴로 이동할 때 모든 타이머 정리
   window.__currentModuleCleanup = function() {
     if (window.bossCheckLocalTickTimer) {
       clearInterval(window.bossCheckLocalTickTimer);
       window.bossCheckLocalTickTimer = null;
+    }
+    if (window.bossCheckPendingPollTimer) {
+      clearInterval(window.bossCheckPendingPollTimer);
+      window.bossCheckPendingPollTimer = null;
     }
     if (window.bossCheckToastTimer) {
       clearTimeout(window.bossCheckToastTimer);
@@ -545,6 +550,35 @@
     } catch (err) {
       container.innerHTML = `<div class="text-danger small text-center py-4">불러오기 실패: ${escapeCheckHtml(err.message)}</div>`;
     }
+  };
+
+  // 승인 대기 중인 내 신청 건이 있을 때만 20초마다 id, status만 가볍게 확인
+  window.pollPendingCheckinStatus = async function() {
+    if (document.hidden) return;
+    if (!document.getElementById("bossCheckListContainer")) return;
+
+    const pendingReqs = (window.bossCheckMyRequests || []).filter(r => r.status === "pending");
+    if (pendingReqs.length === 0) return;
+
+    const ids = pendingReqs.map(r => Number(r.id)).filter(id => id > 0);
+    if (ids.length === 0) return;
+
+    try {
+      const latestRows = await apiRequest(
+        `boss_checkin_requests?id=in.(${ids.join(",")})&select=id,status`
+      );
+      if (!Array.isArray(latestRows)) return;
+
+      const changedRow = latestRows.find(row => row.status !== "pending");
+      if (changedRow) {
+        await window.loadBossCheckList();
+        if (changedRow.status === "approved") {
+          window.showBossCheckToast("🎉 보스 토벌 참여 신청이 승인되었습니다!", "✅");
+        } else if (changedRow.status === "rejected") {
+          window.showBossCheckToast("참여 신청이 반려되었습니다.", "ℹ️");
+        }
+      }
+    } catch (e) {}
   };
 
   window.renderBossCheckList = function(myName) {
@@ -960,5 +994,9 @@
       if (!document.getElementById("bossCheckListContainer")) return;
       window.renderBossCheckList();
     }, 10000);
+
+    // 승인 대기 중인 내 신청 건이 있을 때만 20초마다 id, status만 가볍게 확인
+    if (window.bossCheckPendingPollTimer) clearInterval(window.bossCheckPendingPollTimer);
+    window.bossCheckPendingPollTimer = setInterval(window.pollPendingCheckinStatus, 20000);
   })();
 </script>
