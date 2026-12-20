@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈
-     (KST 9시간 오차 보정 & 셀프 등록/참여 신청/취소 다크 테마 모달 통일 & 자체 시계 10초 자동 갱신)
+     (KST 9시간 오차 보정 & 셀프 등록/참여 신청/취소 다크 테마 모달 통일 & 자체 시계 10초 자동 갱신 & 신청 취소 이력 보존)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_members, guild_settings
      ========================================== -->
@@ -912,12 +912,24 @@
         window.closeCancelCheckinModal();
         window.showBossCheckToast(`[${target.bossName}] 셀프 등록이 취소되었습니다.`, "✅");
       } else {
+        // DELETE 대신 status='cancelled'로 이력 보존
+        const cancelPayload = {
+          status: "cancelled",
+          processed_by: `${myName}(본인취소)`,
+          processed_at: new Date().toISOString()
+        };
+
         if (target.reqId > 0) {
-          await apiRequest(`boss_checkin_requests?id=eq.${Number(target.reqId)}`, "DELETE");
+          await apiRequest(
+            `boss_checkin_requests?id=eq.${Number(target.reqId)}&status=eq.pending`,
+            "PATCH",
+            cancelPayload
+          );
         } else {
           await apiRequest(
             `boss_checkin_requests?raid_id=eq.${Number(target.raidId)}&applicant_name=eq.${encodeURIComponent(myName)}&status=eq.pending`,
-            "DELETE"
+            "PATCH",
+            cancelPayload
           );
         }
         window.closeCancelCheckinModal();
