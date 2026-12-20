@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 보스 토벌 참여 체크 승인 관리 모듈
-     (기간별 조회 & 처리 관리자 필터 & 슈퍼관리자 기간별/개별 삭제 & 다크 테마 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
+     (기간별 조회 & 처리 관리자 필터 & 취소됨 이력 표시 & 슈퍼관리자 기간별/개별 삭제 & 다크 테마 모달 & KST 9시간 오차 보정 & 다중 관리자 동시 처리 방지)
      경로: pages/PageBossApprove.html
      연동 테이블: boss_checkin_requests, boss_participations, guild_settings
      ========================================== -->
@@ -130,6 +130,11 @@
     border-color: rgba(16, 185, 129, 0.35);
     background: rgba(16, 185, 129, 0.04);
   }
+  .approve-item-card.status-cancelled {
+    border-color: rgba(148, 163, 184, 0.35);
+    background: rgba(148, 163, 184, 0.04);
+    opacity: 0.85;
+  }
   .approve-item-card.status-rejected {
     border-color: rgba(239, 68, 68, 0.3);
     opacity: 0.85;
@@ -223,6 +228,11 @@
     background: rgba(16, 185, 129, 0.14);
     border: 1px solid rgba(16, 185, 129, 0.45);
     color: #34d399;
+  }
+  .pill-cancelled {
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    color: #cbd5e1;
   }
   .pill-rejected {
     background: rgba(239, 68, 68, 0.14);
@@ -749,6 +759,13 @@
             <div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "-")}</div>
             ${delBtnHtml}
           </div>`;
+      } else if (r.status === "cancelled") {
+        statusPill = `<span class="approve-status-pill pill-cancelled">↩️ 취소됨</span>`;
+        actionHtml = `
+          <div class="approve-done-right">
+            <div class="small text-secondary text-end" style="font-size:0.7rem;">처리: ${escapeApproveHtml(r.processed_by || "본인취소")}</div>
+            ${delBtnHtml}
+          </div>`;
       } else {
         statusPill = `<span class="approve-status-pill pill-rejected">❌ 반려됨</span>`;
         actionHtml = `
@@ -759,7 +776,7 @@
       }
 
       const processedAtLine = (r.status !== "pending" && r.processed_at)
-        ? ` · 처리시각: ${escapeApproveHtml(formatApproveTime(r.processed_at, false))}`
+        ? ` · ${r.status === "cancelled" ? "취소시각" : "처리시각"}: ${escapeApproveHtml(formatApproveTime(r.processed_at, false))}`
         : "";
 
       return `
