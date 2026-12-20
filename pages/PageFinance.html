@@ -1002,10 +1002,10 @@
       }
 
       const cat = String(l.category || "").trim();
-      const isIncomeTarget = (l.type === "입금" && (cat === "수익금입금" || cat === "아이템경매"));
+      const isIncomeTarget = (l.type === "입금" && cat === "수익금입금");
       const isItemDistOut = (l.type === "출금" && (cat === "아이템분배" || cat === "토벌N/1분배"));
 
-      // 주간 순수익: 수익금입금 + (아이템경매 - 아이템분배/토벌N/1분배) 만 집계 (일반 길드지출 미차감)
+      // 주간 순수익: 수익금입금(+) - 아이템분배/토벌N/1분배(-) 만 집계 (일반 길드지출 미차감)
       if (isIncomeTarget || isItemDistOut) {
         const delta = isIncomeTarget ? l.amount : -l.amount;
         pureFilteredSum += delta;
@@ -1043,11 +1043,15 @@
 
       let guildBreakdown = "";
       if (window.finUseAllianceMode) {
-        const gParts = Object.keys(info.byGuild).map(gid =>
-          `${escapeFinHtml(window.getFinGuildNameById(gid))} +${info.byGuild[gid].toLocaleString()}D`
-        );
+        const gParts = Object.keys(info.byGuild).map(gid => {
+          const val = info.byGuild[gid];
+          return `${escapeFinHtml(window.getFinGuildNameById(gid))} ${val >= 0 ? '+' : ''}${val.toLocaleString()}D`;
+        });
         guildBreakdown = `<span class="text-secondary ms-1" style="font-size: 0.68rem;">[${gParts.join(" · ")}]</span>`;
       }
+
+      const amountClass = info.total >= 0 ? 'text-success' : 'text-danger';
+      const amountSign = info.total >= 0 ? '+' : '';
 
       return `
         <div class="daily-income-row">
@@ -1056,7 +1060,7 @@
             <span class="text-secondary ms-1" style="font-size: 0.68rem;">(${info.count}건)</span>
             ${guildBreakdown}
           </div>
-          <strong class="text-success flex-shrink-0">+${info.total.toLocaleString()} D</strong>
+          <strong class="${amountClass} flex-shrink-0">${amountSign}${info.total.toLocaleString()} D</strong>
         </div>
       `;
     }).join("");
@@ -1117,10 +1121,11 @@
           totalIncome += l.amount;
           balanceByGuild[gid] += l.amount;
 
-          if (l.inFilter && (cat === '수익금입금' || cat === '아이템경매')) {
+          // 수익금입금만 기간 순수익에 포함
+          if (l.inFilter && cat === '수익금입금') {
             filteredIncome += l.amount;
             const rsn = String(l.reason || '');
-            if (cat === '아이템경매' || rsn.includes('경매') || rsn.includes('낙찰')) {
+            if (rsn.includes('경매') || rsn.includes('낙찰')) {
               totalAuctionIncome += l.amount;
               auctionIncomeByGuild[gid] += l.amount;
             }
@@ -1423,7 +1428,7 @@
     const incomeLogs = (window.lastFinanceData.logs || []).filter(l => {
       if (!l.inFilter) return false;
       const cat = String(l.category || '').trim();
-      return (l.type === '입금' && (cat === '수익금입금' || cat === '아이템경매'))
+      return (l.type === '입금' && cat === '수익금입금')
           || (l.type === '출금' && (cat === '아이템분배' || cat === '토벌N/1분배'));
     });
 
