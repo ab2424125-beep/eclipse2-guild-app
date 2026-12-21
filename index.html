@@ -746,6 +746,27 @@
     </div>
   </div>
 
+  <!-- 📱 안드로이드 웹 접속자 전용 앱 설치 권장 반투명 모달 (PC · 아이폰 · 정식 앱 제외) -->
+  <div id="androidWebInstallModal" class="admin-auth-backdrop" style="display: none; z-index: 9999998;" onclick="if(event.target===this) closeAndroidWebInstallModal(false)">
+    <div class="admin-auth-box" style="max-width: 340px; background: rgba(13, 21, 39, 0.92); border-color: rgba(56, 189, 248, 0.55);">
+      <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); display: inline-flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 12px;">
+        📱
+      </div>
+      <h6 class="fw-bold text-white mb-2" style="font-size: 1rem;">정식 앱 설치 권장 안내</h6>
+      <p class="text-secondary small mb-3" style="font-size: 0.78rem; line-height: 1.5; word-break: keep-all;">
+        더 빠른 알림과 편한 이용을 위해<br>구글 플레이스토어에서 <strong>정식 앱</strong>을 설치해 보세요!
+      </p>
+      <div class="d-flex flex-column gap-2">
+        <button type="button" class="btn w-100 fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.86rem; border-radius: 10px;" onclick="openPlayStoreForUpdate()">
+          <i class="fa-brands fa-google-play me-1"></i> 플레이스토어에서 앱 설치하기
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm w-100 py-2" style="background: rgba(30, 41, 59, 0.85); border-color: #334155; color: #cbd5e1; font-size: 0.78rem; border-radius: 10px;" onclick="closeAndroidWebInstallModal(true)">
+          오늘은 그만 보기 (웹으로 계속)
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 접이식 길드 익명 경매 미니 버튼 -->
   <div id="floatingAuctionWrap" class="floating-auction-wrap pos-bottom-right">
     <div class="floating-auction-main-btn" onclick="openModule('PageAuction')">
@@ -946,14 +967,38 @@
     }
 
     /* ==========================================
-       구버전 안드로이드 앱 강제 업데이트 체크
+       구버전 안드로이드 앱 강제 업데이트 체크 & 웹 설치 권장 모달
        ========================================== */
     function openPlayStoreForUpdate() {
       if (window.AndroidApp && typeof window.AndroidApp.openPlayStore === "function") {
         window.AndroidApp.openPlayStore();
         return;
       }
-      window.location.href = "market://details?id=com.eclipse.guild";
+      window.location.href = "https://play.google.com/store/apps/details?id=com.eclipse.guild&hl=ko";
+    }
+
+    function checkAndShowAndroidWebInstallModal() {
+      // 정식 안드로이드 앱(WebView) 접속 시 표시 안 함
+      if (window.AndroidApp) return;
+
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      // PC 및 아이폰(iOS) 사용자는 그대로 웹 이용 (표시 안 함)
+      if (!isAndroid) return;
+
+      const hideUntil = Number(localStorage.getItem("eclipse_hide_install_modal_until") || "0");
+      if (Date.now() < hideUntil) return;
+
+      const modal = document.getElementById("androidWebInstallModal");
+      if (modal) modal.style.display = "flex";
+    }
+
+    function closeAndroidWebInstallModal(hideForToday = false) {
+      if (hideForToday) {
+        localStorage.setItem("eclipse_hide_install_modal_until", String(Date.now() + 24 * 60 * 60 * 1000));
+      }
+      const modal = document.getElementById("androidWebInstallModal");
+      if (modal) modal.style.display = "none";
     }
 
     function checkLegacyAppForceUpdate(minVerStr) {
@@ -1864,38 +1909,37 @@
       if (!paramsPart) return;
       const params = new URLSearchParams(paramsPart);
       const raidId = params.get("id");
-      const createdTime = parseInt(params.get("t"), 10) || 0;
-      const urlMinutes = parseInt(params.get("m"), 10) || 0;
-      if (!raidId || !createdTime) return;
+      if (!raidId) return;
 
-      let limitMinutes = (urlMinutes >= 5 && urlMinutes <= 60) ? urlMinutes : 0;
-      if (!limitMinutes) {
-        try {
-          const minRow = await apiRequest("guild_settings?key=eq.self_checkin_minutes&select=value");
-          if (minRow && minRow.length > 0) {
-            const dbMin = parseInt(minRow[0].value, 10);
-            if (!isNaN(dbMin) && dbMin >= 5 && dbMin <= 60) limitMinutes = dbMin;
-          }
-        } catch (e) {}
-      }
-      if (!limitMinutes) limitMinutes = 5;
-
-      const elapsedMs = Date.now() - createdTime;
-      const expireLimitMs = limitMinutes * 60 * 1000;
-      if (elapsedMs > expireLimitMs) {
-        alert(`⚠️ 자가 추가 가능 시간(${limitMinutes}분)이 이미 만료되었습니다.\n명단 추가가 필요한 경우 길드 관리자에게 문의하세요.`);
-        terminateSelfCheckinWindow();
-        return;
-      }
-
+      // URL의 t, m 파라미터 조작 방지를 위해 DB의 실제 created_at과 self_checkin_minutes 기준으로 검증
+      let limitMinutes = 5;
       try {
-        const raidData = await apiRequest(`boss_participations?id=eq.${raidId}&select=id,raid_time,boss_name,war_type`);
+        const [minRow, raidData] = await Promise.all([
+          apiRequest("guild_settings?key=eq.self_checkin_minutes&select=value").catch(() => []),
+          apiRequest(`boss_participations?id=eq.${encodeURIComponent(raidId)}&select=id,raid_time,boss_name,war_type,created_at`)
+        ]);
+
+        if (minRow && minRow.length > 0) {
+          const dbMin = parseInt(minRow[0].value, 10);
+          if (!isNaN(dbMin) && dbMin >= 5 && dbMin <= 60) limitMinutes = dbMin;
+        }
+
         if (!raidData || raidData.length === 0) {
           alert("해당 토벌 기록을 찾을 수 없습니다.");
           terminateSelfCheckinWindow();
           return;
         }
+
         targetSelfRaidData = raidData[0];
+        const createdTimeMs = targetSelfRaidData.created_at ? new Date(targetSelfRaidData.created_at).getTime() : 0;
+        const expireLimitMs = limitMinutes * 60 * 1000;
+
+        if (!createdTimeMs || (Date.now() - createdTimeMs) > expireLimitMs) {
+          alert(`⚠️ 자가 추가 가능 시간(${limitMinutes}분)이 이미 만료되었습니다.\n명단 추가가 필요한 경우 길드 관리자에게 문의하세요.`);
+          terminateSelfCheckinWindow();
+          return;
+        }
+
         const raidTimeStr = (targetSelfRaidData.raid_time || "").replace("T", " ").slice(0, 16);
         document.getElementById("selfRaidInfoText").innerText = `[${raidTimeStr}] ${targetSelfRaidData.boss_name} (${targetSelfRaidData.war_type || '일반'})`;
         document.getElementById("selfCheckinInputCard").style.display = "block";
@@ -1905,7 +1949,7 @@
         pinInput.value = "";
         document.getElementById("selfCheckinModal").style.display = "flex";
         setTimeout(() => pinInput.focus(), 150);
-        startSelfTimerCountdown(createdTime + expireLimitMs, limitMinutes);
+        startSelfTimerCountdown(createdTimeMs + expireLimitMs, limitMinutes);
       } catch (err) {
         alert("데이터 로드 실패: " + err.message);
       }
@@ -2023,6 +2067,7 @@
       initSystemSettings();
       verifyStoredMemberStillExists();
       syncMemberToAndroidService();
+      checkAndShowAndroidWebInstallModal();
 
       setInterval(checkAdminSessionExpiry, 10000);
       setInterval(() => window.refreshGlobalNotiBell(), NOTI_POLL_INTERVAL_MS);
