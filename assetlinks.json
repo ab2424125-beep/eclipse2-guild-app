@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.eclipse.guild",
+      "sha256_cert_fingerprints": [
+        "71:D0:AC:5C:88:3D:1C:FC:DE:4B:29:B0:2F:D6:DD:E2:34:1E:08:E5:AA:DD:6C:5D:78:45:05:D6:C8:F1:48:FC"
+      ]
+    }
+  }
+]
