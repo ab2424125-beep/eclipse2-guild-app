@@ -1,6 +1,6 @@
 <!-- ==========================================
      [ECLIPSE 길드관리] 최근 보스 토벌 참여 체크 신청 모듈
-     (KST 9시간 오차 보정 & 셀프 등록/참여 신청/취소 다크 테마 모달 통일 & 자체 시계 10초 자동 갱신 & 신청 취소 이력 보존 & 승인 대기 초경량 자동 갱신)
+     (KST 9시간 오차 보정 & 셀프 등록/참여 신청/취소 다크 테마 모달 통일 & 자체 시계 10초 자동 갱신 & 신청 취소 이력 보존 & 승인 대기 초경량 자동 갱신 & 동시 셀프 등록 덮어쓰기 방지)
      경로: pages/PageBossCheck.html
      연동 테이블: boss_participations, boss_checkin_requests, guild_members, guild_settings
      ========================================== -->
@@ -743,6 +743,32 @@
     }
 
     try {
+      // 동시 등록 덮어쓰기 방지: 본인 PIN 조회 후 DB 원자적 RPC 함수 1회 호출
+      const memberRows = await apiRequest(
+        `guild_members?name=eq.${encodeURIComponent(myName)}&select=pin`
+      ).catch(() => []);
+      const me = Array.isArray(memberRows) ? memberRows[0] : null;
+      const myPin = me ? String(me.pin ?? "").trim() : "";
+
+      if (myPin && myPin !== "0000") {
+        const res = await apiRequest("rpc/append_raid_self_checkin", "POST", {
+          p_raid_id: Number(raid.id),
+          p_member_pin: myPin
+        });
+
+        window.closeSelfCheckinModal();
+        if (res && res.success) {
+          window.showBossCheckToast(`[${raid.boss_name}] 셀프 등록이 완료되었습니다!`, "✅");
+        } else if (res && res.already_exists) {
+          window.showBossCheckToast("이미 참여 명단에 등록되어 있습니다.", "ℹ️");
+        } else {
+          return window.showBossCheckToast(res?.message || "셀프 등록에 실패했습니다.", "❌");
+        }
+        await window.loadBossCheckList();
+        return;
+      }
+
+      // 초기 비밀번호(0000) 사용자용 안전 fallback
       const latestRows = await apiRequest(`boss_participations?id=eq.${Number(raid.id)}&select=id,members`);
       if (!latestRows || latestRows.length === 0) {
         window.closeSelfCheckinModal();
