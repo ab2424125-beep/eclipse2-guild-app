@@ -876,7 +876,7 @@
     </div>
   </div>
 
-  <!-- 🎯 자가 등록 입력 모달 -->
+  <!-- 🎯 자가 등록 입력 모달 (웹 전용 fallback) -->
   <div id="selfCheckinModal" class="admin-auth-backdrop" style="display: none;">
     <div class="self-checkin-box" id="selfCheckinInputCard">
       <div class="self-timer-badge">
@@ -980,8 +980,9 @@
 
     function openGuildAppOrStore() {
       const storeUrl = "https://play.google.com/store/apps/details?id=com.eclipse.guild&hl=ko";
-      const pathWithQueryAndHash = window.location.host + window.location.pathname + window.location.search + window.location.hash;
-      const intentUrl = "intent://" + pathWithQueryAndHash +
+      // 앱이 설치되어 있으면 PageBossCheck(최근 보스 토벌 참여 체크 신청) 화면으로만 이동 (자동 등록/신청 없음)
+      const targetUrl = "eclipse2-guild-app.vercel.app/#PageBossCheck";
+      const intentUrl = "intent://" + targetUrl +
         "#Intent;scheme=https;package=com.eclipse.guild;S.browser_fallback_url=" +
         encodeURIComponent(storeUrl) + ";end";
       window.location.href = intentUrl;
@@ -1069,7 +1070,7 @@
     }
 
     /* ==========================================
-       🔔 통합 알림 종 시스템 (중복 팝업 제거 · 버스트콜/사망/참여신청/승인완료 피드백 통합)
+       🔔 통합 알림 종 시스템
        ========================================== */
     function getNotiReadSet() {
       try {
@@ -1105,7 +1106,6 @@
       const items = [];
 
       try {
-        // 1) 지정 승인 담당자 목록 확인
         let isDesignatedApprover = isAdmin;
         if (!isDesignatedApprover && myName) {
           const rawAdmins = cachedGuildSettingsMap["boss_approve_admins"];
@@ -1124,7 +1124,6 @@
           }
         }
 
-        // 2) 최근 버스트콜 / 1:1 사망 기상호출 조회
         const burstRows = await apiRequest("guild_settings?key=like.burst_log_%25&select=key,value&order=key.desc&limit=10").catch(() => []);
         (burstRows || []).forEach(row => {
           try {
@@ -1158,7 +1157,6 @@
           } catch (e) {}
         });
 
-        // 3) 관리자 / 지정 담당자용: 대기 중인 보스 토벌 참여 체크 신청
         if (isDesignatedApprover) {
           const pendingReqs = await apiRequest("boss_checkin_requests?status=eq.pending&select=id,boss_name,applicant_name,created_at&order=created_at.desc&limit=15").catch(() => []);
           (pendingReqs || []).forEach(req => {
@@ -1173,7 +1171,6 @@
           });
         }
 
-        // 4) 신청자 본인용: [보스명] 토벌등록이 승인이 완료되었습니다. 피드백 알림
         if (myName) {
           const approvedReqs = await apiRequest(
             `boss_checkin_requests?applicant_name=eq.${encodeURIComponent(myName)}&status=eq.approved&select=id,boss_name,processed_at,created_at&order=processed_at.desc.nullslast,id.desc&limit=10`
@@ -1374,6 +1371,8 @@
         const hash = window.location.hash.replace("#", "");
         if (hash && !hash.includes("SelfCheckin")) {
           openModule(hash, false);
+        } else if (hash.includes("SelfCheckin") && window.AndroidApp) {
+          openModule("PageBossCheck", false);
         }
       } catch (err) {
         alert("비밀번호 변경 실패: " + err.message);
@@ -1390,7 +1389,8 @@
       const mainContainer = document.getElementById("mainAppContainer");
       const gateView = document.getElementById("memberLoginGateView");
 
-      if (isSelfCheckinHash) {
+      // 정식 앱이 아닌 웹에서 #SelfCheckin 진입 시에만 기존 단독 모달 게이트 패스
+      if (isSelfCheckinHash && !window.AndroidApp) {
         if (mainContainer) mainContainer.style.display = "none";
         if (gateView) gateView.style.display = "none";
         return;
@@ -1489,6 +1489,8 @@
           const hash = window.location.hash.replace("#", "");
           if (hash && !hash.includes("SelfCheckin")) {
             openModule(hash, false);
+          } else if (hash.includes("SelfCheckin") && window.AndroidApp) {
+            openModule("PageBossCheck", false);
           }
           return;
         }
@@ -1548,7 +1550,7 @@
       const isSelfModalOpen = selfModal && selfModal.style.display === "flex";
       const isLogged = !!getLoggedMemberInfo() || isAdminLoggedIn();
 
-      if (!isLogged || isSelfCheckinHash || isSelfModalOpen || currentActiveModule === "PageAuction") {
+      if (!isLogged || (isSelfCheckinHash && !window.AndroidApp) || isSelfModalOpen || currentActiveModule === "PageAuction") {
         wrap.style.display = "none";
         return;
       }
@@ -1912,6 +1914,18 @@
     async function checkSelfCheckinUrlHash() {
       const hash = window.location.hash;
       if (!hash || !hash.includes("SelfCheckin")) return;
+
+      // 정식 안드로이드 앱(WebView) 안에서는 단독 모달/자동 등록을 띄우지 않고
+      // 바로 PageBossCheck(최근 보스 토벌 참여 체크 신청) 화면으로만 이동
+      if (window.AndroidApp) {
+        if (getLoggedMemberInfo() || isAdminLoggedIn()) {
+          openModule("PageBossCheck", false);
+        } else {
+          checkMemberLoginGate();
+        }
+        return;
+      }
+
       const aucWrap = document.getElementById("floatingAuctionWrap");
       if (aucWrap) aucWrap.style.display = "none";
 
@@ -1921,7 +1935,6 @@
       const raidId = params.get("id");
       if (!raidId) return;
 
-      // URL의 t, m 파라미터 조작 방지를 위해 DB의 실제 created_at과 self_checkin_minutes 기준으로 검증
       let limitMinutes = 5;
       try {
         const [minRow, raidData] = await Promise.all([
@@ -1936,7 +1949,7 @@
 
         if (!raidData || raidData.length === 0) {
           alert("해당 토벌 기록을 찾을 수 없습니다.");
-          terminateSelfCheckinWindow();
+          terminateSelfCheckinWindow("토벌 기록 없음", "해당 토벌 기록을 찾을 수 없습니다.");
           return;
         }
 
@@ -1946,7 +1959,7 @@
 
         if (!createdTimeMs || (Date.now() - createdTimeMs) > expireLimitMs) {
           alert(`⚠️ 자가 추가 가능 시간(${limitMinutes}분)이 이미 만료되었습니다.\n명단 추가가 필요한 경우 길드 관리자에게 문의하세요.`);
-          terminateSelfCheckinWindow();
+          terminateSelfCheckinWindow("자가 등록 시간 만료", `자가 추가 가능 시간(${limitMinutes}분)이 만료되었습니다.`);
           return;
         }
 
@@ -1973,7 +1986,7 @@
           clearInterval(selfTimerInterval);
           document.getElementById("selfTimerCountdown").innerText = "만료됨";
           alert(`⚠️ 자가 추가 가능 시간(${limitMinutes}분)이 만료되었습니다.`);
-          terminateSelfCheckinWindow();
+          terminateSelfCheckinWindow("자가 등록 시간 만료", `자가 추가 가능 시간(${limitMinutes}분)이 만료되었습니다.`);
           return;
         }
         const sec = Math.floor(remainMs / 1000);
@@ -2043,18 +2056,31 @@
       successCard.style.display = "block";
     }
 
-    function terminateSelfCheckinWindow() {
+    function terminateSelfCheckinWindow(customTitle, customDesc) {
       if (selfTimerInterval) clearInterval(selfTimerInterval);
       const modal = document.getElementById("selfCheckinModal");
       if (modal) modal.style.display = "none";
+
+      if (window.AndroidApp) {
+        if (window.location.hash) {
+          history.replaceState(null, "", window.location.pathname);
+        }
+        goHome(false);
+        return;
+      }
+
+      const title = customTitle || "토벌 참여 처리 완료";
+      const desc = customDesc || "이 창을 닫고 카카오톡으로 돌아가셔도 좋습니다.";
+      const icon = customTitle ? "⚠️" : "✅";
+
       try { window.location.href = "kakaotalk://inappbrowser/close"; } catch (e) {}
       setTimeout(() => {
         try { window.open('', '_self', ''); window.close(); } catch (e) {}
         document.body.innerHTML = `
           <div style="min-height: 100vh; background: #060a14; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;">
-            <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 16px;">✅</div>
-            <h5 style="font-weight: 800; margin-bottom: 8px;">토벌 참여 처리 완료</h5>
-            <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 20px;">이 창을 닫고 카카오톡으로 돌아가셔도 좋습니다.</p>
+            <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 16px;">${icon}</div>
+            <h5 style="font-weight: 800; margin-bottom: 8px;">${title}</h5>
+            <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 20px;">${desc}</p>
             <button onclick="try{window.location.href='kakaotalk://inappbrowser/close';}catch(e){} setTimeout(()=>window.close(), 150);" style="background: #0284c7; border: none; color: #ffffff; font-size: 0.85rem; font-weight: 700; padding: 10px 24px; border-radius: 10px; cursor: pointer;">창 닫기</button>
           </div>`;
       }, 220);
