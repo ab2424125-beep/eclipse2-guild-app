@@ -746,19 +746,20 @@
     </div>
   </div>
 
-  <!-- 📱 안드로이드 웹 접속자 전용 앱 설치 권장 반투명 모달 (PC · 아이폰 · 정식 앱 제외) -->
+  <!-- 📱 안드로이드 웹 접속자 전용 앱 열기 / 설치 권장 반투명 모달 (PC · 아이폰 · 정식 앱 제외) -->
   <div id="androidWebInstallModal" class="admin-auth-backdrop" style="display: none; z-index: 9999998;" onclick="if(event.target===this) closeAndroidWebInstallModal(false)">
     <div class="admin-auth-box" style="max-width: 340px; background: rgba(13, 21, 39, 0.92); border-color: rgba(56, 189, 248, 0.55);">
       <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); display: inline-flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 12px;">
         📱
       </div>
-      <h6 class="fw-bold text-white mb-2" style="font-size: 1rem;">정식 앱 설치 권장 안내</h6>
+      <h6 class="fw-bold text-white mb-2" style="font-size: 1rem;">정식 앱으로 열기 안내</h6>
       <p class="text-secondary small mb-3" style="font-size: 0.78rem; line-height: 1.5; word-break: keep-all;">
-        더 빠른 알림과 편한 이용을 위해<br>구글 플레이스토어에서 <strong>정식 앱</strong>을 설치해 보세요!
+        더 빠른 알림과 편한 이용을 위해<br><strong>정식 앱</strong>으로 바로 이동해 보세요!<br>
+        <span style="font-size: 0.72rem; color: #94a3b8;">(앱이 없으면 플레이스토어로 이동합니다)</span>
       </p>
       <div class="d-flex flex-column gap-2">
-        <button type="button" class="btn w-100 fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.86rem; border-radius: 10px;" onclick="openPlayStoreForUpdate()">
-          <i class="fa-brands fa-google-play me-1"></i> 플레이스토어에서 앱 설치하기
+        <button type="button" class="btn w-100 fw-bold py-2" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-size: 0.86rem; border-radius: 10px;" onclick="openGuildAppOrStore()">
+          <i class="fa-solid fa-up-right-from-square me-1"></i> 앱으로 바로 열기
         </button>
         <button type="button" class="btn btn-secondary btn-sm w-100 py-2" style="background: rgba(30, 41, 59, 0.85); border-color: #334155; color: #cbd5e1; font-size: 0.78rem; border-radius: 10px;" onclick="closeAndroidWebInstallModal(true)">
           오늘은 그만 보기 (웹으로 계속)
@@ -967,7 +968,7 @@
     }
 
     /* ==========================================
-       구버전 안드로이드 앱 강제 업데이트 체크 & 웹 설치 권장 모달
+       구버전 안드로이드 앱 강제 업데이트 체크 & 웹 앱 열기/설치 권장 모달
        ========================================== */
     function openPlayStoreForUpdate() {
       if (window.AndroidApp && typeof window.AndroidApp.openPlayStore === "function") {
@@ -975,6 +976,15 @@
         return;
       }
       window.location.href = "https://play.google.com/store/apps/details?id=com.eclipse.guild&hl=ko";
+    }
+
+    function openGuildAppOrStore() {
+      const storeUrl = "https://play.google.com/store/apps/details?id=com.eclipse.guild&hl=ko";
+      const pathWithQueryAndHash = window.location.host + window.location.pathname + window.location.search + window.location.hash;
+      const intentUrl = "intent://" + pathWithQueryAndHash +
+        "#Intent;scheme=https;package=com.eclipse.guild;S.browser_fallback_url=" +
+        encodeURIComponent(storeUrl) + ";end";
+      window.location.href = intentUrl;
     }
 
     function checkAndShowAndroidWebInstallModal() {
