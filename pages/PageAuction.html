@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 익명 경매장 모듈 (정산 미리보기 및 연합 창고 태그 동기화 연동)
+     [ECLIPSE 길드관리] 길드 익명 경매장 모듈 (아이템 사진 전체표시/복붙/압축/자동삭제 · 정산 미리보기 및 연합 창고 태그 동기화 연동)
      경로: pages/PageAuction.html
      연동 테이블: guild_auctions, guild_auction_bids
      ========================================== -->
@@ -85,6 +85,133 @@
   .btn-preset-mini:hover {
     background: rgba(56, 189, 248, 0.22);
     color: #ffffff;
+  }
+
+  /* 경매 아이템 사진 업로드/붙여넣기 박스 */
+  .auc-img-paste-box {
+    background: rgba(8, 13, 26, 0.9);
+    border: 1.5px dashed rgba(245, 158, 11, 0.55);
+    border-radius: 12px;
+    padding: 9px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auc-img-paste-box:hover,
+  .auc-img-paste-box.dragover {
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.12);
+  }
+  .auc-img-preview-wrap {
+    display: none;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+  }
+  .auc-img-preview-thumb {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    flex-shrink: 0;
+    background: #060a14;
+  }
+  .btn-auc-img-clear {
+    background: rgba(244, 63, 94, 0.15);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fb7185;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-auc-img-clear:hover {
+    background: #f43f5e;
+    color: #ffffff;
+  }
+
+  /* 경매 카드 내 썸네일 (세로로 긴 아이템 옵션 스샷도 잘리지 않고 전체 표시) */
+  .auc-grid-thumb-box {
+    width: 100%;
+    height: auto;
+    max-height: 240px;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #060a14;
+    border: 1px solid #1e2c47;
+    margin: 5px 0 6px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auc-grid-thumb-img {
+    width: 100%;
+    height: auto;
+    max-height: 240px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* 상세 모달 내 큰 이미지 */
+  .auc-detail-img-wrap {
+    margin: 8px 0;
+    background: #060a14;
+    border: 1px solid #2b4168;
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: center;
+    position: relative;
+    cursor: zoom-in;
+  }
+  .auc-detail-img-wrap img {
+    max-width: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+  .auc-detail-img-hint {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    background: rgba(6, 10, 20, 0.78);
+    color: #e2e8f0;
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  /* 전체화면 라이트박스 */
+  .auc-lightbox-backdrop {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 1000010;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    cursor: zoom-out;
+  }
+  .auc-lightbox-backdrop img {
+    max-width: 96vw;
+    max-height: 92vh;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
   }
 
   .auc-tax-toggle-btn {
@@ -434,6 +561,39 @@
       </select>
     </div>
 
+    <!-- 아이템 사진 첨부 / 붙여넣기 (자동 압축 · 경매 종료 시 DB에서 자동 삭제) -->
+    <div class="mb-2">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <label class="small text-warning fw-bold m-0" style="font-size: 0.72rem;">📷 아이템 사진 첨부 (선택 · 종료 시 자동 삭제)</label>
+        <span class="text-secondary" style="font-size: 0.65rem;">자동 압축 저장</span>
+      </div>
+      <div class="auc-img-paste-box" id="aucImgDropZone" tabindex="0"
+           onclick="window.handleAucImgBoxClick(event)"
+           ondragover="window.handleAucImgDragOver(event)"
+           ondragleave="window.handleAucImgDragLeave(event)"
+           ondrop="window.handleAucImgDrop(event)">
+        <div id="aucImgDefaultGuide">
+          <div class="fw-bold text-warning" style="font-size: 0.76rem;">
+            <i class="fa-regular fa-image me-1"></i>클릭(파일선택) · 드래그 · <kbd style="background:#1e1b4b; border:1px solid #4338ca; color:#fde047;">Ctrl+V</kbd> 붙여넣기
+          </div>
+          <div class="text-secondary" style="font-size: 0.65rem; margin-top: 2px;">
+            인게임 아이템 옵션 스샷을 올리면 경매 카드 및 입찰 창에 표시됩니다.
+          </div>
+        </div>
+        <div id="aucImgPreviewWrap" class="auc-img-preview-wrap">
+          <img id="aucImgPreviewThumb" class="auc-img-preview-thumb" alt="아이템 사진 미리보기">
+          <div style="min-width: 0; flex: 1;">
+            <div class="fw-bold text-warning text-truncate" style="font-size: 0.76rem;" id="aucImgPreviewTitle">사진 첨부 완료</div>
+            <div class="text-secondary" style="font-size: 0.66rem;" id="aucImgPreviewSub">자동 압축 완료</div>
+          </div>
+          <button type="button" class="btn-auc-img-clear" onclick="window.clearAucUploadedImage(event)">
+            <i class="fa-solid fa-trash-can me-1"></i>삭제
+          </button>
+        </div>
+        <input type="file" id="aucImgFileInput" accept="image/*" style="display: none;" onchange="window.handleAucImgFileSelect(event)">
+      </div>
+    </div>
+
     <div class="row g-2 mb-2">
       <div class="col-7">
         <label class="small text-secondary mb-1" style="font-size: 0.72rem;">경매 아이템명 *</label>
@@ -526,6 +686,9 @@
       </div>
     </div>
 
+    <!-- 아이템 사진 크게 보기 영역 -->
+    <div id="detailAucImageSection" style="display: none;"></div>
+
     <!-- 현재가 배너 -->
     <div class="auc-price-banner">
       <div>
@@ -569,6 +732,11 @@
     <!-- 관리자 전용 제어 버튼 (즉시 마감 / N/1 정산 / 삭제) -->
     <div id="detailAucAdminToolsSection"></div>
   </div>
+</div>
+
+<!-- 전체화면 이미지 확대 라이트박스 -->
+<div id="aucImageLightbox" class="auc-lightbox-backdrop" onclick="this.style.display='none'">
+  <img id="aucLightboxImg" alt="확대 사진">
 </div>
 
 <!-- [관리자 전용] 경매 낙찰 결과 N/1 정산 & 금고 반영 모달 (세율 5% + 길드적립 + 실시간 미리보기) -->
@@ -663,6 +831,7 @@
   window.aucUseAllianceMode = false;
   window.aucAllianceGuilds = [{ id: "G1", name: "불편한사람들" }];
   window.isAucSettleTaxApplied = true;
+  window.aucNewItemImageDataUrl = ""; // 압축된 사진 DataURL
 
   function escapeAucHtml(str) {
     return String(str ?? "")
@@ -672,6 +841,127 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
+
+  /* ==========================================
+     경매 아이템 사진 업로드 / 붙여넣기 / 자동 압축
+     ========================================== */
+  window.handleAucImgBoxClick = function(event) {
+    if (event.target.closest(".btn-auc-img-clear")) return;
+    const input = document.getElementById("aucImgFileInput");
+    if (input) input.click();
+  };
+
+  window.handleAucImgDragOver = function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    document.getElementById("aucImgDropZone")?.classList.add("dragover");
+  };
+
+  window.handleAucImgDragLeave = function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    document.getElementById("aucImgDropZone")?.classList.remove("dragover");
+  };
+
+  window.handleAucImgDrop = function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    document.getElementById("aucImgDropZone")?.classList.remove("dragover");
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0 && files[0].type.startsWith("image/")) {
+      window.compressAndSetAucImage(files[0]);
+    }
+  };
+
+  window.handleAucImgFileSelect = function(event) {
+    const file = event.target.files && event.target.files[0];
+    if (file) window.compressAndSetAucImage(file);
+    event.target.value = "";
+  };
+
+  window.handleAucGlobalPaste = function(event) {
+    const formBox = document.getElementById("createAuctionFormBox");
+    if (!formBox || formBox.style.display === "none") return;
+
+    const items = (event.clipboardData || event.originalEvent?.clipboardData)?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf("image") !== -1) {
+        const blob = items[i].getAsFile();
+        if (blob) {
+          window.compressAndSetAucImage(blob);
+          break;
+        }
+      }
+    }
+  };
+
+  window.compressAndSetAucImage = function(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const MAX_WIDTH = 600;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressedUrl = canvas.toDataURL("image/jpeg", 0.7);
+        const approxKb = Math.round((compressedUrl.length * 3) / 4 / 1024);
+
+        window.aucNewItemImageDataUrl = compressedUrl;
+
+        const guide = document.getElementById("aucImgDefaultGuide");
+        const wrap = document.getElementById("aucImgPreviewWrap");
+        const thumb = document.getElementById("aucImgPreviewThumb");
+        const title = document.getElementById("aucImgPreviewTitle");
+        const sub = document.getElementById("aucImgPreviewSub");
+
+        if (guide) guide.style.display = "none";
+        if (wrap) wrap.style.display = "flex";
+        if (thumb) thumb.src = compressedUrl;
+        if (title) title.innerText = file.name || "붙여넣기 이미지";
+        if (sub) sub.innerText = `자동 압축됨 (${width}×${height}px · 약 ${approxKb}KB)`;
+
+        window.showAucToast(`📷 아이템 사진 첨부 완료! (약 ${approxKb}KB)`, "✅");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.clearAucUploadedImage = function(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    window.aucNewItemImageDataUrl = "";
+    const guide = document.getElementById("aucImgDefaultGuide");
+    const wrap = document.getElementById("aucImgPreviewWrap");
+    const thumb = document.getElementById("aucImgPreviewThumb");
+    if (guide) guide.style.display = "block";
+    if (wrap) wrap.style.display = "none";
+    if (thumb) thumb.src = "";
+  };
+
+  window.openAucImageLightbox = function(dataUrl) {
+    if (!dataUrl) return;
+    const box = document.getElementById("aucImageLightbox");
+    const img = document.getElementById("aucLightboxImg");
+    if (!box || !img) return;
+    img.src = dataUrl;
+    box.style.display = "flex";
+  };
 
   window.onAucVisibilityChange = function() {
     if (!document.hidden && document.getElementById("auctionListContainer")) {
@@ -693,6 +983,7 @@
       window.aucToastTimer = null;
     }
     document.removeEventListener("visibilitychange", window.onAucVisibilityChange);
+    window.removeEventListener("paste", window.handleAucGlobalPaste);
   };
 
   window.showAucToast = function(msg, icon = "✅") {
@@ -736,7 +1027,6 @@
     return found ? found.name : (window.aucAllianceGuilds[0]?.name || window.aucGuildName);
   };
 
-  // 연합 창고(입금 길드 금고) 변경 시 아이템명 앞의 [길드명] 태그를 선택한 금고명으로 자동 정리
   window.normalizeAucItemNameWithGuildTag = function(rawItemName, targetGuildId) {
     const base = String(rawItemName || "").trim();
     if (!base) return "";
@@ -823,7 +1113,6 @@
         if (isOpenNow || isWonOrSettled || isPendingWithBids) {
           blockedAucSet.add(a.source_item_key);
         } else {
-          // 입찰자가 0명인 유찰 마감 건: 최신(id.desc) 직전 시작가 기록
           if (failedAucPriceMap[a.source_item_key] === undefined) {
             failedAucPriceMap[a.source_item_key] = Number(a.start_price) || 0;
           }
@@ -836,7 +1125,6 @@
         if (!r.drop_items || r.drop_items === "없음") return;
         const items = r.drop_items.split(",").map(s => s.trim()).filter(Boolean);
 
-        // PageWish.html과 동일하게 문자열 형식 members 방어
         let mems = [];
         if (Array.isArray(r.members)) {
           mems = r.members;
@@ -911,6 +1199,7 @@
     box.style.display = isOpening ? "block" : "none";
 
     if (isOpening) {
+      window.clearAucUploadedImage();
       window.setAuctionEndPreset(60);
       await window.loadUnsettledDropItemsForAuction();
       setTimeout(() => document.getElementById("aucNewItemName")?.focus(), 100);
@@ -957,7 +1246,7 @@
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>등록 중...';
 
     try {
-      await apiRequest("guild_auctions", "POST", [{
+      const payload = {
         item_name: itemName,
         boss_name: bossName,
         source_item_key: linkedDrop ? linkedDrop.itemKey : "",
@@ -970,12 +1259,16 @@
         bid_count: 0,
         status: "open",
         end_time: endDate.toISOString(),
-        guild_id: guildId
-      }]);
+        guild_id: guildId,
+        item_image: window.aucNewItemImageDataUrl || null
+      };
+
+      await apiRequest("guild_auctions", "POST", [payload]);
 
       document.getElementById("aucNewItemName").value = "";
       document.getElementById("aucNewBossName").value = "";
       document.getElementById("aucUnsettledDropSelect").value = "";
+      window.clearAucUploadedImage();
       document.getElementById("createAuctionFormBox").style.display = "none";
 
       window.showAucToast(`[${itemName}] 익명 경매가 시작되었습니다!`, "🔨");
@@ -1002,7 +1295,7 @@
 
   window.computeAuctionsSignature = function(list, isAdmin) {
     return (isAdmin ? "ADM:" : "USR:") + (list || []).map(a =>
-      `${a.id}_${a.status}_${a.current_price}_${a.bid_count}_${a.end_time}_${a.winner_name}`
+      `${a.id}_${a.status}_${a.current_price}_${a.bid_count}_${a.end_time}_${a.winner_name}_${a.item_image ? 1 : 0}`
     ).join("|");
   };
 
@@ -1017,16 +1310,40 @@
     try {
       const [data, guildMetaRows] = await Promise.all([
         apiRequest("rpc/get_guild_auctions_safe", "POST", { p_is_admin: canManage }),
-        apiRequest("guild_auctions?select=id,guild_id").catch(() => [])
+        apiRequest("guild_auctions?select=id,guild_id,item_image").catch(() => [])
       ]);
 
       const guildIdMap = {};
-      (guildMetaRows || []).forEach(r => { guildIdMap[r.id] = r.guild_id || "G1"; });
+      const imageMap = {};
+      (guildMetaRows || []).forEach(r => {
+        guildIdMap[r.id] = r.guild_id || "G1";
+        if (r.item_image) imageMap[r.id] = r.item_image;
+      });
 
-      const list = (Array.isArray(data) ? data : []).map(item => ({
-        ...item,
-        guild_id: item.guild_id || guildIdMap[item.id] || window.detectGuildIdFromItemText(item.item_name)
-      }));
+      const now = Date.now();
+      const expiredImageIds = [];
+
+      const list = (Array.isArray(data) ? data : []).map(item => {
+        const endMs = item.end_time ? new Date(item.end_time).getTime() : 0;
+        const isOpenNow = (item.status === "open") && (endMs > now);
+        const hasImg = !!(imageMap[item.id]);
+
+        // 종료·승인·정산·유찰된 경매에 사진이 남아있으면 자동 삭제 대상으로 수집
+        if (!isOpenNow && hasImg) {
+          expiredImageIds.push(item.id);
+        }
+
+        return {
+          ...item,
+          guild_id: item.guild_id || guildIdMap[item.id] || window.detectGuildIdFromItemText(item.item_name),
+          item_image: isOpenNow ? (imageMap[item.id] || null) : null
+        };
+      });
+
+      // DB 용량 절약: 종료된 경매의 item_image 자동 null 정리 (백그라운드 실행)
+      if (expiredImageIds.length > 0) {
+        apiRequest(`guild_auctions?id=in.(${expiredImageIds.join(",")})`, "PATCH", { item_image: null }).catch(() => {});
+      }
 
       const newSig = window.computeAuctionsSignature(list, canManage);
 
@@ -1100,6 +1417,10 @@
         ? `<span class="badge text-truncate" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; font-size:0.62rem; max-width:74px;">${escapeAucHtml(window.getAucGuildNameById(a.guild_id))}</span>`
         : "";
 
+      const thumbHtml = a.item_image
+        ? `<div class="auc-grid-thumb-box"><img src="${a.item_image}" class="auc-grid-thumb-img" alt="아이템 사진"></div>`
+        : "";
+
       let priceLabel = a.bid_count === 0 ? "시작가 (대기)" : (isApproved ? "최종 낙찰가" : "현재 최고가");
       let priceValText = `${Number(a.current_price || a.start_price).toLocaleString()} D`;
 
@@ -1149,7 +1470,8 @@
                 ${pillText}
               </span>
             </div>
-            <div class="auc-grid-title" title="${escapeAucHtml(a.item_name)}">${escapeAucHtml(a.item_name)}</div>
+            ${thumbHtml}
+            <div class="auc-grid-title" title="${escapeAucHtml(a.item_name)}">${a.item_image ? '📷 ' : ''}${escapeAucHtml(a.item_name)}</div>
           </div>
 
           <div>
@@ -1209,6 +1531,23 @@
 
     document.getElementById("detailAucBadges").innerHTML = `${modeBadge} ${bossBadge} ${guildBadge}`;
     document.getElementById("detailAucTitle").innerText = a.item_name;
+
+    // 상세 모달 아이템 사진 표시
+    const imgSection = document.getElementById("detailAucImageSection");
+    if (imgSection) {
+      if (a.item_image) {
+        imgSection.style.display = "block";
+        imgSection.innerHTML = `
+          <div class="auc-detail-img-wrap" onclick="window.openAucImageLightbox('${a.item_image}')">
+            <img src="${a.item_image}" alt="아이템 상세 사진">
+            <span class="auc-detail-img-hint"><i class="fa-solid fa-magnifying-glass-plus me-1"></i>터치하여 확대</span>
+          </div>
+        `;
+      } else {
+        imgSection.style.display = "none";
+        imgSection.innerHTML = "";
+      }
+    }
 
     const timerPill = document.getElementById("detailAucTimerPill");
     timerPill.setAttribute("data-end", a.end_time);
@@ -1429,7 +1768,6 @@
 
       let isExtended = !!res.extended;
 
-      // 마감 2분(120초) 미만 구간에서 입찰 시 설정된 연장 시간(기본 1분)만큼 자동 연장 보장
       if (!isExtended && window.aucAntiSnipeMin > 0 && remainBeforeBidMs > 0 && remainBeforeBidMs < (2 * 60 * 1000)) {
         const extendedEndIso = new Date(prevEndMs + (window.aucAntiSnipeMin * 60 * 1000)).toISOString();
         await apiRequest(`guild_auctions?id=eq.${aucId}`, "PATCH", {
@@ -1455,14 +1793,15 @@
   window.closeAuctionEarly = async function(aucId) {
     const a = window.aucListCache.find(x => x.id === aucId);
     if (!a) return;
-    if (!confirm(`[${a.item_name}] 입찰을 지금 즉시 마감하고 낙찰 승인 대기 상태로 전환하시겠습니까?`)) return;
+    if (!confirm(`[${a.item_name}] 입찰을 지금 즉시 마감하고 낙찰 승인 대기 상태로 전환하시겠습니까?\n(첨부된 사진 데이터는 DB 용량 절약을 위해 자동 삭제됩니다.)`)) return;
 
     try {
       await apiRequest(`guild_auctions?id=eq.${aucId}`, "PATCH", {
         status: "pending_approval",
-        end_time: new Date().toISOString()
+        end_time: new Date().toISOString(),
+        item_image: null
       });
-      window.showAucToast(`[${a.item_name}] 입찰이 마감되었습니다. 낙찰 승인을 진행해주세요.`, "⏳");
+      window.showAucToast(`[${a.item_name}] 입찰 마감 및 사진 정리 완료.`, "⏳");
       await window.loadGuildAuctions(false);
       if (typeof window.refreshAuctionFloatingButton === "function") {
         window.refreshAuctionFloatingButton();
@@ -1489,7 +1828,8 @@
 
     try {
       await apiRequest(`guild_auctions?id=eq.${aucId}`, "PATCH", {
-        status: "approved"
+        status: "approved",
+        item_image: null
       });
       window.showAucToast(`🎉 [${a.item_name}] 최종 낙찰이 승인되었습니다!`, "✅");
       await window.loadGuildAuctions(false);
@@ -1668,7 +2008,8 @@
       await apiRequest(`guild_auctions?id=eq.${auc.id}`, "PATCH", {
         item_name: finalNormalizedItemName,
         status: "settled",
-        guild_id: targetGuildId
+        guild_id: targetGuildId,
+        item_image: null
       });
 
       window.closeAuctionSettleModal();
@@ -1714,5 +2055,8 @@
 
     document.removeEventListener("visibilitychange", window.onAucVisibilityChange);
     document.addEventListener("visibilitychange", window.onAucVisibilityChange);
+
+    window.removeEventListener("paste", window.handleAucGlobalPaste);
+    window.addEventListener("paste", window.handleAucGlobalPaste);
   })();
 </script>
