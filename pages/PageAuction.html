@@ -1,5 +1,5 @@
 <!-- ==========================================
-     [ECLIPSE 길드관리] 길드 익명 경매장 모듈 (아이템 사진 전체표시/복붙/압축/자동삭제 · 정산 미리보기 및 연합 창고 태그 동기화 연동)
+     [ECLIPSE 길드관리] 길드 익명 경매장 모듈 (아이템 사진 꽉찬표시/복붙/압축/자동삭제 · 정산 미리보기 및 연합 창고 태그 동기화 연동)
      경로: pages/PageAuction.html
      연동 테이블: guild_auctions, guild_auction_bids
      ========================================== -->
@@ -141,30 +141,26 @@
     color: #ffffff;
   }
 
-  /* 경매 카드 내 썸네일 (세로로 긴 아이템 옵션 스샷도 잘리지 않고 전체 표시) */
+  /* 경매 카드 내 썸네일 (좌우 여백 없이 카드 가로폭에 꽉 차게 표시) */
   .auc-grid-thumb-box {
     width: 100%;
     height: auto;
-    max-height: 240px;
     border-radius: 9px;
     overflow: hidden;
     background: #060a14;
     border: 1px solid #1e2c47;
     margin: 5px 0 6px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
   }
   .auc-grid-thumb-img {
     width: 100%;
     height: auto;
-    max-height: 240px;
-    object-fit: contain;
     display: block;
   }
 
-  /* 상세 모달 내 큰 이미지 */
+  /* 상세 모달 내 큰 이미지 (좌우 여백 없이 모달 가로폭에 꽉 차게 표시) */
   .auc-detail-img-wrap {
+    width: 100%;
     margin: 8px 0;
     background: #060a14;
     border: 1px solid #2b4168;
@@ -175,11 +171,9 @@
     cursor: zoom-in;
   }
   .auc-detail-img-wrap img {
-    max-width: 100%;
-    max-height: 360px;
-    object-fit: contain;
+    width: 100%;
+    height: auto;
     display: block;
-    margin: 0 auto;
   }
   .auc-detail-img-hint {
     position: absolute;
